@@ -10,6 +10,8 @@
    ========================================================================== */
 
 import { buildGoogleCalendarClassUrl } from '../core/calendar.js';
+import { renderFileStudyUploader } from '../core/file-ai.js';
+import { renderLatexToolbar, renderMathHTML } from '../core/latex.js';
 import { buildPriorityQueue, groupTasksForBatching, scoreApplication, scoreTask } from '../core/priority.js';
 import {
   PUP_GRADES,
@@ -335,19 +337,43 @@ function renderGwaTab(state, ui) {
       </div>
     </div>
 
-    <!-- Semester Switcher -->
-    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-      ${semesters.map((s) => `
-        <button class="mm-btn is-sm ${s.id === activeSem?.id ? 'is-primary' : ''}" data-action="select-sem" data-id="${esc(s.id)}">${esc(s.name)}</button>
-      `).join('')}
-      <button class="mm-btn is-sm is-ghost" data-action="add-sem">+ New Semester</button>
-    </div>
+    <!-- Semester Switcher + Quick Add Previous Semester -->
+    <section class="mm-card" style="padding:12px 14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <strong style="font-size:0.82rem;">Active Semester:</strong>
+          ${semesters.map((s) => `
+            <button class="mm-btn is-sm ${s.id === activeSem?.id ? 'is-primary' : ''}" data-action="select-sem" data-id="${esc(s.id)}">${esc(s.name)}</button>
+          `).join('')}
+        </div>
+        <button class="mm-btn is-sm is-ghost" data-action="add-sem">+ Custom Sem</button>
+      </div>
+
+      <form data-form="add-prev-sem" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:8px;border-top:1.5px dashed var(--line);">
+        <strong style="font-size:0.8rem;">+ Add Previous Semester:</strong>
+        <select class="mm-select" style="width:auto;padding:5px 8px;font-size:0.8rem;" name="ay">
+          <option value="AY 2026-2027">AY 2026-2027</option>
+          <option value="AY 2025-2026" selected>AY 2025-2026</option>
+          <option value="AY 2024-2025">AY 2024-2025</option>
+          <option value="AY 2023-2024">AY 2023-2024</option>
+          <option value="AY 2022-2023">AY 2022-2023</option>
+          <option value="AY 2021-2022">AY 2021-2022</option>
+        </select>
+        <select class="mm-select" style="width:auto;padding:5px 8px;font-size:0.8rem;" name="term">
+          <option value="1st Sem">1st Sem</option>
+          <option value="2nd Sem">2nd Sem</option>
+          <option value="Summer / Midyear">Summer / Midyear</option>
+        </select>
+        <input class="mm-input" style="width:170px;padding:5px 8px;font-size:0.8rem;" name="customName" placeholder="Or custom label..." />
+        <button class="mm-btn is-sm is-sage" type="submit">Add Previous Sem</button>
+      </form>
+    </section>
 
     <div class="mm-grid-2" style="align-items:start;">
       <!-- Subjects Table + Manual Entry -->
       <section class="mm-card">
         <div class="mm-card-head">
-          <h2 class="mm-card-title">Subjects (${activeSem?.subjects?.length || 0})</h2>
+          <h2 class="mm-card-title">${esc(activeSem?.name || 'Subjects')} (${activeSem?.subjects?.length || 0})</h2>
           <span class="mm-muted mm-mono">${semRes.totalUnits} counted / ${semRes.allUnits} total units</span>
         </div>
 
@@ -404,25 +430,33 @@ function renderGwaTab(state, ui) {
         <section class="mm-card">
           <div class="mm-card-head">
             <h2 class="mm-card-title">Load Your PUP Data (PUPSIS)</h2>
-            <button class="mm-btn is-sm is-ghost" data-action="fill-sample-pupsis-grades">Try Sample Paste</button>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="mm-btn is-sm is-ghost" data-action="fill-sample-pupsis-grades">1-Sem Sample</button>
+              <button class="mm-btn is-sm is-ghost" data-action="fill-sample-pupsis-multi">Multi-Sem History Sample</button>
+            </div>
           </div>
 
           <!-- Clear Step-by-Step Guide (3 Easy Ways) -->
           <div style="background:var(--honey-tint);border:1.5px solid var(--honey);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;font-size:0.8rem;">
-            <strong>How to load your PUPSIS grades into YUJIN's Desk (0 passwords needed):</strong>
+            <strong>How to load current &amp; previous semester grades from PUPSIS (0 passwords needed):</strong>
             <ol style="margin:5px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;">
-              <li><strong>Fastest (Copy &amp; Paste — Laptop or Phone):</strong> Log in to <code>sisstudents.pup.edu.ph</code> → tap <strong>Grades</strong> → pick a semester → highlight the grade table rows (works on both desktop columns AND phone expanded rows) → <strong>Copy</strong> → paste below &amp; hit <strong>Parse &amp; Import</strong>.</li>
-              <li><strong>Auto-Rules:</strong> CWTS/ROTC/NSTP is automatically unchecked from GWA (toggleable above). Check <em>"Replace current sem rows"</em> if you want to clear sample rows first.</li>
-              <li><strong>1-Click Option (Chrome/Edge Extension or Bookmarklet):</strong> Open the dropdown below to install the included <code>pupsis-extension/</code> bridge so a button appears right inside PUPSIS!</li>
+              <li><strong>Single or Multi-Semester Copy &amp; Paste:</strong> Log in to <code>sisstudents.pup.edu.ph</code> → tap <strong>Grades</strong> → copy either ONE semester OR your entire multi-semester grade history (include headers like <code>School Year 2425 - First Semester</code> to auto-create every past semester in one paste!).</li>
+              <li><strong>Auto-Rules:</strong> CWTS/ROTC/NSTP is automatically unchecked from GWA (toggleable above). Pick your target semester or leave on <em>Auto-detect</em> below.</li>
+              <li><strong>1-Click Option (Chrome/Edge Extension or Bookmarklet):</strong> Open the dropdown below to install the included <code>pupsis-extension/</code> bridge.</li>
             </ol>
           </div>
 
           <form data-form="import-pupsis-grades" style="display:flex;flex-direction:column;gap:8px;">
-            <textarea id="mm-pupsis-grades-input" class="mm-textarea mm-mono" style="font-size:0.76rem;" name="raw" placeholder="Paste copied PUPSIS grades table here..."></textarea>
+            <textarea id="mm-pupsis-grades-input" class="mm-textarea mm-mono" style="font-size:0.78rem;" name="raw" placeholder="Paste 1 semester OR multiple previous semesters from PUPSIS here..."></textarea>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <button class="mm-btn is-primary is-sm" type="submit">Parse &amp; Import to Semester</button>
+              <select class="mm-select" style="width:auto;padding:5px 8px;font-size:0.78rem;" name="targetSem">
+                <option value="auto">Auto-detect multiple semesters (or active sem)</option>
+                <option value="active">Active: ${esc(activeSem?.name || 'Current')}</option>
+                ${semesters.map((s) => `<option value="${esc(s.id)}">Into: ${esc(s.name)}</option>`).join('')}
+              </select>
+              <button class="mm-btn is-primary is-sm" type="submit">Parse &amp; Import</button>
               <label style="font-size:0.78rem;display:flex;align-items:center;gap:5px;">
-                <input type="checkbox" name="replace" /> Replace current sem rows
+                <input type="checkbox" name="replace" /> Replace target rows
               </label>
             </div>
           </form>
@@ -431,7 +465,7 @@ function renderGwaTab(state, ui) {
             <summary style="cursor:pointer;font-size:0.8rem;font-weight:700;">1-Click PUPSIS Capture (Chrome Extension &amp; Bookmarklet Setup)</summary>
             <ol class="mm-muted" style="font-size:0.77rem;margin:6px 0;padding-left:18px;display:flex;flex-direction:column;gap:3px;">
               <li><strong>Chrome / Edge / Brave Extension:</strong> Go to <code>chrome://extensions</code> → enable <strong>Developer mode</strong> (top right) → click <strong>Load unpacked</strong> → select the <code>pupsis-extension/</code> folder.</li>
-              <li>Click the extension icon once to paste your <strong>YUJIN's Desk</strong> URL (e.g. GitHub Pages).</li>
+              <li>Click the extension icon once to paste your <strong>YUJIN's Desk</strong> URL (e.g. GitHub Pages or <code>http://127.0.0.1:41739</code> for Desktop `.exe`).</li>
               <li>Open PUPSIS Grades or Schedule and tap the floating <strong>"Send to YUJIN's Desk"</strong> button!</li>
             </ol>
             <p class="mm-muted" style="font-size:0.77rem;margin:6px 0;">
@@ -463,6 +497,55 @@ function renderGwaTab(state, ui) {
         </section>
       </div>
     </div>
+
+    <!-- Previous & All Semesters History Overview -->
+    <section class="mm-card">
+      <div class="mm-card-head">
+        <div>
+          <h2 class="mm-card-title">All Semesters &amp; Previous Grades History (${semesters.length})</h2>
+          <p class="mm-muted" style="margin:2px 0 0;font-size:0.8rem;">Switch, rename, or manage every past semester — your cumulative ${opts.scale === 'pup' ? 'GWA' : 'GPA'} updates live across all of them.</p>
+        </div>
+        <span class="mm-pill is-${cumRes.standingTone === 'muted' ? 'honey' : cumRes.standingTone}">
+          Cumulative: ${cumRes.gwa !== null ? cumRes.gwa.toFixed(4).replace(/00$/, '') : '—'}
+        </span>
+      </div>
+      <div class="mm-table-wrap">
+        <table class="mm-table">
+          <thead>
+            <tr>
+              <th>Semester</th>
+              <th>Subjects</th>
+              <th>Units</th>
+              <th>${opts.scale === 'pup' ? 'GWA' : 'GPA'}</th>
+              <th>Standing</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${semesters.map((s) => {
+              const r = computeGWA(s.subjects || [], opts);
+              const isCur = s.id === activeSem?.id;
+              return `
+                <tr style="${isCur ? 'background:var(--accent-tint);' : ''}">
+                  <td><strong>${esc(s.name)}</strong> ${isCur ? '<span class="mm-tag">Viewing</span>' : ''}</td>
+                  <td class="mm-mono">${(s.subjects || []).length}</td>
+                  <td class="mm-mono">${r.totalUnits} / ${r.allUnits}</td>
+                  <td class="mm-mono"><strong>${r.gwa !== null ? r.gwa.toFixed(4).replace(/00$/, '') : '—'}</strong></td>
+                  <td><span class="mm-pill is-${r.standingTone === 'muted' ? 'honey' : r.standingTone}" style="font-size:12px;padding:2px 7px;">${esc(r.standing)}</span></td>
+                  <td>
+                    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                      <button class="mm-btn is-sm ${isCur ? 'is-primary' : ''}" data-action="select-sem" data-id="${esc(s.id)}">${isCur ? 'Open ✓' : 'Open'}</button>
+                      <button class="mm-btn is-sm is-ghost" data-action="rename-sem" data-id="${esc(s.id)}">Rename</button>
+                      ${semesters.length > 1 ? `<button class="mm-btn is-sm is-ghost" data-action="delete-sem" data-id="${esc(s.id)}" title="Delete semester">✕</button>` : ''}
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </section>
 
     <!-- GPA / GWA Statistics & Semester Trend -->
     ${renderGpaStatsCard(state)}
@@ -814,13 +897,15 @@ function renderStudyTab(state, ui) {
   const curProb = problems[probIdx];
 
   return `
+    ${renderFileStudyUploader(state, ui, { compact: false, defaultNote: true, defaultCards: true, defaultProblems: true })}
+
     <div class="mm-grid-2" style="align-items:start;">
       <!-- FLASHCARDS: Definition review & formulas (Active Recall + Spaced Repetition) -->
       <section class="mm-card">
         <div class="mm-card-head">
           <div>
             <h2 class="mm-card-title">FLASHCARDS</h2>
-            <p class="mm-muted" style="margin:2px 0 0;">For definition review or memorizing formula (Tips #4 &amp; #5).</p>
+            <p class="mm-muted" style="margin:2px 0 0;">For definition review or memorizing formula — supports LaTeX <code>$...$</code> / <code>$$...$$</code> (Tips #4 &amp; #5).</p>
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <button class="mm-btn is-sm is-sage" data-action="gen-all-notes-study" title="Turn your tagged notes into flashcards & math drills">Generate from Notes</button>
@@ -837,7 +922,7 @@ function renderStudyTab(state, ui) {
         ${curCard ? `
           <div class="mm-flashcard ${flipped ? 'is-flipped' : ''}" data-action="fc-flip">
             <span class="mm-tag" style="margin-bottom:10px;">${esc(curCard.deck)} · ${flipped ? 'ANSWER' : 'QUESTION (click to flip)'}</span>
-            <div style="font-size:1.08rem;font-weight:800;white-space:pre-wrap;">${esc(flipped ? curCard.back : curCard.front)}</div>
+            <div style="font-size:1.08rem;font-weight:800;white-space:pre-wrap;width:100%;">${renderMathHTML(flipped ? curCard.back : curCard.front)}</div>
             <span class="mm-muted mm-mono" style="margin-top:14px;font-size:0.75rem;">Box ${curCard.box || 1} · Card ${cardIdx + 1}/${pool.length}</span>
           </div>
 
@@ -855,10 +940,11 @@ function renderStudyTab(state, ui) {
         ` : `<p class="mm-muted">No flashcards yet. Add your first definition or formula below!</p>`}
 
         <form data-form="add-fc" style="display:flex;flex-direction:column;gap:7px;margin-top:14px;padding-top:12px;border-top:1.5px dashed var(--line);">
-          <strong style="font-size:0.84rem;">+ New Flashcard</strong>
+          <strong style="font-size:0.84rem;">+ New Flashcard (LaTeX ready: wrap math in <code>$...$</code>)</strong>
           <input class="mm-input" name="deck" placeholder="Deck / Subject (e.g. MATH 014, ECON 101)" required />
-          <input class="mm-input" name="front" placeholder="Front: Term or formula prompt" required />
-          <input class="mm-input" name="back" placeholder="Back: Exact definition or formula" required />
+          <input class="mm-input" name="front" placeholder="Front: Term or formula prompt (e.g. Quadratic Formula)" required />
+          ${renderLatexToolbar('mm-fc-back')}
+          <input id="mm-fc-back" class="mm-input" name="back" placeholder="Back: e.g. $$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$" required />
           <button class="mm-btn is-sm is-primary" type="submit">Add Card</button>
         </form>
       </section>
@@ -867,8 +953,8 @@ function renderStudyTab(state, ui) {
       <section class="mm-card">
         <div class="mm-card-head">
           <div>
-            <h2 class="mm-card-title">PRACTICE PROBLEMS</h2>
-            <p class="mm-muted" style="margin:2px 0 0;">For computation and math — solve on scratchpad before peeking (Tip #2).</p>
+            <h2 class="mm-card-title">PRACTICE PROBLEMS (LaTeX Math)</h2>
+            <p class="mm-muted" style="margin:2px 0 0;">For computation and math — equations render in textbook LaTeX (Tip #2).</p>
           </div>
           ${curProb ? `<button class="mm-btn is-sm" data-action="start-timer" data-mins="${curProb.timeMins || 5}" data-label="Drill: ${esc(curProb.topic)}">⏱ ${curProb.timeMins || 5}m Drill</button>` : ''}
         </div>
@@ -879,7 +965,7 @@ function renderStudyTab(state, ui) {
               <span class="mm-tag">${esc(curProb.topic)}</span>
               <span class="mm-mono mm-muted" style="font-size:0.75rem;">Solved ${curProb.solvedCount || 0}× · #${probIdx + 1}/${problems.length}</span>
             </div>
-            <div style="font-weight:700;font-size:0.94rem;white-space:pre-wrap;">${esc(curProb.question)}</div>
+            <div style="font-weight:700;font-size:0.96rem;white-space:pre-wrap;line-height:1.55;">${renderMathHTML(curProb.question)}</div>
           </div>
 
           <div class="mm-field" style="margin-bottom:8px;">
@@ -896,25 +982,29 @@ function renderStudyTab(state, ui) {
           </div>
 
           ${ui.ppShowHint && curProb.hint ? `
-            <div style="background:var(--honey-tint);border:1.5px solid var(--honey);border-radius:var(--radius-sm);padding:8px 10px;font-size:0.82rem;margin-bottom:8px;">
-              <strong>Hint:</strong> ${esc(curProb.hint)}
+            <div style="background:var(--honey-tint);border:1.5px solid var(--honey);border-radius:var(--radius-sm);padding:8px 10px;font-size:0.85rem;margin-bottom:8px;white-space:pre-wrap;">
+              <strong>Hint:</strong> ${renderMathHTML(curProb.hint)}
             </div>
           ` : ''}
 
           ${ui.ppShowSol ? `
-            <div class="mm-code" style="background:var(--sage-tint);border-color:var(--sage);">${esc(curProb.solution)}</div>
+            <div style="background:var(--sage-tint);border:1.5px solid var(--sage);border-radius:var(--radius-sm);padding:10px 12px;font-size:0.9rem;white-space:pre-wrap;line-height:1.6;">
+              ${renderMathHTML(curProb.solution)}
+            </div>
           ` : ''}
         ` : `<p class="mm-muted">No practice problems yet. Add a math or computation problem below!</p>`}
 
         <form data-form="add-pp" style="display:flex;flex-direction:column;gap:7px;margin-top:14px;padding-top:12px;border-top:1.5px dashed var(--line);">
-          <strong style="font-size:0.84rem;">+ Add Computation / Math Problem</strong>
+          <strong style="font-size:0.84rem;">+ Add Computation / Math Problem (LaTeX <code>$...$</code> &amp; <code>$$...$$</code>)</strong>
           <div class="mm-form-row">
             <input class="mm-input" name="topic" placeholder="Topic (e.g. MATH 014 · Integrals)" required />
             <input class="mm-input" type="number" min="1" max="60" name="timeMins" value="5" placeholder="Limit mins" />
           </div>
-          <textarea class="mm-textarea" style="min-height:56px;" name="question" placeholder="Problem statement..." required></textarea>
-          <input class="mm-input" name="hint" placeholder="Optional hint" />
-          <textarea class="mm-textarea" style="min-height:60px;" name="solution" placeholder="Step-by-step solution & final answer..." required></textarea>
+          ${renderLatexToolbar('mm-pp-question')}
+          <textarea id="mm-pp-question" class="mm-textarea" style="min-height:58px;" name="question" placeholder="Problem: e.g. Evaluate $\\int_0^\\pi \\sin(x)\\,dx$." required></textarea>
+          <input class="mm-input" name="hint" placeholder="Optional hint (LaTeX supported)" />
+          ${renderLatexToolbar('mm-pp-solution')}
+          <textarea id="mm-pp-solution" class="mm-textarea" style="min-height:66px;" name="solution" placeholder="Solution: e.g. $$[-\\cos(x)]_0^\\pi = -(-1) - (-1) = 2$$" required></textarea>
           <button class="mm-btn is-sm is-primary" type="submit">Add Problem</button>
         </form>
       </section>

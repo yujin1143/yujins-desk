@@ -1191,3 +1191,218 @@ html, body {
   }
 }
 
+/* ---------- Offline LaTeX Math Typography ---------- */
+.mm-math {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", Georgia, "Times New Roman", serif;
+  font-size: 1.06em;
+  line-height: 1.35;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1px;
+  vertical-align: middle;
+}
+
+.mm-math-display {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 8px 0;
+  padding: 8px 12px;
+  background: var(--bg-paper);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+}
+
+.mm-math-display .mm-math {
+  font-size: 1.18em;
+}
+
+.mm-m-var {
+  font-style: italic;
+  padding-right: 1px;
+}
+
+.mm-m-num, .mm-m-rm, .mm-m-fn {
+  font-style: normal;
+}
+
+.mm-m-fn {
+  margin-right: 2px;
+}
+
+.mm-m-op {
+  padding: 0 3px;
+}
+
+.mm-m-sym {
+  padding: 0 2px;
+}
+
+.mm-m-text {
+  font-family: var(--font-sans);
+  font-size: 0.9em;
+  font-style: normal;
+  padding: 0 2px;
+}
+
+.mm-m-delim {
+  font-size: 1.12em;
+  padding: 0 1px;
+}
+
+.mm-m-sup, .mm-m-sub {
+  font-size: 0.78em;
+  line-height: 1;
+}
+
+.mm-subsup {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  vertical-align: middle;
+  margin-left: 1px;
+  line-height: 0.95;
+}
+
+.mm-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 3px;
+  line-height: 1.1;
+}
+
+.mm-frac-num {
+  padding: 0 4px 2px;
+  border-bottom: 1.5px solid currentColor;
+  font-size: 0.88em;
+  display: inline-flex;
+  align-items: center;
+}
+
+.mm-frac-den {
+  padding: 2px 4px 0;
+  font-size: 0.88em;
+  display: inline-flex;
+  align-items: center;
+}
+
+.mm-sqrt {
+  display: inline-flex;
+  align-items: stretch;
+  margin: 0 2px;
+}
+
+.mm-sqrt-deg {
+  font-size: 0.72em;
+  margin-right: -3px;
+  align-self: flex-start;
+}
+
+.mm-sqrt-sign {
+  font-size: 1.2em;
+  line-height: 1;
+  padding-right: 1px;
+}
+
+.mm-sqrt-rad {
+  border-top: 1.5px solid currentColor;
+  padding: 1px 3px 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.mm-bigop {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 3px;
+  line-height: 1;
+}
+
+.mm-bigop-main {
+  font-size: 1.35em;
+  line-height: 1.05;
+}
+
+.mm-bigop-sup, .mm-bigop-sub {
+  font-size: 0.76em;
+}
+
+.mm-m-boxed {
+  border: 1.5px solid currentColor;
+  padding: 2px 6px;
+  border-radius: 3px;
+  margin: 0 2px;
+}
+
+.mm-m-over {
+  border-top: 1.5px solid currentColor;
+  padding-top: 1px;
+}
+
+.mm-m-under {
+  border-bottom: 1.5px solid currentColor;
+  padding-bottom: 1px;
+}
+
+.mm-m-accent {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mm-m-accent::before {
+  content: attr(data-acc);
+  font-size: 0.72em;
+  line-height: 0.65;
+  margin-bottom: -1px;
+}
+
+.mm-mat {
+  display: inline-flex;
+  align-items: stretch;
+  vertical-align: middle;
+  margin: 0 3px;
+}
+
+.mm-mat-delim {
+  font-size: 1.75em;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 300;
+}
+
+.mm-mat-body {
+  display: inline-table;
+  border-collapse: separate;
+  border-spacing: 8px 3px;
+}
+
+.mm-mat-row {
+  display: table-row;
+}
+
+.mm-mat-cell {
+  display: table-cell;
+  text-align: center;
+}
+
+.mm-latex-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
+  background: var(--bg-recess);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+

@@ -3,6 +3,8 @@
    Supports Tip #12 (Tag notes) and Tip #16 (make a daily journal).
    ========================================================================== */
 
+import { renderFileStudyUploader } from '../core/file-ai.js';
+import { renderLatexToolbar, renderMathHTML } from '../core/latex.js';
 import { renderNotesStatsTab } from '../core/stats.js';
 import { todayISO } from '../core/store.js';
 import { esc } from '../core/utils.js';
@@ -38,7 +40,7 @@ export function renderNotes(state, ui) {
     <div class="mm-page-head">
       <div>
         <h1 class="mm-page-title">Notes &amp; Journal</h1>
-        <p class="mm-page-sub">Tag lecture cheat sheets (#math, #formula) and clear your head nightly.</p>
+        <p class="mm-page-sub">Tag lecture cheat sheets (#math, #formula) with LaTeX equations, upload files for AI integration, and clear your head nightly.</p>
       </div>
     </div>
 
@@ -49,6 +51,8 @@ export function renderNotes(state, ui) {
     </div>
 
     ${sub === 'stats' ? renderNotesStatsTab(state) : sub === 'notes' ? `
+      ${renderFileStudyUploader(state, ui, { compact: true, defaultNote: true, defaultCards: true, defaultProblems: true })}
+
       <div class="mm-grid-2" style="align-items:start;">
         <!-- Left: Create / Edit Note -->
         <section class="mm-card">
@@ -67,8 +71,9 @@ export function renderNotes(state, ui) {
               <input class="mm-input" name="tags" placeholder="math, formula, exam, resource" value="${esc((editingNote?.tags || []).join(', '))}" />
             </div>
             <div class="mm-field">
-              <label class="mm-label">Body (bullet points, formulas, links)</label>
-              <textarea class="mm-textarea" style="min-height:140px;" name="body" placeholder="- Key idea...\n- Extra YouTube link...\n- Questions to ask prof..." required>${esc(editingNote?.body || '')}</textarea>
+              <label class="mm-label">Body (bullet points, formulas in LaTeX <code>$...$</code> / <code>$$...$$</code>, links)</label>
+              ${renderLatexToolbar('mm-note-body')}
+              <textarea id="mm-note-body" class="mm-textarea" style="min-height:140px;" name="body" placeholder="- Key idea...\n- Formula: $\\frac{d}{dx}[x^n] = nx^{n-1}$\n- Questions to ask prof..." required>${esc(editingNote?.body || '')}</textarea>
             </div>
             <div style="display:flex;gap:8px;">
               <button class="mm-btn is-primary" type="submit">${editingNote ? 'Save Changes' : 'Add Note'}</button>
@@ -109,7 +114,7 @@ export function renderNotes(state, ui) {
                       <button class="mm-btn is-sm is-ghost" data-action="delete-note" data-id="${esc(n.id)}" title="Delete">✕</button>
                     </div>
                   </div>
-                  <div style="font-size:0.84rem;white-space:pre-wrap;color:var(--ink);">${esc(n.body)}</div>
+                  <div style="font-size:0.86rem;white-space:pre-wrap;color:var(--ink);line-height:1.55;">${renderMathHTML(n.body)}</div>
                   <div class="mm-item-meta">
                     ${(n.tags || []).map((t) => `<button class="mm-tag" style="border:none;cursor:pointer;" data-action="filter-note-tag" data-tag="${esc(t.toLowerCase())}">#${esc(t)}</button>`).join('')}
                   </div>

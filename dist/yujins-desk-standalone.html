@@ -1302,6 +1302,221 @@ html, body {
   }
 }
 
+/* ---------- Offline LaTeX Math Typography ---------- */
+.mm-math {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", Georgia, "Times New Roman", serif;
+  font-size: 1.06em;
+  line-height: 1.35;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1px;
+  vertical-align: middle;
+}
+
+.mm-math-display {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 8px 0;
+  padding: 8px 12px;
+  background: var(--bg-paper);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+}
+
+.mm-math-display .mm-math {
+  font-size: 1.18em;
+}
+
+.mm-m-var {
+  font-style: italic;
+  padding-right: 1px;
+}
+
+.mm-m-num, .mm-m-rm, .mm-m-fn {
+  font-style: normal;
+}
+
+.mm-m-fn {
+  margin-right: 2px;
+}
+
+.mm-m-op {
+  padding: 0 3px;
+}
+
+.mm-m-sym {
+  padding: 0 2px;
+}
+
+.mm-m-text {
+  font-family: var(--font-sans);
+  font-size: 0.9em;
+  font-style: normal;
+  padding: 0 2px;
+}
+
+.mm-m-delim {
+  font-size: 1.12em;
+  padding: 0 1px;
+}
+
+.mm-m-sup, .mm-m-sub {
+  font-size: 0.78em;
+  line-height: 1;
+}
+
+.mm-subsup {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  vertical-align: middle;
+  margin-left: 1px;
+  line-height: 0.95;
+}
+
+.mm-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 3px;
+  line-height: 1.1;
+}
+
+.mm-frac-num {
+  padding: 0 4px 2px;
+  border-bottom: 1.5px solid currentColor;
+  font-size: 0.88em;
+  display: inline-flex;
+  align-items: center;
+}
+
+.mm-frac-den {
+  padding: 2px 4px 0;
+  font-size: 0.88em;
+  display: inline-flex;
+  align-items: center;
+}
+
+.mm-sqrt {
+  display: inline-flex;
+  align-items: stretch;
+  margin: 0 2px;
+}
+
+.mm-sqrt-deg {
+  font-size: 0.72em;
+  margin-right: -3px;
+  align-self: flex-start;
+}
+
+.mm-sqrt-sign {
+  font-size: 1.2em;
+  line-height: 1;
+  padding-right: 1px;
+}
+
+.mm-sqrt-rad {
+  border-top: 1.5px solid currentColor;
+  padding: 1px 3px 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.mm-bigop {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 3px;
+  line-height: 1;
+}
+
+.mm-bigop-main {
+  font-size: 1.35em;
+  line-height: 1.05;
+}
+
+.mm-bigop-sup, .mm-bigop-sub {
+  font-size: 0.76em;
+}
+
+.mm-m-boxed {
+  border: 1.5px solid currentColor;
+  padding: 2px 6px;
+  border-radius: 3px;
+  margin: 0 2px;
+}
+
+.mm-m-over {
+  border-top: 1.5px solid currentColor;
+  padding-top: 1px;
+}
+
+.mm-m-under {
+  border-bottom: 1.5px solid currentColor;
+  padding-bottom: 1px;
+}
+
+.mm-m-accent {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mm-m-accent::before {
+  content: attr(data-acc);
+  font-size: 0.72em;
+  line-height: 0.65;
+  margin-bottom: -1px;
+}
+
+.mm-mat {
+  display: inline-flex;
+  align-items: stretch;
+  vertical-align: middle;
+  margin: 0 3px;
+}
+
+.mm-mat-delim {
+  font-size: 1.75em;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 300;
+}
+
+.mm-mat-body {
+  display: inline-table;
+  border-collapse: separate;
+  border-spacing: 8px 3px;
+}
+
+.mm-mat-row {
+  display: table-row;
+}
+
+.mm-mat-cell {
+  display: table-cell;
+  text-align: center;
+}
+
+.mm-latex-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
+  background: var(--bg-recess);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+
 
   </style>
 </head>
@@ -1488,27 +1703,27 @@ function createStarterState() {
       ],
       tips: DEFAULT_TIPS,
       flashcards: [
-        { id: 'fc_1', deck: 'MATH 014', front: 'Power Rule for Derivatives', back: 'd/dx [x^n] = n · x^(n-1)', nextReview: todayISO(0), box: 1 },
-        { id: 'fc_2', deck: 'MATH 014', front: 'Chain Rule Formula', back: 'd/dx [f(g(x))] = f\'(g(x)) · g\'(x)', nextReview: todayISO(0), box: 1 },
-        { id: 'fc_3', deck: 'COMP 006', front: 'Time complexity of Binary Search (sorted array)', back: 'O(log n) worst & average; O(1) best case.', nextReview: todayISO(0), box: 2 },
+        { id: 'fc_1', deck: 'MATH 014', front: 'Power Rule for Derivatives', back: '$$\\frac{d}{dx}[x^n] = n \\cdot x^{n-1}$$', nextReview: todayISO(0), box: 1 },
+        { id: 'fc_2', deck: 'MATH 014', front: 'Chain Rule Formula', back: '$$\\frac{d}{dx}[f(g(x))] = f\'(g(x)) \\cdot g\'(x)$$', nextReview: todayISO(0), box: 1 },
+        { id: 'fc_3', deck: 'COMP 006', front: 'Time complexity of Binary Search (sorted array)', back: '$O(\\log n)$ worst & average; $O(1)$ best case.', nextReview: todayISO(0), box: 2 },
         { id: 'fc_4', deck: 'ECON 101', front: 'Opportunity Cost (definition)', back: 'The value of the next best alternative forgone when making a choice.', nextReview: todayISO(1), box: 2 },
       ],
       practiceProblems: [
         {
           id: 'pp_1',
           topic: 'MATH 014 · Derivatives',
-          question: 'Find dy/dx for y = (3x² + 2x)^4.',
-          hint: 'Use the Chain Rule: outer power 4, inner u = 3x² + 2x.',
-          solution: 'Outer derivative: 4(3x² + 2x)^3\nInner derivative: d/dx(3x² + 2x) = 6x + 2\nFinal answer: dy/dx = 4(6x + 2)(3x² + 2x)^3',
+          question: 'Find $\\frac{dy}{dx}$ for $y = (3x^2 + 2x)^4$.',
+          hint: 'Use the Chain Rule: outer power $u^4$ with inner function $u = 3x^2 + 2x$.',
+          solution: 'Outer derivative: $4(3x^2 + 2x)^3$\nInner derivative: $\\frac{d}{dx}(3x^2 + 2x) = 6x + 2$\n$$\\frac{dy}{dx} = 4(6x + 2)(3x^2 + 2x)^3$$',
           timeMins: 5,
           solvedCount: 1,
         },
         {
           id: 'pp_2',
           topic: 'ECON 101 · Elasticity',
-          question: 'Price rises from ₱50 to ₱60 and quantity demanded drops from 100 to 80. Compute midpoint Price Elasticity of Demand (PED).',
-          hint: 'PED = (%ΔQ) / (%ΔP) using midpoint averages.',
-          solution: '%ΔQ = (80 - 100) / 90 = -22.22%\n%ΔP = (60 - 50) / 55 = +18.18%\nPED = |-22.22 / 18.18| ≈ 1.22 (Elastic)',
+          question: 'Price rises from ₱50 to ₱60 and quantity demanded drops from $100$ to $80$. Compute midpoint Price Elasticity of Demand ($PED$).',
+          hint: 'Use midpoint formula: $PED = \\left|\\frac{\\%\\Delta Q}{\\%\\Delta P}\\right|$ where $\\%\\Delta Q = \\frac{Q_2 - Q_1}{(Q_1 + Q_2)/2}$.',
+          solution: '$$\\%\\Delta Q = \\frac{80 - 100}{90} = -22.22\\%, \\quad \\%\\Delta P = \\frac{60 - 50}{55} = +18.18\\%$$\n$$PED = \\left|\\frac{-22.22}{18.18}\\right| \\approx 1.22 \\text{ (Elastic)}$$',
           timeMins: 6,
           solvedCount: 0,
         },
@@ -1520,7 +1735,7 @@ function createStarterState() {
           id: 'n_1',
           title: 'MATH 014 — Derivative Cheat Sheet',
           tags: ['math', 'formula', 'exam'],
-          body: '- Product rule: (fg)\' = f\'g + fg\'\n- Quotient rule: (f/g)\' = (f\'g - fg\') / g^2\n- Extra resource: Prof Leonard & Organic Chemistry Tutor on YouTube\n- Tip: Drill 5 problems instead of re-reading notes!',
+          body: '- Product rule: $\\frac{d}{dx}[f(x)g(x)] = f\'(x)g(x) + f(x)g\'(x)$\n- Quotient rule: $\\frac{d}{dx}\\left[\\frac{f(x)}{g(x)}\\right] = \\frac{f\'(x)g(x) - f(x)g\'(x)}{[g(x)]^2}$\n- Quadratic formula: $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$\n- Extra resource: Prof Leonard & Organic Chemistry Tutor on YouTube\n- Tip: Drill 5 problems instead of re-reading notes!',
           updatedAt: todayISO(-1),
         },
         {
@@ -1685,6 +1900,1180 @@ function pixelIcon(name) {
     clock: `<rect x="4" y="2" width="6" height="10"/><rect x="2" y="4" width="10" height="6"/><rect x="4" y="4" width="6" height="6" fill="var(--bg-paper)"/><rect x="6" y="4" width="1" height="3"/><rect x="6" y="7" width="3" height="1"/>`,
   };
   return `<svg width="15" height="15" viewBox="0 0 14 14" shape-rendering="crispEdges" fill="currentColor" style="flex-shrink:0" aria-hidden="true">${shapes[name] || shapes.home}</svg>`;
+}
+
+
+/* --- src/core/latex.js --- */
+/* ==========================================================================
+   YUJIN's Desk — Offline Zero-CDN LaTeX Math Renderer
+   Clean recursive-descent parser converting inline ($...$, \(...\)) and
+   display ($$...$$, \[...\]) LaTeX into crisp textbook-styled HTML.
+   Works 100% offline in Web, Windows .exe, Android .apk, and standalone HTML!
+   ========================================================================== */
+const LATEX_SNIPPETS = [
+  { label: 'a/b', tex: '\\frac{a}{b}', title: 'Fraction' },
+  { label: '√x', tex: '\\sqrt{x}', title: 'Square root' },
+  { label: 'x²', tex: 'x^{2}', title: 'Exponent / power' },
+  { label: 'x₁', tex: 'x_{1}', title: 'Subscript' },
+  { label: 'd/dx', tex: '\\frac{d}{dx}', title: 'Derivative' },
+  { label: '∫', tex: '\\int_{a}^{b} f(x)\\,dx', title: 'Definite integral' },
+  { label: 'Σ', tex: '\\sum_{i=1}^{n}', title: 'Summation' },
+  { label: 'lim', tex: '\\lim_{x \\to 0}', title: 'Limit' },
+  { label: '±', tex: '\\pm ', title: 'Plus-minus' },
+  { label: 'Δ', tex: '\\Delta ', title: 'Delta' },
+  { label: 'π', tex: '\\pi', title: 'Pi' },
+  { label: '$$', tex: '$$  $$', title: 'Display math block' },
+];
+
+const SYMBOLS = {
+  // Greek lowercase
+  alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε',
+  zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ', iota: 'ι', kappa: 'κ',
+  lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', varpi: 'ϖ',
+  rho: 'ρ', sigma: 'σ', varsigma: 'ς', tau: 'τ', upsilon: 'υ',
+  phi: 'φ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+  // Greek uppercase
+  Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ',
+  Pi: 'Π', Sigma: 'Σ', Upsilon: 'Υ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+  // Operators & relations
+  pm: '±', mp: '∓', times: '×', div: '÷', cdot: '·', ast: '∗', star: '⋆',
+  circ: '∘', bullet: '•', oplus: '⊕', otimes: '⊗',
+  le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠',
+  approx: '≈', equiv: '≡', sim: '∼', simeq: '≃', cong: '≅', propto: '∝',
+  ll: '≪', gg: '≫', subset: '⊂', subseteq: '⊆', supset: '⊃', supseteq: '⊇',
+  in: '∈', notin: '∉', ni: '∋', cup: '∪', cap: '∩', emptyset: '∅', varnothing: '∅',
+  forall: '∀', exists: '∃', neg: '¬', land: '∧', lor: '∨',
+  to: '→', rightarrow: '→', leftarrow: '←', leftrightarrow: '↔',
+  Rightarrow: '⇒', Leftarrow: '⇐', Leftrightarrow: '⇔', mapsto: '↦',
+  infty: '∞', partial: '∂', nabla: '∇', therefore: '∴', because: '∵',
+  angle: '∠', perp: '⊥', parallel: '∥', degree: '°', prime: '′',
+  ldots: '…', cdots: '⋯', vdots: '⋮', ddots: '⋱',
+  hbar: 'ℏ', ell: 'ℓ', Re: 'ℜ', Im: 'ℑ', aleph: 'ℵ',
+  langle: '⟨', rangle: '⟩', lceil: '⌈', rceil: '⌉', lfloor: '⌊', rfloor: '⌋',
+  quad: '&emsp;', qquad: '&emsp;&emsp;',
+  ',': '&thinsp;', ';': '&ensp;', ':': '&thinsp;', '!': '',
+  '%': '%', '$': '$', '&': '&amp;', '#': '#', '_': '_', '{': '{', '}': '}',
+};
+
+const OPERATORS_ROMAN = new Set([
+  'sin', 'cos', 'tan', 'csc', 'sec', 'cot',
+  'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh',
+  'ln', 'log', 'exp', 'det', 'dim', 'gcd', 'lcm', 'mod', 'arg', 'deg', 'ker',
+]);
+
+const BIG_OPS = {
+  sum: '∑',
+  prod: '∏',
+  int: '∫',
+  iint: '∬',
+  iiint: '∭',
+  oint: '∮',
+  bigcup: '⋃',
+  bigcap: '⋂',
+  lim: 'lim',
+  max: 'max',
+  min: 'min',
+  sup: 'sup',
+  inf: 'inf',
+};
+
+function tokenizeLatex(src) {
+  const tokens = [];
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    const ch = src[i];
+    if (/\s/.test(ch)) {
+      i++;
+      continue;
+    }
+    if (ch === '\\') {
+      if (i + 1 < n && /[a-zA-Z]/.test(src[i + 1])) {
+        let j = i + 1;
+        while (j < n && /[a-zA-Z]/.test(src[j])) j++;
+        tokens.push({ type: 'cmd', val: src.slice(i + 1, j) });
+        i = j;
+      } else if (i + 1 < n) {
+        const next = src[i + 1];
+        if (next === '\\') tokens.push({ type: 'newline', val: '\\\\' });
+        else tokens.push({ type: 'cmd', val: next });
+        i += 2;
+      } else {
+        i++;
+      }
+      continue;
+    }
+    if (ch === '{' || ch === '}' || ch === '^' || ch === '_' || ch === '&' || ch === '[' || ch === ']') {
+      tokens.push({ type: ch, val: ch });
+      i++;
+      continue;
+    }
+    if (/\d/.test(ch)) {
+      let j = i;
+      while (j < n && /[\d.]/.test(src[j])) j++;
+      tokens.push({ type: 'num', val: src.slice(i, j) });
+      i = j;
+      continue;
+    }
+    if (/[a-zA-Z]/.test(ch)) {
+      tokens.push({ type: 'var', val: ch });
+      i++;
+      continue;
+    }
+    tokens.push({ type: 'sym', val: ch });
+    i++;
+  }
+  return tokens;
+}
+
+function parseTokens(tokens, displayMode = false) {
+  let pos = 0;
+  const peek = () => tokens[pos];
+  const next = () => tokens[pos++];
+
+  function readGroupRaw() {
+    if (!peek()) return '';
+    if (peek().type === '{') {
+      next();
+      let depth = 1;
+      let out = '';
+      while (pos < tokens.length && depth > 0) {
+        const t = next();
+        if (t.type === '{') { depth++; out += '{'; }
+        else if (t.type === '}') { depth--; if (depth > 0) out += '}'; }
+        else if (t.type === 'cmd') out += (SYMBOLS[t.val] ?? (t.val === ' ' ? ' ' : '\\' + t.val));
+        else out += t.val;
+      }
+      return out;
+    }
+    return next().val;
+  }
+
+  function readArg() {
+    if (!peek()) return '';
+    if (peek().type === '{') {
+      next();
+      const html = parseSequence('}');
+      if (peek()?.type === '}') next();
+      return html;
+    }
+    return parseAtom();
+  }
+
+  function readOptionalBracket() {
+    if (peek()?.type !== '[') return null;
+    next();
+    const html = parseSequence(']');
+    if (peek()?.type === ']') next();
+    return html;
+  }
+
+  function renderMatrix(envName) {
+    const rows = [];
+    let currentRow = [];
+    let currentCell = '';
+    while (pos < tokens.length) {
+      const t = peek();
+      if (t.type === 'cmd' && t.val === 'end') {
+        next();
+        readGroupRaw();
+        break;
+      }
+      if (t.type === '&') {
+        next();
+        currentRow.push(currentCell);
+        currentCell = '';
+        continue;
+      }
+      if (t.type === 'newline') {
+        next();
+        currentRow.push(currentCell);
+        rows.push(currentRow);
+        currentRow = [];
+        currentCell = '';
+        continue;
+      }
+      currentCell += parseUnit();
+    }
+    if (currentCell || currentRow.length) {
+      currentRow.push(currentCell);
+      rows.push(currentRow);
+    }
+    const delims = {
+      pmatrix: ['(', ')'],
+      bmatrix: ['[', ']'],
+      Bmatrix: ['{', '}'],
+      vmatrix: ['|', '|'],
+      Vmatrix: ['‖', '‖'],
+      cases: ['{', ''],
+      matrix: ['', ''],
+      aligned: ['', ''],
+      align: ['', ''],
+    }[envName] || ['[', ']'];
+
+    const tableHtml = `<span class="mm-mat-body">${rows.map((r) =>
+      `<span class="mm-mat-row">${r.map((c) => `<span class="mm-mat-cell">${c || '&nbsp;'}</span>`).join('')}</span>`
+    ).join('')}</span>`;
+    return `<span class="mm-mat">${delims[0] ? `<span class="mm-mat-delim">${delims[0]}</span>` : ''}${tableHtml}${delims[1] ? `<span class="mm-mat-delim">${delims[1]}</span>` : ''}</span>`;
+  }
+
+  function parseAtom() {
+    const t = next();
+    if (!t) return '';
+    if (t.type === '{') {
+      const inner = parseSequence('}');
+      if (peek()?.type === '}') next();
+      return inner;
+    }
+    if (t.type === 'num') return `<span class="mm-m-num">${esc(t.val)}</span>`;
+    if (t.type === 'var') return `<i class="mm-m-var">${esc(t.val)}</i>`;
+    if (t.type === 'newline') return '<br />';
+    if (t.type === 'sym') {
+      if (t.val === '-') return '<span class="mm-m-op">−</span>';
+      if (t.val === '+' || t.val === '=' || t.val === '<' || t.val === '>') return `<span class="mm-m-op">${esc(t.val)}</span>`;
+      if (t.val === '\'') return '<span class="mm-m-prime">′</span>';
+      return esc(t.val);
+    }
+    if (t.type === '[' || t.type === ']') return esc(t.val);
+    if (t.type === 'cmd') {
+      const cmd = t.val;
+      if (cmd === 'frac' || cmd === 'dfrac' || cmd === 'tfrac') {
+        const num = readArg();
+        const den = readArg();
+        return `<span class="mm-frac"><span class="mm-frac-num">${num}</span><span class="mm-frac-den">${den}</span></span>`;
+      }
+      if (cmd === 'sqrt') {
+        const deg = readOptionalBracket();
+        const rad = readArg();
+        return `<span class="mm-sqrt">${deg ? `<sup class="mm-sqrt-deg">${deg}</sup>` : ''}<span class="mm-sqrt-sign">√</span><span class="mm-sqrt-rad">${rad}</span></span>`;
+      }
+      if (cmd === 'text' || cmd === 'textrm' || cmd === 'mbox') {
+        return `<span class="mm-m-text">${esc(readGroupRaw())}</span>`;
+      }
+      if (cmd === 'mathrm' || cmd === 'operatorname') {
+        return `<span class="mm-m-rm">${esc(readGroupRaw())}</span>`;
+      }
+      if (cmd === 'mathbf' || cmd === 'boldsymbol' || cmd === 'textbf') {
+        return `<strong class="mm-m-bf">${readArg()}</strong>`;
+      }
+      if (cmd === 'mathbb') {
+        const raw = readGroupRaw().trim();
+        const bb = { R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ', E: '𝔼', P: 'ℙ' };
+        return `<span class="mm-m-rm">${esc(bb[raw] || raw)}</span>`;
+      }
+      if (cmd === 'boxed') {
+        return `<span class="mm-m-boxed">${readArg()}</span>`;
+      }
+      if (cmd === 'overline' || cmd === 'bar') {
+        return `<span class="mm-m-over">${readArg()}</span>`;
+      }
+      if (cmd === 'underline') {
+        return `<span class="mm-m-under">${readArg()}</span>`;
+      }
+      if (cmd === 'vec') {
+        return `<span class="mm-m-accent" data-acc="→">${readArg()}</span>`;
+      }
+      if (cmd === 'hat') {
+        return `<span class="mm-m-accent" data-acc="^">${readArg()}</span>`;
+      }
+      if (cmd === 'dot') {
+        return `<span class="mm-m-accent" data-acc="·">${readArg()}</span>`;
+      }
+      if (cmd === 'left' || cmd === 'right') {
+        const d = next();
+        if (!d || d.val === '.') return '';
+        const ch = d.type === 'cmd' ? (SYMBOLS[d.val] || d.val) : d.val;
+        return `<span class="mm-m-delim">${esc(ch)}</span>`;
+      }
+      if (cmd === 'begin') {
+        const env = readGroupRaw().trim();
+        return renderMatrix(env);
+      }
+      if (cmd === 'limits' || cmd === 'displaystyle' || cmd === 'textstyle') {
+        return '';
+      }
+      if (OPERATORS_ROMAN.has(cmd)) {
+        return `<span class="mm-m-fn">${esc(cmd)}</span>`;
+      }
+      if (BIG_OPS[cmd]) {
+        return `<span class="mm-m-bigsym" data-bigop="${cmd}">${BIG_OPS[cmd]}</span>`;
+      }
+      if (SYMBOLS[cmd] !== undefined) {
+        return `<span class="mm-m-sym">${SYMBOLS[cmd]}</span>`;
+      }
+      return `<span class="mm-m-rm">${esc(cmd)}</span>`;
+    }
+    return '';
+  }
+
+  function parseUnit() {
+    const isBig = peek()?.type === 'cmd' && Boolean(BIG_OPS[peek().val]);
+    const bigCmd = isBig ? peek().val : null;
+    const base = parseAtom();
+    let sub = null;
+    let sup = null;
+
+    while (peek() && (peek().type === '_' || peek().type === '^')) {
+      const kind = next().type;
+      const arg = readArg();
+      if (kind === '_') sub = arg;
+      else sup = arg;
+    }
+
+    if (sub === null && sup === null) return base;
+
+    if (isBig && (displayMode || bigCmd === 'lim' || bigCmd === 'sum' || bigCmd === 'prod')) {
+      return `<span class="mm-bigop">${sup !== null ? `<span class="mm-bigop-sup">${sup}</span>` : ''}<span class="mm-bigop-main">${base}</span>${sub !== null ? `<span class="mm-bigop-sub">${sub}</span>` : ''}</span>`;
+    }
+    if (sub !== null && sup !== null) {
+      return `${base}<span class="mm-subsup"><sup class="mm-m-sup">${sup}</sup><sub class="mm-m-sub">${sub}</sub></span>`;
+    }
+    if (sup !== null) return `${base}<sup class="mm-m-sup">${sup}</sup>`;
+    return `${base}<sub class="mm-m-sub">${sub}</sub>`;
+  }
+
+  function parseSequence(stopType = null) {
+    let out = '';
+    while (pos < tokens.length) {
+      if (stopType && peek().type === stopType) break;
+      if (peek().type === '}') break;
+      out += parseUnit();
+    }
+    return out;
+  }
+
+  return parseSequence(null);
+}
+
+/**
+ * Renders a standalone LaTeX expression (without surrounding $ delimiters).
+ */
+function renderLatexExpr(tex = '', displayMode = false) {
+  const cleaned = String(tex || '').trim();
+  if (!cleaned) return '';
+  try {
+    const html = parseTokens(tokenizeLatex(cleaned), displayMode);
+    return displayMode
+      ? `<div class="mm-math-display"><span class="mm-math">${html}</span></div>`
+      : `<span class="mm-math">${html}</span>`;
+  } catch {
+    return `<code class="mm-mono">${esc(cleaned)}</code>`;
+  }
+}
+
+/**
+ * Safely renders prose containing LaTeX math delimiters:
+ * - Display math: $$...$$ or \[...\]
+ * - Inline math:  $...$ or \(...\)
+ * Escapes all non-math text and preserves currency symbols like $50 or ₱50.
+ */
+function renderMathHTML(text = '') {
+  const src = String(text ?? '');
+  if (!src) return '';
+
+  // Fast path if no math markers present
+  if (!/[$\\]/.test(src)) return esc(src);
+
+  const out = [];
+  let i = 0;
+  const n = src.length;
+
+  while (i < n) {
+    // Escaped literal dollar \$
+    if (src[i] === '\\' && src[i + 1] === '$') {
+      out.push('$');
+      i += 2;
+      continue;
+    }
+
+    // Display math: $$...$$
+    if (src[i] === '$' && src[i + 1] === '$') {
+      const end = src.indexOf('$$', i + 2);
+      if (end !== -1) {
+        out.push(renderLatexExpr(src.slice(i + 2, end), true));
+        i = end + 2;
+        continue;
+      }
+    }
+
+    // Display math: \[...\]
+    if (src[i] === '\\' && src[i + 1] === '[') {
+      const end = src.indexOf('\\]', i + 2);
+      if (end !== -1) {
+        out.push(renderLatexExpr(src.slice(i + 2, end), true));
+        i = end + 2;
+        continue;
+      }
+    }
+
+    // Inline math: \(...\)
+    if (src[i] === '\\' && src[i + 1] === '(') {
+      const end = src.indexOf('\\)', i + 2);
+      if (end !== -1) {
+        out.push(renderLatexExpr(src.slice(i + 2, end), false));
+        i = end + 2;
+        continue;
+      }
+    }
+
+    // Inline math: $...$ (single line, non-empty, not starting/ending with space)
+    if (src[i] === '$' && src[i + 1] && src[i + 1] !== '$' && src[i + 1] !== ' ' && src[i + 1] !== '\n') {
+      let end = -1;
+      for (let j = i + 1; j < n; j++) {
+        if (src[j] === '\n') break;
+        if (src[j] === '\\' && j + 1 < n) { j++; continue; }
+        if (src[j] === '$') {
+          if (src[j - 1] !== ' ') end = j;
+          break;
+        }
+      }
+      if (end !== -1) {
+        const inner = src.slice(i + 1, end);
+        // Guard against plain currency ranges like "$50 to $60"
+        const looksCurrencyRange = /^\d[\d,.]*\s+(?:to|and|or|-|–)\s*$/i.test(inner);
+        if (!looksCurrencyRange) {
+          out.push(renderLatexExpr(inner, false));
+          i = end + 1;
+          continue;
+        }
+      }
+    }
+
+    // Accumulate normal character
+    out.push(esc(src[i]));
+    i++;
+  }
+
+  return out.join('');
+}
+
+/**
+ * Renders a compact clickable LaTeX insert toolbar bound to a target input/textarea selector.
+ */
+function renderLatexToolbar(targetId) {
+  return `
+    <div class="mm-latex-bar" title="Click to insert LaTeX math syntax">
+      <span class="mm-muted" style="font-size:12px;font-weight:700;">LaTeX:</span>
+      ${LATEX_SNIPPETS.map((s) => `
+        <button type="button" class="mm-btn is-sm is-ghost mm-mono" style="padding:2px 6px;font-size:12px;" data-action="insert-latex" data-target="${esc(targetId)}" data-tex="${esc(s.tex)}" title="${esc(s.title)}">${esc(s.label)}</button>
+      `).join('')}
+    </div>
+  `;
+}
+
+
+/* --- src/core/file-ai.js --- */
+/* ==========================================================================
+   YUJIN's Desk — Student File Upload Extractor & AI Study Integrator
+   Supports:
+   - Text/Markdown/CSV/JSON/HTML/LaTeX (.txt, .md, .csv, .json, .html, .tex)
+   - Word (.docx) & PowerPoint (.pptx) via native browser DecompressionStream
+   - PDF (.pdf) text streams (+ base64 pass-through for multimodal AI!)
+   - Lecture/board photos (.png, .jpg, .webp) via Vision AI (Gemini/OpenAI)
+   Generates Tagged Notes, Flashcards (with LaTeX), and Practice Problems!
+   ========================================================================== */
+
+
+function arrayBufferToBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+async function inflateBytes(bytes, format = 'deflate-raw') {
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('Browser DecompressionStream not available.');
+  }
+  const ds = new DecompressionStream(format);
+  const writer = ds.writable.getWriter();
+  writer.write(bytes);
+  writer.close();
+  const out = await new Response(ds.readable).arrayBuffer();
+  return new Uint8Array(out);
+}
+
+/**
+ * Minimal pure-JS ZIP entry reader (for .docx & .pptx archives).
+ */
+async function readZipTextEntries(arrayBuffer, filterFn) {
+  const u8 = new Uint8Array(arrayBuffer);
+  const dv = new DataView(arrayBuffer);
+  const dec = new TextDecoder('utf-8', { fatal: false });
+
+  // Locate End of Central Directory (EOCD) signature 0x06054b50
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd === -1) return [];
+
+  const totalEntries = dv.getUint16(eocd + 10, true);
+  let offset = dv.getUint32(eocd + 16, true);
+  const results = [];
+
+  for (let idx = 0; idx < totalEntries && offset + 46 <= u8.length; idx++) {
+    if (dv.getUint32(offset, true) !== 0x02014b50) break;
+    const method = dv.getUint16(offset + 10, true);
+    const compSize = dv.getUint32(offset + 20, true);
+    const nameLen = dv.getUint16(offset + 28, true);
+    const extraLen = dv.getUint16(offset + 30, true);
+    const commentLen = dv.getUint16(offset + 32, true);
+    const localHeaderOff = dv.getUint32(offset + 42, true);
+    const name = dec.decode(u8.subarray(offset + 46, offset + 46 + nameLen));
+    offset += 46 + nameLen + extraLen + commentLen;
+
+    if (!filterFn(name)) continue;
+    if (localHeaderOff + 30 > u8.length || dv.getUint32(localHeaderOff, true) !== 0x04034b50) continue;
+
+    const lNameLen = dv.getUint16(localHeaderOff + 26, true);
+    const lExtraLen = dv.getUint16(localHeaderOff + 28, true);
+    const dataStart = localHeaderOff + 30 + lNameLen + lExtraLen;
+    const raw = u8.subarray(dataStart, dataStart + compSize);
+
+    try {
+      let plain;
+      if (method === 0) plain = raw;
+      else if (method === 8) plain = await inflateBytes(raw, 'deflate-raw');
+      else continue;
+      results.push({ name, text: dec.decode(plain) });
+    } catch {
+      // Skip unreadable entry
+    }
+  }
+  return results;
+}
+
+function xmlParagraphsToText(xml) {
+  return String(xml || '')
+    .replace(/<\/w:p>|<\/a:p>|<w:br\s*\/?>|<a:br\s*\/?>/gi, '\n')
+    .replace(/<\/w:tc>|<\/a:tc>/gi, ' | ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function unescapePdfString(s) {
+  return s
+    .replace(/\\n/g, '\n')
+    .replace(/\\r/g, '\n')
+    .replace(/\\t/g, ' ')
+    .replace(/\\\(/g, '(')
+    .replace(/\\\)/g, ')')
+    .replace(/\\\\/g, '\\')
+    .replace(/\\([0-7]{1,3})/g, (_, oct) => String.fromCharCode(parseInt(oct, 8)));
+}
+
+function extractPdfOperatorsText(contentStr) {
+  const chunks = [];
+  const btBlocks = contentStr.match(/BT[\s\S]*?ET/g) || [contentStr];
+  for (const blk of btBlocks) {
+    // Match TJ arrays [(...) -10 (...)] TJ and single (...) Tj
+    const tjArrRe = /\[([\s\S]*?)\]\s*TJ/g;
+    let m;
+    while ((m = tjArrRe.exec(blk)) !== null) {
+      const parts = [];
+      const strRe = /\((?:\\.|[^\\)])*\)/g;
+      let sm;
+      while ((sm = strRe.exec(m[1])) !== null) {
+        parts.push(unescapePdfString(sm[0].slice(1, -1)));
+      }
+      if (parts.length) chunks.push(parts.join(''));
+    }
+    const tjSingleRe = /\((?:\\.|[^\\)])*\)\s*Tj/g;
+    while ((m = tjSingleRe.exec(blk)) !== null) {
+      const inner = m[0].replace(/\)\s*Tj$/, '').slice(1);
+      chunks.push(unescapePdfString(inner));
+    }
+  }
+  return chunks.join('\n').replace(/[^\x09\x0A\x0D\x20-\x7E\u00A0-\u024F]/g, '').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/**
+ * Pure-JS PDF text extractor (supports uncompressed and FlateDecode streams).
+ */
+async function extractPdfText(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const latin = new TextDecoder('latin1').decode(bytes);
+  const parts = [];
+
+  const streamRe = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+  let m;
+  while ((m = streamRe.exec(latin)) !== null) {
+    const headerSlice = latin.slice(Math.max(0, m.index - 220), m.index);
+    const startIdx = m.index + m[0].indexOf('\n') + 1;
+    const endIdx = m.index + m[0].lastIndexOf('endstream');
+    let rawSlice = bytes.subarray(startIdx, endIdx);
+    // Trim trailing CR/LF before endstream
+    while (rawSlice.length > 0 && (rawSlice[rawSlice.length - 1] === 10 || rawSlice[rawSlice.length - 1] === 13)) {
+      rawSlice = rawSlice.subarray(0, rawSlice.length - 1);
+    }
+
+    let decodedStr = '';
+    if (/\/FlateDecode\b/.test(headerSlice)) {
+      try {
+        const inflated = await inflateBytes(rawSlice, 'deflate');
+        decodedStr = new TextDecoder('latin1').decode(inflated);
+      } catch {
+        continue;
+      }
+    } else if (!/\/DCTDecode|\/JPXDecode|\/Image\b/.test(headerSlice)) {
+      decodedStr = new TextDecoder('latin1').decode(rawSlice);
+    }
+
+    if (decodedStr && /T[jJ]\b/.test(decodedStr)) {
+      const txt = extractPdfOperatorsText(decodedStr);
+      if (txt.length > 2) parts.push(txt);
+    }
+  }
+
+  // Fallback scan on raw PDF text
+  if (!parts.length && /T[jJ]\b/.test(latin)) {
+    const fallback = extractPdfOperatorsText(latin);
+    if (fallback) parts.push(fallback);
+  }
+  return parts.join('\n\n').trim();
+}
+
+/**
+ * Extracts text (and optional base64 for multimodal AI) from any uploaded study file.
+ */
+async function extractStudyFile(file) {
+  const name = file?.name || 'uploaded-study-file.txt';
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  const mime = file?.type || '';
+  const size = file?.size || 0;
+
+  if (mime.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp'].includes(ext)) {
+    const buf = await file.arrayBuffer();
+    const imgMime = mime || (ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg');
+    return {
+      name,
+      ext,
+      kind: 'image',
+      mime: imgMime,
+      size,
+      text: '',
+      base64: arrayBufferToBase64(buf),
+    };
+  }
+
+  if (ext === 'docx') {
+    const buf = await file.arrayBuffer();
+    const entries = await readZipTextEntries(buf, (n) => /^word\/(document|footnotes)\.xml$/i.test(n));
+    const text = entries.map((e) => xmlParagraphsToText(e.text)).filter(Boolean).join('\n\n');
+    return { name, ext, kind: 'docx', mime, size, text, base64: '' };
+  }
+
+  if (ext === 'pptx') {
+    const buf = await file.arrayBuffer();
+    const entries = await readZipTextEntries(buf, (n) => /^ppt\/slides\/slide\d+\.xml$/i.test(n));
+    entries.sort((a, b) => {
+      const na = Number(a.name.match(/slide(\d+)/)?.[1] || 0);
+      const nb = Number(b.name.match(/slide(\d+)/)?.[1] || 0);
+      return na - nb;
+    });
+    const text = entries
+      .map((e, i) => `Slide ${i + 1}:\n${xmlParagraphsToText(e.text)}`)
+      .filter(Boolean)
+      .join('\n\n');
+    return { name, ext, kind: 'pptx', mime, size, text, base64: '' };
+  }
+
+  if (ext === 'pdf' || mime === 'application/pdf') {
+    const buf = await file.arrayBuffer();
+    const text = await extractPdfText(buf);
+    // Keep base64 (under 8MB) so Gemini can read scanned PDFs natively when configured!
+    const base64 = buf.byteLength <= 8 * 1024 * 1024 ? arrayBufferToBase64(buf) : '';
+    return { name, ext: 'pdf', kind: 'pdf', mime: 'application/pdf', size, text, base64 };
+  }
+
+  const rawText = await file.text();
+  if (ext === 'html' || ext === 'htm') {
+    const cleaned = rawText
+      .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<\/(p|div|li|h[1-6]|tr|br)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    return { name, ext, kind: 'html', mime, size, text: cleaned, base64: '' };
+  }
+
+  return { name, ext: ext || 'txt', kind: ext === 'csv' || ext === 'tsv' ? 'csv' : 'text', mime, size, text: rawText.trim(), base64: '' };
+}
+
+/**
+ * Lightly wraps bare math expressions in inline LaTeX ($...$) if not already formatted.
+ */
+function autoLatexify(str = '') {
+  const s = String(str || '').trim();
+  if (!s || /\$|\\\(|\\\[/.test(s)) return s;
+  // Convert pure formula lines like "d/dx [x^n] = n*x^(n-1)" or "a^2 + b^2 = c^2"
+  if (/^[^a-z]*[a-zA-Z0-9_()\[\]\s+\-*/^=.,]+$/.test(s) && /[=^]/.test(s) && s.length < 95) {
+    const tex = s
+      .replace(/\bd\/dx\b/g, '\\frac{d}{dx}')
+      .replace(/\*/g, ' \\cdot ')
+      .replace(/\^(\([^)]+\))/g, (_, g) => `^{${g.slice(1, -1)}}`)
+      .replace(/\^([a-zA-Z0-9-]+)/g, '^{$1}');
+    return `$${tex}$`;
+  }
+  return s;
+}
+
+function inferTagsFromContent(title, text) {
+  const combined = `${title} ${text.slice(0, 1500)}`.toLowerCase();
+  const tags = new Set(['uploaded']);
+  const rules = [
+    ['math', /\b(derivative|integral|calculus|limit|matrix|algebra|equation|quadratic|theorem|sin|cos|tan|polynomial)\b/],
+    ['formula', /=|\bformula|equation|law of|rule\b|\\frac|\\int|\\sum/],
+    ['econ', /\b(elasticity|demand|supply|gdp|inflation|marginal|utility|microecon|macroecon)\b/],
+    ['cs', /\b(algorithm|big-o|binary search|linked list|tree|graph|sql|python|javascript|complexity|recursion)\b/],
+    ['physics', /\b(velocity|acceleration|newton|force|kinematics|momentum|voltage|ohm|joule|thermodynamics)\b/],
+    ['chem', /\b(molarity|stoichiometry|molecule|electron|enthalpy|acid|base|pH|covalent)\b/],
+    ['exam', /\b(reviewer|midterm|final|quiz|exam|practice)\b/],
+  ];
+  for (const [tag, re] of rules) {
+    if (re.test(combined)) tags.add(tag);
+  }
+  return [...tags].slice(0, 5);
+}
+
+/**
+ * Built-in Offline AI Study Integrator: converts extracted file text into
+ * a clean Tagged Note, LaTeX Flashcards, and LaTeX Practice Problems!
+ */
+function integrateStudyTextOffline(extracted, { targetDeck = '', makeNote = true, makeCards = true, makeProblems = true } = {}) {
+  const baseTitle = (extracted.name || 'Uploaded File').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Uploaded Study File';
+  const deck = (targetDeck || baseTitle.split(/[:–-]/)[0] || 'UPLOAD').trim().toUpperCase().slice(0, 16);
+  const rawText = String(extracted.text || '').replace(/\r/g, '').trim();
+
+  if (!rawText) {
+    return {
+      mode: 'offline',
+      warning: extracted.kind === 'image'
+        ? 'Image uploaded! Connect a free Gemini or OpenAI API key in AI Lab to transcribe photos & handwritten equations automatically.'
+        : 'No selectable text was found in this file (it may be a scanned image PDF). Connect Gemini API in AI Lab for OCR/Vision integration, or upload a .txt / .md / .docx / .pptx / text .pdf file.',
+      note: null,
+      flashcards: [],
+      problems: [],
+    };
+  }
+
+  const lines = rawText.split('\n').map((l) => l.trim()).filter(Boolean);
+  const tags = inferTagsFromContent(baseTitle, rawText);
+  const flashcards = [];
+  const problems = [];
+
+  // 1. Parse Q:/A: blocks
+  for (let i = 0; i < lines.length; i++) {
+    const qm = lines[i].match(/^(?:Q|Question)\s*\d*\s*[:.)-]\s*(.+)$/i);
+    if (qm && i + 1 < lines.length) {
+      const am = lines[i + 1].match(/^(?:A|Answer|Sol|Solution)\s*[:.)-]\s*(.+)$/i);
+      if (am) {
+        const qText = qm[1].trim();
+        const aText = autoLatexify(am[1].trim());
+        if (/\b(find|solve|compute|calculate|evaluate|derive|integrate|differentiate|determine)\b|\d+\s*[+\-*/^=]/i.test(qText)) {
+          problems.push({ topic: `${deck} · File Drill`, question: qText, hint: `Use the key concepts from "${baseTitle}".`, solution: aText, timeMins: 5 });
+        } else {
+          flashcards.push({ deck, front: qText, back: aText });
+        }
+        i++;
+      }
+    }
+  }
+
+  // 2. Parse CSV / TSV 2-column flashcards or lines
+  if (extracted.kind === 'csv') {
+    for (const line of lines) {
+      if (/^(front|term|question)\s*[,\t|]/i.test(line)) continue;
+      const parts = line.includes('\t') ? line.split('\t') : line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/);
+      if (parts.length >= 2) {
+        const front = parts[0].replace(/^"|"$/g, '').trim();
+        const back = autoLatexify(parts.slice(1).join(', ').replace(/^"|"$/g, '').trim());
+        if (front.length >= 2 && back.length >= 2) flashcards.push({ deck, front, back });
+      }
+    }
+  }
+
+  // 3. Parse standard lecture notes: Term: Definition, Formula = RHS, Problem prompts
+  for (let i = 0; i < lines.length; i++) {
+    const clean = lines[i].replace(/^[-*•\d.)\s]+/, '').trim();
+    if (clean.length < 6) continue;
+    if (/^(slide\s*\d+|page\s*\d+|chapter\s*\d+|table of contents|references?|extra resource)\s*:?$/i.test(clean)) continue;
+
+    // Detect explicit math/computation problem prompts
+    if (/^(?:problem\s*\d*\s*[:.-]\s*)?(?:find|solve|compute|calculate|evaluate|differentiate|integrate|prove|determine)\b/i.test(clean)) {
+      let hint = '';
+      let solution = '';
+      for (let k = 1; k <= 3 && i + k < lines.length; k++) {
+        const nxt = lines[i + k];
+        const hm = nxt.match(/^hint\s*[:.-]\s*(.+)$/i);
+        const sm = nxt.match(/^(?:ans|answer|sol|solution)\s*[:.-]\s*(.+)$/i);
+        if (hm) hint = hm[1].trim();
+        if (sm) solution = autoLatexify(sm[1].trim());
+      }
+      problems.push({
+        topic: `${deck} · Practice`,
+        question: clean.replace(/^problem\s*\d*\s*[:.-]\s*/i, '').trim(),
+        hint: hint || `Break down the known values and apply the main ${deck} formula.`,
+        solution: solution || `Work through step-by-step using your "${baseTitle}" notes.`,
+        timeMins: 5,
+      });
+      continue;
+    }
+
+    // Pattern A: "Term: Definition / Formula"
+    const colonIdx = clean.indexOf(':');
+    if (colonIdx > 2 && colonIdx < 70) {
+      const front = clean.slice(0, colonIdx).trim();
+      const back = autoLatexify(clean.slice(colonIdx + 1).trim());
+      if (back.length >= 3 && !/^https?$/i.test(front)) {
+        flashcards.push({ deck, front, back });
+        if (/\$|\\frac|\\int|\\sum|[=^]|derivative|integral|elasticity|velocity|molarity/i.test(back)) {
+          problems.push({
+            topic: `${deck} · Formula Drill`,
+            question: `State and apply **${front}** on a concrete numeric example.`,
+            hint: `Recall the exact expression for ${front}.`,
+            solution: `${front}:\n${back}`,
+            timeMins: 4,
+          });
+        }
+        continue;
+      }
+    }
+
+    // Pattern B: "Term — explanation"
+    const dashM = clean.match(/^([^—–]{3,60})\s+[—–]\s+(.{4,})$/);
+    if (dashM) {
+      flashcards.push({ deck, front: dashM[1].trim(), back: autoLatexify(dashM[2].trim()) });
+      continue;
+    }
+
+    // Pattern C: "LHS = RHS" equation line
+    const eqIdx = clean.indexOf('=');
+    if (eqIdx > 1 && eqIdx < 48 && !clean.startsWith('http')) {
+      const lhs = clean.slice(0, eqIdx).trim();
+      const rhs = clean.slice(eqIdx + 1).trim();
+      if (rhs.length >= 2) {
+        const latexEq = autoLatexify(clean);
+        flashcards.push({ deck, front: `Formula for ${lhs}`, back: latexEq });
+        problems.push({
+          topic: `${deck} · Equation Drill`,
+          question: `Write the formula for ${lhs} and plug in sample values to compute a result.`,
+          hint: `Check the relationship between ${lhs} and each variable on the right-hand side.`,
+          solution: `Formula: ${latexEq}`,
+          timeMins: 4,
+        });
+      }
+    }
+  }
+
+  // Deduplicate & cap cleanly so one giant PDF doesn't flood the desk
+  const dedupCards = [];
+  const seenF = new Set();
+  for (const c of flashcards) {
+    const key = c.front.toLowerCase();
+    if (!seenF.has(key)) { seenF.add(key); dedupCards.push(c); }
+    if (dedupCards.length >= 16) break;
+  }
+
+  const dedupProbs = [];
+  const seenQ = new Set();
+  for (const p of problems) {
+    const key = p.question.toLowerCase();
+    if (!seenQ.has(key)) { seenQ.add(key); dedupProbs.push(p); }
+    if (dedupProbs.length >= 10) break;
+  }
+
+  // Fallback card if file was prose paragraphs without colons/equals
+  if (makeCards && dedupCards.length === 0 && lines.length > 0) {
+    dedupCards.push({
+      deck,
+      front: `Summarize the core ideas from "${baseTitle}"`,
+      back: lines.slice(0, 4).join('\n'),
+    });
+  }
+
+  // Build concise structured note (preserving up to 6,000 chars)
+  const noteBody = rawText.length > 6000
+    ? `${rawText.slice(0, 6000)}\n\n... [trimmed from ${rawText.length.toLocaleString()} chars]`
+    : rawText;
+
+  return {
+    mode: 'offline',
+    warning: '',
+    note: makeNote ? { title: baseTitle, tags, body: noteBody } : null,
+    flashcards: makeCards ? dedupCards : [],
+    problems: makeProblems ? dedupProbs : [],
+  };
+}
+
+function parseJsonFromAiText(raw) {
+  const cleaned = String(raw || '')
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```\s*$/i, '')
+    .trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const m = cleaned.match(/\{[\s\S]*\}/);
+    if (m) return JSON.parse(m[0]);
+    throw new Error('AI response was not valid JSON.');
+  }
+}
+
+/**
+ * Integrates an uploaded study file using the user's configured AI provider
+ * (Gemini / OpenAI / Ollama) when available, or seamlessly runs the built-in
+ * offline study integrator when in Local mode!
+ */
+async function integrateStudyFile(state, extracted, options = {}) {
+  const { targetDeck = '', makeNote = true, makeCards = true, makeProblems = true, extraFocus = '' } = options;
+  const { aiProvider, aiApiKey, aiModel, aiEndpoint } = state.settings || {};
+
+  // Use built-in offline integrator when Local mode (or missing API key for cloud providers)
+  const canUseRealAi =
+    (aiProvider === 'gemini' && Boolean(aiApiKey)) ||
+    (aiProvider === 'openai' && Boolean(aiApiKey)) ||
+    aiProvider === 'ollama';
+
+  if (!canUseRealAi) {
+    return integrateStudyTextOffline(extracted, options);
+  }
+
+  const baseTitle = (extracted.name || 'Study Upload').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+  const deckHint = (targetDeck || baseTitle.slice(0, 16)).toUpperCase();
+  const trimmedText = String(extracted.text || '').slice(0, 14000);
+
+  const instruction = `You are a sharp college study coach helping a student turn an uploaded lecture/reviewer file into active-recall study materials.
+File name: "${extracted.name}"
+Target deck/subject: "${deckHint}"
+${extraFocus ? `Student focus instruction: "${extraFocus}"` : ''}
+
+Return ONLY valid JSON (no markdown commentary outside the JSON) matching this exact schema:
+{
+  "note": ${makeNote ? '{"title": "string", "tags": ["tag1", "tag2"], "body": "concise bullet-point cheat sheet using LaTeX $...$ or $$...$$ for all math equations"}' : 'null'},
+  "flashcards": ${makeCards ? `[{"deck": "${deckHint}", "front": "definition or formula prompt (use $...$ for math)", "back": "clear concise answer with LaTeX $...$ for formulas"}] (5 to 10 high-yield cards)` : '[]'},
+  "problems": ${makeProblems ? `[{"topic": "${deckHint} · Topic", "question": "computation/application problem using LaTeX $...$ or $$...$$", "hint": "short helpful hint", "solution": "step-by-step worked solution using LaTeX $...$ / $$...$$", "timeMins": 5}] (3 to 6 drills)` : '[]'}
+}
+
+IMPORTANT:
+- Wrap ALL mathematical formulas, fractions, powers, derivatives, integrals, and variables in LaTeX ($...$ inline or $$...$$ display).
+- Escape backslashes properly for valid JSON (e.g. "\\\\frac{d}{dx}").
+- Keep everything grounded in the uploaded content.`;
+
+  let rawReply = '';
+
+  if (aiProvider === 'gemini') {
+    const model = aiModel || 'gemini-2.0-flash';
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(aiApiKey)}`;
+    const parts = [{ text: trimmedText ? `${instruction}\n\n--- UPLOADED CONTENT ---\n${trimmedText}` : instruction }];
+    if (extracted.base64 && (extracted.kind === 'image' || (extracted.kind === 'pdf' && trimmedText.length < 120))) {
+      parts.push({ inlineData: { mimeType: extracted.mime || 'application/pdf', data: extracted.base64 } });
+    }
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { responseMimeType: 'application/json' },
+      }),
+    });
+    if (!res.ok) throw new Error(`Gemini API HTTP ${res.status}`);
+    const data = await res.json();
+    rawReply = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  } else if (aiProvider === 'openai') {
+    const endpoint = aiEndpoint || 'https://api.openai.com/v1/chat/completions';
+    const userContent = extracted.kind === 'image' && extracted.base64
+      ? [
+          { type: 'text', text: instruction },
+          { type: 'image_url', image_url: { url: `data:${extracted.mime};base64,${extracted.base64}` } },
+        ]
+      : `${instruction}\n\n--- UPLOADED CONTENT ---\n${trimmedText}`;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${aiApiKey}` },
+      body: JSON.stringify({
+        model: aiModel || 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: 'Return strict valid JSON only. Use LaTeX math formatting ($...$ and $$...$$) for all equations.' },
+          { role: 'user', content: userContent },
+        ],
+      }),
+    });
+    if (!res.ok) throw new Error(`OpenAI API HTTP ${res.status}`);
+    const data = await res.json();
+    rawReply = data.choices?.[0]?.message?.content || '';
+  } else if (aiProvider === 'ollama') {
+    const endpoint = aiEndpoint || 'http://localhost:11434/api/chat';
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: aiModel || 'llama3.2',
+        stream: false,
+        format: 'json',
+        messages: [{ role: 'user', content: `${instruction}\n\n--- UPLOADED CONTENT ---\n${trimmedText}` }],
+      }),
+    });
+    if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
+    const data = await res.json();
+    rawReply = data.message?.content || '';
+  }
+
+  const parsed = parseJsonFromAiText(rawReply);
+  return {
+    mode: aiProvider,
+    warning: '',
+    note: makeNote && parsed.note?.body ? {
+      title: String(parsed.note.title || baseTitle).trim(),
+      tags: Array.isArray(parsed.note.tags) ? parsed.note.tags.map((t) => String(t).replace(/^#/, '').trim()).filter(Boolean) : ['uploaded', 'ai'],
+      body: String(parsed.note.body).trim(),
+    } : null,
+    flashcards: makeCards && Array.isArray(parsed.flashcards) ? parsed.flashcards
+      .filter((c) => c && c.front && c.back)
+      .map((c) => ({ deck: String(c.deck || deckHint).trim(), front: String(c.front).trim(), back: String(c.back).trim() })) : [],
+    problems: makeProblems && Array.isArray(parsed.problems) ? parsed.problems
+      .filter((p) => p && p.question && p.solution)
+      .map((p) => ({
+        topic: String(p.topic || `${deckHint} · AI Drill`).trim(),
+        question: String(p.question).trim(),
+        hint: String(p.hint || '').trim(),
+        solution: String(p.solution).trim(),
+        timeMins: Math.max(1, Number(p.timeMins) || 5),
+      })) : [],
+  };
+}
+
+/**
+ * Commits generated Note, Flashcards, and Practice Problems directly into app state.
+ */
+function applyStudyIntegrationToState(state, result) {
+  let addedNote = false;
+  let addedCards = 0;
+  let addedProblems = 0;
+
+  if (result.note && result.note.body) {
+    state.notes.items.unshift({
+      id: uid('n'),
+      title: result.note.title || 'Uploaded Note',
+      tags: result.note.tags?.length ? result.note.tags : ['uploaded'],
+      body: result.note.body,
+      updatedAt: todayISO(0),
+    });
+    addedNote = true;
+  }
+
+  for (const c of result.flashcards || []) {
+    const dup = state.academics.flashcards.some((x) => x.front.toLowerCase() === c.front.toLowerCase());
+    if (!dup) {
+      state.academics.flashcards.push({
+        id: uid('fc'),
+        deck: c.deck || 'UPLOAD',
+        front: c.front,
+        back: c.back,
+        nextReview: todayISO(0),
+        box: 1,
+      });
+      addedCards++;
+    }
+  }
+
+  for (const p of result.problems || []) {
+    const dup = state.academics.practiceProblems.some((x) => x.question.toLowerCase() === p.question.toLowerCase());
+    if (!dup) {
+      state.academics.practiceProblems.push({
+        id: uid('pp'),
+        topic: p.topic || 'UPLOAD · Drill',
+        question: p.question,
+        hint: p.hint || '',
+        solution: p.solution,
+        timeMins: p.timeMins || 5,
+        solvedCount: 0,
+      });
+      addedProblems++;
+    }
+  }
+
+  return { addedNote, addedCards, addedProblems };
+}
+
+/**
+ * Shared cozy File-to-AI Study Uploader card used across Notes, Flashcards & Practice, and AI Lab.
+ */
+function renderFileStudyUploader(state, ui, { compact = false, defaultNote = true, defaultCards = true, defaultProblems = true } = {}) {
+  const provider = state.settings?.aiProvider || 'local';
+  const hasRealKey = (provider === 'gemini' || provider === 'openai') ? Boolean(state.settings?.aiApiKey) : provider === 'ollama';
+  const modeLabel = hasRealKey ? `AI Mode: ${provider.toUpperCase()}` : 'Offline Smart Parser (Plug in Gemini/OpenAI in AI Lab for deeper AI + Photo OCR)';
+  const busy = !!ui.fileUploadBusy;
+  const status = ui.fileUploadStatus || '';
+
+  return `
+    <section class="mm-card" style="background:var(--sky-tint);border-color:var(--sky);">
+      <div class="mm-card-head" style="margin-bottom:8px;">
+        <div>
+          <h2 class="mm-card-title">Upload File → AI Notes, Flashcards &amp; Practice Problems</h2>
+          <p class="mm-muted" style="margin:2px 0 0;font-size:0.8rem;">Drop lecture handouts, slides, or reviewers (<code>.pdf</code>, <code>.docx</code>, <code>.pptx</code>, <code>.txt</code>, <code>.md</code>, <code>.csv</code>, <code>.tex</code>, or photos with Gemini/OpenAI) — equations auto-format in LaTeX!</p>
+        </div>
+        <span class="mm-pill is-${hasRealKey ? 'sage' : 'honey'}">${esc(hasRealKey ? provider.toUpperCase() + ' AI' : 'Offline Smart AI')}</span>
+      </div>
+
+      <form data-form="upload-study-file" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="mm-form-row" style="grid-template-columns:${compact ? '1fr 1fr' : '2fr 1fr 1fr'};">
+          <div class="mm-field">
+            <label class="mm-label">Choose Study File</label>
+            <input class="mm-input" type="file" name="studyFile" accept=".pdf,.docx,.pptx,.txt,.md,.csv,.tsv,.tex,.html,.json,image/png,image/jpeg,image/webp" required />
+          </div>
+          <div class="mm-field">
+            <label class="mm-label">Deck / Subject Label (optional)</label>
+            <input class="mm-input" name="deck" placeholder="e.g. MATH 014, ECON 101" />
+          </div>
+          ${!compact ? `
+            <div class="mm-field">
+              <label class="mm-label">Focus Hint for AI (optional)</label>
+              <input class="mm-input" name="focus" placeholder="e.g. Focus on integration formulas" />
+            </div>
+          ` : ''}
+        </div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:0.82rem;font-weight:700;">
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" name="makeNote" ${defaultNote ? 'checked' : ''} /> Tagged Note</label>
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" name="makeCards" ${defaultCards ? 'checked' : ''} /> Flashcards</label>
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" name="makeProblems" ${defaultProblems ? 'checked' : ''} /> Practice Problems</label>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button class="mm-btn is-sm is-primary" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Reading & Integrating...' : 'Upload & Integrate with AI'}</button>
+            ${!hasRealKey ? `<button type="button" class="mm-btn is-sm is-ghost" data-nav="ai">Connect Gemini / OpenAI →</button>` : ''}
+          </div>
+        </div>
+        <div class="mm-muted" style="font-size:12px;">${esc(modeLabel)}</div>
+      </form>
+
+      ${status ? `
+        <div style="margin-top:9px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--bg-paper);border:1.5px solid var(--line-strong);font-size:0.82rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
+          <span>${esc(status)}</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="mm-btn is-sm is-ghost" data-nav="notes" data-sub="notes">View Notes</button>
+            <button class="mm-btn is-sm is-sage" data-nav="academics" data-sub="study">Open Cards &amp; Drills →</button>
+          </div>
+        </div>
+      ` : ''}
+    </section>
+  `;
 }
 
 
@@ -2883,16 +4272,101 @@ function parseHashPupsisPayload(hashStr = '') {
   }
   return null;
 }
+
+/**
+ * Detects a PUPSIS / university semester header line and normalizes its name, e.g.:
+ * - "School Year 2425 - First Semester" -> "AY 2024-2025 · 1st Sem"
+ * - "Second Semester AY 2023-2024"      -> "AY 2023-2024 · 2nd Sem"
+ * - "Summer 2025" / "Midyear 2024-2025" -> "AY 2025 · Summer"
+ */
+function detectSemesterHeader(line = '') {
+  const s = String(line || '').trim();
+  if (!s || s.length > 95) return null;
+  // Ignore subject rows that start with course code + grade
+  if (/^[+\-]?\s*\d+\s+[A-Z]{2,8}[\s-]?\d{2,4}/i.test(s)) return null;
+  if (/^(subject\s*code|gpa\s*\(|total\s+units)/i.test(s)) return null;
+
+  const hasTerm = /\b(first|1st|second|2nd|third|3rd|summer|midyear|mid-year)\s*(sem|semester|term|trimester)?\b/i.test(s);
+  const hasYear = /\b(20\d{2}\s*[-–/]\s*20\d{2}|20\d{2}|SY\s*\d{4}|AY\s*\d{4}|School\s*Year\s*\d{4})\b/i.test(s);
+  if (!hasTerm && !/^(?:AY|SY|School\s*Year)\s*\d{2,4}/i.test(s)) return null;
+  if (!hasYear && !/\b(1st|2nd|3rd|first|second|summer|midyear)\s+(sem|semester|term)\b/i.test(s)) return null;
+
+  let term = '1st Sem';
+  if (/\b(second|2nd)\b/i.test(s)) term = '2nd Sem';
+  else if (/\b(third|3rd)\b/i.test(s)) term = '3rd Sem';
+  else if (/\b(summer|midyear|mid-year)\b/i.test(s)) term = 'Summer';
+
+  let ay = '';
+  const fullAy = s.match(/(20\d{2})\s*[-–/]\s*(20\d{2}|\d{2})/);
+  const shortSy = s.match(/(?:SY|AY|School\s*Year)\s*(\d{2})(\d{2})\b/i);
+  const singleYr = s.match(/\b(20\d{2})\b/);
+  if (fullAy) {
+    const y2 = fullAy[2].length === 2 ? `20${fullAy[2]}` : fullAy[2];
+    ay = `AY ${fullAy[1]}-${y2}`;
+  } else if (shortSy) {
+    ay = `AY 20${shortSy[1]}-20${shortSy[2]}`;
+  } else if (singleYr) {
+    ay = `AY ${singleYr[1]}`;
+  }
+
+  return ay ? `${ay} · ${term}` : s.replace(/\s+/g, ' ');
+}
+
+/**
+ * Parses a multi-semester PUPSIS Grades / Transcript copy-paste into grouped
+ * semesters: [{ name: "AY 2024-2025 · 1st Sem", subjects: [...] }, ...]
+ */
+function parsePupsisMultiSemester(rawText = '') {
+  const lines = String(rawText || '').replace(/\r/g, '').split('\n');
+  const groups = [];
+  let currentName = null;
+  let buffer = [];
+
+  const flush = () => {
+    if (!buffer.length) return;
+    const subjects = parsePupsisGrades(buffer.join('\n'));
+    if (subjects.length) {
+      groups.push({ name: currentName || 'Imported Semester', subjects });
+    }
+    buffer = [];
+  };
+
+  for (const rawLine of lines) {
+    const header = detectSemesterHeader(rawLine);
+    if (header) {
+      flush();
+      currentName = header;
+    } else {
+      buffer.push(rawLine);
+    }
+  }
+  flush();
+  return groups;
+}
 const SAMPLE_PUPSIS_GRADES = `1\tMATH 014\tDifferential Calculus\tSANTOS, M.\t3.0\tBSCS 2-1\t1.25\tP
 2\tCOMP 006\tData Structures and Algorithms\tREYES, J.\t3.0\tBSCS 2-1\t1.50\tP
 3\tGEED 004\tMathematics in the Modern World\tLIM, A.\t3.0\tBSCS 2-1\t1.25\tP
 4\tPATHFIT 2\tPhysical Activity Towards Health 2\tRAMOS, C.\t2.0\tBSCS 2-1\t1.00\tP
 5\tCWTS 002\tCivic Welfare Training Service 2\tCRUZ, R.\t3.0\tBSCS 2-1\t1.25\tP`;
+const SAMPLE_PUPSIS_MULTI_SEM = `School Year 2425 - First Semester
+1\tCOMP 001\tIntroduction to Computing\tREYES, J.\t3.0\tBSCS 1-1\t1.25\tP
+2\tMATH 011\tPre-Calculus\tSANTOS, M.\t3.0\tBSCS 1-1\t1.50\tP
+3\tGEED 003\tThe Contemporary World\tLIM, A.\t3.0\tBSCS 1-1\t1.25\tP
+4\tPATHFIT 1\tMovement Competency Training\tRAMOS, C.\t2.0\tBSCS 1-1\t1.00\tP
+5\tCWTS 001\tCivic Welfare Training Service 1\tCRUZ, R.\t3.0\tBSCS 1-1\t1.25\tP
+
+School Year 2425 - Second Semester
+1\tCOMP 002\tComputer Programming 1\tREYES, J.\t3.0\tBSCS 1-1\t1.25\tP
+2\tMATH 013\tCollege Algebra & Trigonometry\tSANTOS, M.\t3.0\tBSCS 1-1\t1.50\tP
+3\tGEED 005\tPurposive Communication\tDELA CRUZ, L.\t3.0\tBSCS 1-1\t1.75\tP
+4\tPATHFIT 2\tExercise-based Fitness Activities\tRAMOS, C.\t2.0\tBSCS 1-1\t1.25\tP
+5\tCWTS 002\tCivic Welfare Training Service 2\tCRUZ, R.\t3.0\tBSCS 1-1\t1.25\tP`;
 const SAMPLE_PUPSIS_SCHEDULE = `MATH 014\tDifferential Calculus\tM/TH 07:30AM-09:00AM\tS404
 COMP 006\tData Structures & Algo\tTTH 10:30AM-12:00NN\tLAB 302
 ECON 101\tIntroductory Economics\tMWF 01:30PM-02:30PM\tONLINE
 GEED 002\tReadings in PH History\tTBA\tTBA`;
-const PUPSIS_BOOKMARKLET = `javascript:(()=>{const rows=[...document.querySelectorAll('table tr')].map(tr=>[...tr.querySelectorAll('td,th')].map(td=>td.innerText.replace(/\\s+/g,' ').trim()).join('\\t')).filter(Boolean).join('\\n');navigator.clipboard.writeText(rows).then(()=>alert('Copied PUPSIS table! Paste it into Mingming -> Academics.')).catch(()=>prompt('Copy this PUPSIS text:',rows));})();`;
+const PUPSIS_BOOKMARKLET = `javascript:(()=>{const rows=[...document.querySelectorAll('table tr')].map(tr=>[...tr.querySelectorAll('td,th')].map(td=>td.innerText.replace(/\\s+/g,' ').trim()).join('\\t')).filter(Boolean).join('\\n');navigator.clipboard.writeText(rows).then(()=>alert("Copied PUPSIS table! Paste it into YUJIN's Desk -> Academics.")).catch(()=>prompt('Copy this PUPSIS text:',rows));})();`;
+
 
 
 
@@ -4569,6 +6043,8 @@ function renderHome(state) {
 
 
 
+
+
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function detectScheduleConflicts(schedule) {
@@ -4882,19 +6358,43 @@ function renderGwaTab(state, ui) {
       </div>
     </div>
 
-    <!-- Semester Switcher -->
-    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-      ${semesters.map((s) => `
-        <button class="mm-btn is-sm ${s.id === activeSem?.id ? 'is-primary' : ''}" data-action="select-sem" data-id="${esc(s.id)}">${esc(s.name)}</button>
-      `).join('')}
-      <button class="mm-btn is-sm is-ghost" data-action="add-sem">+ New Semester</button>
-    </div>
+    <!-- Semester Switcher + Quick Add Previous Semester -->
+    <section class="mm-card" style="padding:12px 14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <strong style="font-size:0.82rem;">Active Semester:</strong>
+          ${semesters.map((s) => `
+            <button class="mm-btn is-sm ${s.id === activeSem?.id ? 'is-primary' : ''}" data-action="select-sem" data-id="${esc(s.id)}">${esc(s.name)}</button>
+          `).join('')}
+        </div>
+        <button class="mm-btn is-sm is-ghost" data-action="add-sem">+ Custom Sem</button>
+      </div>
+
+      <form data-form="add-prev-sem" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:8px;border-top:1.5px dashed var(--line);">
+        <strong style="font-size:0.8rem;">+ Add Previous Semester:</strong>
+        <select class="mm-select" style="width:auto;padding:5px 8px;font-size:0.8rem;" name="ay">
+          <option value="AY 2026-2027">AY 2026-2027</option>
+          <option value="AY 2025-2026" selected>AY 2025-2026</option>
+          <option value="AY 2024-2025">AY 2024-2025</option>
+          <option value="AY 2023-2024">AY 2023-2024</option>
+          <option value="AY 2022-2023">AY 2022-2023</option>
+          <option value="AY 2021-2022">AY 2021-2022</option>
+        </select>
+        <select class="mm-select" style="width:auto;padding:5px 8px;font-size:0.8rem;" name="term">
+          <option value="1st Sem">1st Sem</option>
+          <option value="2nd Sem">2nd Sem</option>
+          <option value="Summer / Midyear">Summer / Midyear</option>
+        </select>
+        <input class="mm-input" style="width:170px;padding:5px 8px;font-size:0.8rem;" name="customName" placeholder="Or custom label..." />
+        <button class="mm-btn is-sm is-sage" type="submit">Add Previous Sem</button>
+      </form>
+    </section>
 
     <div class="mm-grid-2" style="align-items:start;">
       <!-- Subjects Table + Manual Entry -->
       <section class="mm-card">
         <div class="mm-card-head">
-          <h2 class="mm-card-title">Subjects (${activeSem?.subjects?.length || 0})</h2>
+          <h2 class="mm-card-title">${esc(activeSem?.name || 'Subjects')} (${activeSem?.subjects?.length || 0})</h2>
           <span class="mm-muted mm-mono">${semRes.totalUnits} counted / ${semRes.allUnits} total units</span>
         </div>
 
@@ -4951,25 +6451,33 @@ function renderGwaTab(state, ui) {
         <section class="mm-card">
           <div class="mm-card-head">
             <h2 class="mm-card-title">Load Your PUP Data (PUPSIS)</h2>
-            <button class="mm-btn is-sm is-ghost" data-action="fill-sample-pupsis-grades">Try Sample Paste</button>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="mm-btn is-sm is-ghost" data-action="fill-sample-pupsis-grades">1-Sem Sample</button>
+              <button class="mm-btn is-sm is-ghost" data-action="fill-sample-pupsis-multi">Multi-Sem History Sample</button>
+            </div>
           </div>
 
           <!-- Clear Step-by-Step Guide (3 Easy Ways) -->
           <div style="background:var(--honey-tint);border:1.5px solid var(--honey);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;font-size:0.8rem;">
-            <strong>How to load your PUPSIS grades into YUJIN's Desk (0 passwords needed):</strong>
+            <strong>How to load current &amp; previous semester grades from PUPSIS (0 passwords needed):</strong>
             <ol style="margin:5px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;">
-              <li><strong>Fastest (Copy &amp; Paste — Laptop or Phone):</strong> Log in to <code>sisstudents.pup.edu.ph</code> → tap <strong>Grades</strong> → pick a semester → highlight the grade table rows (works on both desktop columns AND phone expanded rows) → <strong>Copy</strong> → paste below &amp; hit <strong>Parse &amp; Import</strong>.</li>
-              <li><strong>Auto-Rules:</strong> CWTS/ROTC/NSTP is automatically unchecked from GWA (toggleable above). Check <em>"Replace current sem rows"</em> if you want to clear sample rows first.</li>
-              <li><strong>1-Click Option (Chrome/Edge Extension or Bookmarklet):</strong> Open the dropdown below to install the included <code>pupsis-extension/</code> bridge so a button appears right inside PUPSIS!</li>
+              <li><strong>Single or Multi-Semester Copy &amp; Paste:</strong> Log in to <code>sisstudents.pup.edu.ph</code> → tap <strong>Grades</strong> → copy either ONE semester OR your entire multi-semester grade history (include headers like <code>School Year 2425 - First Semester</code> to auto-create every past semester in one paste!).</li>
+              <li><strong>Auto-Rules:</strong> CWTS/ROTC/NSTP is automatically unchecked from GWA (toggleable above). Pick your target semester or leave on <em>Auto-detect</em> below.</li>
+              <li><strong>1-Click Option (Chrome/Edge Extension or Bookmarklet):</strong> Open the dropdown below to install the included <code>pupsis-extension/</code> bridge.</li>
             </ol>
           </div>
 
           <form data-form="import-pupsis-grades" style="display:flex;flex-direction:column;gap:8px;">
-            <textarea id="mm-pupsis-grades-input" class="mm-textarea mm-mono" style="font-size:0.76rem;" name="raw" placeholder="Paste copied PUPSIS grades table here..."></textarea>
+            <textarea id="mm-pupsis-grades-input" class="mm-textarea mm-mono" style="font-size:0.78rem;" name="raw" placeholder="Paste 1 semester OR multiple previous semesters from PUPSIS here..."></textarea>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <button class="mm-btn is-primary is-sm" type="submit">Parse &amp; Import to Semester</button>
+              <select class="mm-select" style="width:auto;padding:5px 8px;font-size:0.78rem;" name="targetSem">
+                <option value="auto">Auto-detect multiple semesters (or active sem)</option>
+                <option value="active">Active: ${esc(activeSem?.name || 'Current')}</option>
+                ${semesters.map((s) => `<option value="${esc(s.id)}">Into: ${esc(s.name)}</option>`).join('')}
+              </select>
+              <button class="mm-btn is-primary is-sm" type="submit">Parse &amp; Import</button>
               <label style="font-size:0.78rem;display:flex;align-items:center;gap:5px;">
-                <input type="checkbox" name="replace" /> Replace current sem rows
+                <input type="checkbox" name="replace" /> Replace target rows
               </label>
             </div>
           </form>
@@ -4978,7 +6486,7 @@ function renderGwaTab(state, ui) {
             <summary style="cursor:pointer;font-size:0.8rem;font-weight:700;">1-Click PUPSIS Capture (Chrome Extension &amp; Bookmarklet Setup)</summary>
             <ol class="mm-muted" style="font-size:0.77rem;margin:6px 0;padding-left:18px;display:flex;flex-direction:column;gap:3px;">
               <li><strong>Chrome / Edge / Brave Extension:</strong> Go to <code>chrome://extensions</code> → enable <strong>Developer mode</strong> (top right) → click <strong>Load unpacked</strong> → select the <code>pupsis-extension/</code> folder.</li>
-              <li>Click the extension icon once to paste your <strong>YUJIN's Desk</strong> URL (e.g. GitHub Pages).</li>
+              <li>Click the extension icon once to paste your <strong>YUJIN's Desk</strong> URL (e.g. GitHub Pages or <code>http://127.0.0.1:41739</code> for Desktop `.exe`).</li>
               <li>Open PUPSIS Grades or Schedule and tap the floating <strong>"Send to YUJIN's Desk"</strong> button!</li>
             </ol>
             <p class="mm-muted" style="font-size:0.77rem;margin:6px 0;">
@@ -5010,6 +6518,55 @@ function renderGwaTab(state, ui) {
         </section>
       </div>
     </div>
+
+    <!-- Previous & All Semesters History Overview -->
+    <section class="mm-card">
+      <div class="mm-card-head">
+        <div>
+          <h2 class="mm-card-title">All Semesters &amp; Previous Grades History (${semesters.length})</h2>
+          <p class="mm-muted" style="margin:2px 0 0;font-size:0.8rem;">Switch, rename, or manage every past semester — your cumulative ${opts.scale === 'pup' ? 'GWA' : 'GPA'} updates live across all of them.</p>
+        </div>
+        <span class="mm-pill is-${cumRes.standingTone === 'muted' ? 'honey' : cumRes.standingTone}">
+          Cumulative: ${cumRes.gwa !== null ? cumRes.gwa.toFixed(4).replace(/00$/, '') : '—'}
+        </span>
+      </div>
+      <div class="mm-table-wrap">
+        <table class="mm-table">
+          <thead>
+            <tr>
+              <th>Semester</th>
+              <th>Subjects</th>
+              <th>Units</th>
+              <th>${opts.scale === 'pup' ? 'GWA' : 'GPA'}</th>
+              <th>Standing</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${semesters.map((s) => {
+              const r = computeGWA(s.subjects || [], opts);
+              const isCur = s.id === activeSem?.id;
+              return `
+                <tr style="${isCur ? 'background:var(--accent-tint);' : ''}">
+                  <td><strong>${esc(s.name)}</strong> ${isCur ? '<span class="mm-tag">Viewing</span>' : ''}</td>
+                  <td class="mm-mono">${(s.subjects || []).length}</td>
+                  <td class="mm-mono">${r.totalUnits} / ${r.allUnits}</td>
+                  <td class="mm-mono"><strong>${r.gwa !== null ? r.gwa.toFixed(4).replace(/00$/, '') : '—'}</strong></td>
+                  <td><span class="mm-pill is-${r.standingTone === 'muted' ? 'honey' : r.standingTone}" style="font-size:12px;padding:2px 7px;">${esc(r.standing)}</span></td>
+                  <td>
+                    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                      <button class="mm-btn is-sm ${isCur ? 'is-primary' : ''}" data-action="select-sem" data-id="${esc(s.id)}">${isCur ? 'Open ✓' : 'Open'}</button>
+                      <button class="mm-btn is-sm is-ghost" data-action="rename-sem" data-id="${esc(s.id)}">Rename</button>
+                      ${semesters.length > 1 ? `<button class="mm-btn is-sm is-ghost" data-action="delete-sem" data-id="${esc(s.id)}" title="Delete semester">✕</button>` : ''}
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </section>
 
     <!-- GPA / GWA Statistics & Semester Trend -->
     ${renderGpaStatsCard(state)}
@@ -5361,13 +6918,15 @@ function renderStudyTab(state, ui) {
   const curProb = problems[probIdx];
 
   return `
+    ${renderFileStudyUploader(state, ui, { compact: false, defaultNote: true, defaultCards: true, defaultProblems: true })}
+
     <div class="mm-grid-2" style="align-items:start;">
       <!-- FLASHCARDS: Definition review & formulas (Active Recall + Spaced Repetition) -->
       <section class="mm-card">
         <div class="mm-card-head">
           <div>
             <h2 class="mm-card-title">FLASHCARDS</h2>
-            <p class="mm-muted" style="margin:2px 0 0;">For definition review or memorizing formula (Tips #4 &amp; #5).</p>
+            <p class="mm-muted" style="margin:2px 0 0;">For definition review or memorizing formula — supports LaTeX <code>$...$</code> / <code>$$...$$</code> (Tips #4 &amp; #5).</p>
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <button class="mm-btn is-sm is-sage" data-action="gen-all-notes-study" title="Turn your tagged notes into flashcards & math drills">Generate from Notes</button>
@@ -5384,7 +6943,7 @@ function renderStudyTab(state, ui) {
         ${curCard ? `
           <div class="mm-flashcard ${flipped ? 'is-flipped' : ''}" data-action="fc-flip">
             <span class="mm-tag" style="margin-bottom:10px;">${esc(curCard.deck)} · ${flipped ? 'ANSWER' : 'QUESTION (click to flip)'}</span>
-            <div style="font-size:1.08rem;font-weight:800;white-space:pre-wrap;">${esc(flipped ? curCard.back : curCard.front)}</div>
+            <div style="font-size:1.08rem;font-weight:800;white-space:pre-wrap;width:100%;">${renderMathHTML(flipped ? curCard.back : curCard.front)}</div>
             <span class="mm-muted mm-mono" style="margin-top:14px;font-size:0.75rem;">Box ${curCard.box || 1} · Card ${cardIdx + 1}/${pool.length}</span>
           </div>
 
@@ -5402,10 +6961,11 @@ function renderStudyTab(state, ui) {
         ` : `<p class="mm-muted">No flashcards yet. Add your first definition or formula below!</p>`}
 
         <form data-form="add-fc" style="display:flex;flex-direction:column;gap:7px;margin-top:14px;padding-top:12px;border-top:1.5px dashed var(--line);">
-          <strong style="font-size:0.84rem;">+ New Flashcard</strong>
+          <strong style="font-size:0.84rem;">+ New Flashcard (LaTeX ready: wrap math in <code>$...$</code>)</strong>
           <input class="mm-input" name="deck" placeholder="Deck / Subject (e.g. MATH 014, ECON 101)" required />
-          <input class="mm-input" name="front" placeholder="Front: Term or formula prompt" required />
-          <input class="mm-input" name="back" placeholder="Back: Exact definition or formula" required />
+          <input class="mm-input" name="front" placeholder="Front: Term or formula prompt (e.g. Quadratic Formula)" required />
+          ${renderLatexToolbar('mm-fc-back')}
+          <input id="mm-fc-back" class="mm-input" name="back" placeholder="Back: e.g. $$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$" required />
           <button class="mm-btn is-sm is-primary" type="submit">Add Card</button>
         </form>
       </section>
@@ -5414,8 +6974,8 @@ function renderStudyTab(state, ui) {
       <section class="mm-card">
         <div class="mm-card-head">
           <div>
-            <h2 class="mm-card-title">PRACTICE PROBLEMS</h2>
-            <p class="mm-muted" style="margin:2px 0 0;">For computation and math — solve on scratchpad before peeking (Tip #2).</p>
+            <h2 class="mm-card-title">PRACTICE PROBLEMS (LaTeX Math)</h2>
+            <p class="mm-muted" style="margin:2px 0 0;">For computation and math — equations render in textbook LaTeX (Tip #2).</p>
           </div>
           ${curProb ? `<button class="mm-btn is-sm" data-action="start-timer" data-mins="${curProb.timeMins || 5}" data-label="Drill: ${esc(curProb.topic)}">⏱ ${curProb.timeMins || 5}m Drill</button>` : ''}
         </div>
@@ -5426,7 +6986,7 @@ function renderStudyTab(state, ui) {
               <span class="mm-tag">${esc(curProb.topic)}</span>
               <span class="mm-mono mm-muted" style="font-size:0.75rem;">Solved ${curProb.solvedCount || 0}× · #${probIdx + 1}/${problems.length}</span>
             </div>
-            <div style="font-weight:700;font-size:0.94rem;white-space:pre-wrap;">${esc(curProb.question)}</div>
+            <div style="font-weight:700;font-size:0.96rem;white-space:pre-wrap;line-height:1.55;">${renderMathHTML(curProb.question)}</div>
           </div>
 
           <div class="mm-field" style="margin-bottom:8px;">
@@ -5443,25 +7003,29 @@ function renderStudyTab(state, ui) {
           </div>
 
           ${ui.ppShowHint && curProb.hint ? `
-            <div style="background:var(--honey-tint);border:1.5px solid var(--honey);border-radius:var(--radius-sm);padding:8px 10px;font-size:0.82rem;margin-bottom:8px;">
-              <strong>Hint:</strong> ${esc(curProb.hint)}
+            <div style="background:var(--honey-tint);border:1.5px solid var(--honey);border-radius:var(--radius-sm);padding:8px 10px;font-size:0.85rem;margin-bottom:8px;white-space:pre-wrap;">
+              <strong>Hint:</strong> ${renderMathHTML(curProb.hint)}
             </div>
           ` : ''}
 
           ${ui.ppShowSol ? `
-            <div class="mm-code" style="background:var(--sage-tint);border-color:var(--sage);">${esc(curProb.solution)}</div>
+            <div style="background:var(--sage-tint);border:1.5px solid var(--sage);border-radius:var(--radius-sm);padding:10px 12px;font-size:0.9rem;white-space:pre-wrap;line-height:1.6;">
+              ${renderMathHTML(curProb.solution)}
+            </div>
           ` : ''}
         ` : `<p class="mm-muted">No practice problems yet. Add a math or computation problem below!</p>`}
 
         <form data-form="add-pp" style="display:flex;flex-direction:column;gap:7px;margin-top:14px;padding-top:12px;border-top:1.5px dashed var(--line);">
-          <strong style="font-size:0.84rem;">+ Add Computation / Math Problem</strong>
+          <strong style="font-size:0.84rem;">+ Add Computation / Math Problem (LaTeX <code>$...$</code> &amp; <code>$$...$$</code>)</strong>
           <div class="mm-form-row">
             <input class="mm-input" name="topic" placeholder="Topic (e.g. MATH 014 · Integrals)" required />
             <input class="mm-input" type="number" min="1" max="60" name="timeMins" value="5" placeholder="Limit mins" />
           </div>
-          <textarea class="mm-textarea" style="min-height:56px;" name="question" placeholder="Problem statement..." required></textarea>
-          <input class="mm-input" name="hint" placeholder="Optional hint" />
-          <textarea class="mm-textarea" style="min-height:60px;" name="solution" placeholder="Step-by-step solution & final answer..." required></textarea>
+          ${renderLatexToolbar('mm-pp-question')}
+          <textarea id="mm-pp-question" class="mm-textarea" style="min-height:58px;" name="question" placeholder="Problem: e.g. Evaluate $\\int_0^\\pi \\sin(x)\\,dx$." required></textarea>
+          <input class="mm-input" name="hint" placeholder="Optional hint (LaTeX supported)" />
+          ${renderLatexToolbar('mm-pp-solution')}
+          <textarea id="mm-pp-solution" class="mm-textarea" style="min-height:66px;" name="solution" placeholder="Solution: e.g. $$[-\\cos(x)]_0^\\pi = -(-1) - (-1) = 2$$" required></textarea>
           <button class="mm-btn is-sm is-primary" type="submit">Add Problem</button>
         </form>
       </section>
@@ -5561,7 +7125,7 @@ function renderNotes(state, ui) {
     <div class="mm-page-head">
       <div>
         <h1 class="mm-page-title">Notes &amp; Journal</h1>
-        <p class="mm-page-sub">Tag lecture cheat sheets (#math, #formula) and clear your head nightly.</p>
+        <p class="mm-page-sub">Tag lecture cheat sheets (#math, #formula) with LaTeX equations, upload files for AI integration, and clear your head nightly.</p>
       </div>
     </div>
 
@@ -5572,6 +7136,8 @@ function renderNotes(state, ui) {
     </div>
 
     ${sub === 'stats' ? renderNotesStatsTab(state) : sub === 'notes' ? `
+      ${renderFileStudyUploader(state, ui, { compact: true, defaultNote: true, defaultCards: true, defaultProblems: true })}
+
       <div class="mm-grid-2" style="align-items:start;">
         <!-- Left: Create / Edit Note -->
         <section class="mm-card">
@@ -5590,8 +7156,9 @@ function renderNotes(state, ui) {
               <input class="mm-input" name="tags" placeholder="math, formula, exam, resource" value="${esc((editingNote?.tags || []).join(', '))}" />
             </div>
             <div class="mm-field">
-              <label class="mm-label">Body (bullet points, formulas, links)</label>
-              <textarea class="mm-textarea" style="min-height:140px;" name="body" placeholder="- Key idea...\n- Extra YouTube link...\n- Questions to ask prof..." required>${esc(editingNote?.body || '')}</textarea>
+              <label class="mm-label">Body (bullet points, formulas in LaTeX <code>$...$</code> / <code>$$...$$</code>, links)</label>
+              ${renderLatexToolbar('mm-note-body')}
+              <textarea id="mm-note-body" class="mm-textarea" style="min-height:140px;" name="body" placeholder="- Key idea...\n- Formula: $\\frac{d}{dx}[x^n] = nx^{n-1}$\n- Questions to ask prof..." required>${esc(editingNote?.body || '')}</textarea>
             </div>
             <div style="display:flex;gap:8px;">
               <button class="mm-btn is-primary" type="submit">${editingNote ? 'Save Changes' : 'Add Note'}</button>
@@ -5632,7 +7199,7 @@ function renderNotes(state, ui) {
                       <button class="mm-btn is-sm is-ghost" data-action="delete-note" data-id="${esc(n.id)}" title="Delete">✕</button>
                     </div>
                   </div>
-                  <div style="font-size:0.84rem;white-space:pre-wrap;color:var(--ink);">${esc(n.body)}</div>
+                  <div style="font-size:0.86rem;white-space:pre-wrap;color:var(--ink);line-height:1.55;">${renderMathHTML(n.body)}</div>
                   <div class="mm-item-meta">
                     ${(n.tags || []).map((t) => `<button class="mm-tag" style="border:none;cursor:pointer;" data-action="filter-note-tag" data-tag="${esc(t.toLowerCase())}">#${esc(t)}</button>`).join('')}
                   </div>
@@ -6823,7 +8390,7 @@ function renderAI(state, ui) {
         </form>
 
         ${ui.aiChatReply ? `
-          <div class="mm-code" style="margin-bottom:12px;background:var(--bg-paper);">${esc(ui.aiChatReply)}</div>
+          <div style="margin-bottom:12px;background:var(--bg-paper);border:1.5px solid var(--line-strong);border-radius:var(--radius-sm);padding:10px 12px;font-size:0.86rem;white-space:pre-wrap;line-height:1.55;">${renderMathHTML(ui.aiChatReply)}</div>
         ` : ''}
 
         <details style="border-top:1.5px dashed var(--line);padding-top:10px;">
@@ -6862,6 +8429,8 @@ function renderAI(state, ui) {
         </details>
       </section>
     </div>
+
+    ${renderFileStudyUploader(state, ui, { compact: false, defaultNote: true, defaultCards: true, defaultProblems: true })}
   `;
 }
 
@@ -6877,6 +8446,7 @@ function renderAI(state, ui) {
    - Body & Fitness : Matcha   (Matcha Mochi · Gym Sweatband)
    Each cat keeps its own AI chat thread & domain-tailored quick chips!
    ========================================================================== */
+
 
 
 
@@ -7117,7 +8687,7 @@ function createRoamingCat({
       <div id="mm-cat-chat-body" class="mm-cat-ai-body">
         ${messages.slice(-8).map((m, idx) => `
           <div class="mm-chat-msg ${m.who === 'user' ? 'is-user' : 'is-cat'}">
-            <div>${esc(m.text)}</div>
+            <div>${renderMathHTML(m.text)}</div>
             ${m.action ? `
               <div style="margin-top:6px;">
                 <button class="mm-btn is-sm is-primary" data-cat-msg-act="${idx}">${esc(m.action.label)} →</button>
@@ -7514,6 +9084,8 @@ function bootMingming(rootEl) {
     aiLastQuestion: '',
     aiChatReply: '',
     aiLoading: false,
+    fileUploadBusy: false,
+    fileUploadStatus: '',
     syncBusy: false,
     syncMsg: '',
     showSettings: false,
@@ -8467,6 +10039,56 @@ function bootMingming(rootEl) {
         viewEl.querySelector('#mm-dialog-input')?.focus();
         break;
 
+      case 'rename-sem': {
+        const sem = state.academics.semesters.find((s) => s.id === actBtn.dataset.id);
+        if (!sem) break;
+        sound.click();
+        ui.dialog = {
+          mode: 'prompt',
+          title: 'Rename Semester',
+          value: sem.name,
+          placeholder: 'e.g. AY 2024-2025 · 1st Sem',
+          confirmLabel: 'Save Name',
+          onConfirm: (nextName) => {
+            if (nextName.trim()) {
+              sem.name = nextName.trim();
+              sound.check(); persist();
+            }
+          },
+        };
+        render();
+        viewEl.querySelector('#mm-dialog-input')?.focus();
+        break;
+      }
+
+      case 'delete-sem': {
+        if (state.academics.semesters.length <= 1) {
+          sound.error();
+          showToast('Keep at least 1 semester.');
+          break;
+        }
+        const sem = state.academics.semesters.find((s) => s.id === actBtn.dataset.id);
+        if (!sem) break;
+        sound.click();
+        ui.dialog = {
+          mode: 'confirm',
+          title: `Delete "${sem.name}"?`,
+          message: `Removes this semester and its ${(sem.subjects || []).length} subjects from GWA calculations.`,
+          confirmLabel: 'Delete Semester',
+          danger: true,
+          onConfirm: () => {
+            state.academics.semesters = state.academics.semesters.filter((s) => s.id !== sem.id);
+            if (state.academics.activeSemesterId === sem.id) {
+              state.academics.activeSemesterId = state.academics.semesters[0]?.id || '';
+            }
+            sound.toss(); persist();
+            showToast(`Removed ${sem.name}`);
+          },
+        };
+        render();
+        break;
+      }
+
       case 'toggle-grade-scale':
         state.settings.gradeScale = state.settings.gradeScale === 'pup' ? 'us4' : 'pup';
         sound.click(); persist(); render();
@@ -8481,6 +10103,32 @@ function bootMingming(rootEl) {
       case 'fill-sample-pupsis-grades': {
         const ta = viewEl.querySelector('#mm-pupsis-grades-input');
         if (ta) ta.value = SAMPLE_PUPSIS_GRADES;
+        sound.click();
+        break;
+      }
+
+      case 'fill-sample-pupsis-multi': {
+        const ta = viewEl.querySelector('#mm-pupsis-grades-input');
+        if (ta) ta.value = SAMPLE_PUPSIS_MULTI_SEM;
+        sound.click();
+        break;
+      }
+
+      case 'insert-latex': {
+        const target = viewEl.querySelector(`#${actBtn.dataset.target}`);
+        if (!target) break;
+        const rawTex = actBtn.dataset.tex || '';
+        const start = target.selectionStart ?? target.value.length;
+        const end = target.selectionEnd ?? target.value.length;
+        const before = target.value.slice(0, start);
+        const after = target.value.slice(end);
+        // Count unescaped $ before cursor to see if we're already inside inline math
+        const dollarsBefore = (before.match(/(?<!\\)\$/g) || []).length;
+        const snippet = (rawTex.includes('$$') || dollarsBefore % 2 === 1) ? rawTex : `$${rawTex}$`;
+        target.value = before + snippet + after;
+        const nextPos = start + snippet.length;
+        target.focus();
+        target.setSelectionRange?.(nextPos, nextPos);
         sound.click();
         break;
       }
@@ -8780,8 +10428,109 @@ function bootMingming(rootEl) {
         break;
       case 'quick-journal': { const t = todayISO(0), ex = state.notes.journal.find((j) => j.date === t); if (ex) ex.done = val('line'); else state.notes.journal.push({ id: uid('j'), date: t, mood: 'okay', done: val('line'), mind: '', tomorrow: '' }); sound.check(); rewardXP(8, 0, 'Journal saved'); render(); break; }
       case 'add-task': state.academics.tasks.push({ id: uid('t'), bucket: val('bucket') || 'academic', title: val('title'), context: val('context'), kind: val('kind') || 'Assignment', dueDate: val('dueDate'), fixed: fd.get('fixed') === 'on', effortMins: Number(val('effortMins')) || 25, batchTag: val('batchTag').replace(/^#/, '') || 'general', pinned: false, done: false }); sound.check(); persist(); render(); break;
+      case 'add-prev-sem': {
+        const custom = val('customName');
+        const name = custom || `${val('ay') || 'AY 2024-2025'} · ${val('term') || '1st Sem'}`;
+        const existing = state.academics.semesters.find((s) => s.name.toLowerCase() === name.toLowerCase());
+        if (existing) {
+          state.academics.activeSemesterId = existing.id;
+          sound.tab(); persist(); showToast(`Switched to ${existing.name}`); render();
+          break;
+        }
+        const id = uid('sem');
+        state.academics.semesters.push({ id, name, subjects: [] });
+        state.academics.activeSemesterId = id;
+        sound.check(); persist(); showToast(`Added ${name} — paste or add its grades!`); render();
+        break;
+      }
       case 'add-subject': { const sem = state.academics.semesters.find((s) => s.id === state.academics.activeSemesterId); if (sem) { const c = val('code').toUpperCase(), ti = val('title'), g = val('grade').toUpperCase(); sem.subjects.push({ id: uid('sub'), code: c, title: ti, units: Number(val('units')) || 3, grade: /^\d/.test(g) ? Number(g) : g, excluded: isNstpSubject(c, ti) }); sound.check(); persist(); render(); } break; }
-      case 'import-pupsis-grades': { const imp = parsePupsisGrades(val('raw')); if (!imp.length) { sound.error(); showToast('No subject rows detected — try "Try Sample Paste".'); return; } const sem = state.academics.semesters.find((s) => s.id === state.academics.activeSemesterId); if (sem) { if (fd.get('replace') === 'on') sem.subjects = imp; else sem.subjects.push(...imp); sound.complete(); rewardXP(15, 1, `Imported ${imp.length} PUPSIS subjects`); render(); } break; }
+      case 'import-pupsis-grades': {
+        const raw = val('raw');
+        const targetSem = val('targetSem') || 'auto';
+        const replace = fd.get('replace') === 'on';
+
+        if (targetSem === 'auto') {
+          const groups = parsePupsisMultiSemester(raw);
+          if (groups.length > 1 || (groups.length === 1 && groups[0].name !== 'Imported Semester')) {
+            let totalSubs = 0;
+            let firstId = null;
+            for (const grp of groups) {
+              let sem = state.academics.semesters.find((s) => s.name.toLowerCase() === grp.name.toLowerCase());
+              if (!sem) {
+                sem = { id: uid('sem'), name: grp.name, subjects: [] };
+                state.academics.semesters.push(sem);
+              }
+              if (replace) sem.subjects = grp.subjects;
+              else sem.subjects.push(...grp.subjects);
+              totalSubs += grp.subjects.length;
+              if (!firstId) firstId = sem.id;
+            }
+            if (firstId) state.academics.activeSemesterId = firstId;
+            sound.complete();
+            rewardXP(20, 1, `Imported ${groups.length} semester${groups.length > 1 ? 's' : ''} (${totalSubs} subjects)!`);
+            render();
+            break;
+          }
+        }
+
+        const imp = parsePupsisGrades(raw);
+        if (!imp.length) { sound.error(); showToast('No subject rows detected — try "1-Sem Sample" or "Multi-Sem History Sample".'); return; }
+        const semId = (targetSem === 'auto' || targetSem === 'active') ? state.academics.activeSemesterId : targetSem;
+        const sem = state.academics.semesters.find((s) => s.id === semId) || state.academics.semesters[0];
+        if (sem) {
+          if (replace) sem.subjects = imp;
+          else sem.subjects.push(...imp);
+          state.academics.activeSemesterId = sem.id;
+          sound.complete();
+          rewardXP(15, 1, `Imported ${imp.length} subjects into ${sem.name}`);
+          render();
+        }
+        break;
+      }
+      case 'upload-study-file': {
+        const fileInput = form.querySelector('input[type="file"]');
+        const file = fileInput?.files?.[0];
+        if (!file) { sound.error(); showToast('Choose a file first.'); return; }
+        ui.fileUploadBusy = true;
+        ui.fileUploadStatus = `Reading "${file.name}" and integrating study materials...`;
+        render();
+        try {
+          const extracted = await extractStudyFile(file);
+          const result = await integrateStudyFile(state, extracted, {
+            targetDeck: val('deck'),
+            makeNote: fd.get('makeNote') === 'on',
+            makeCards: fd.get('makeCards') === 'on',
+            makeProblems: fd.get('makeProblems') === 'on',
+            extraFocus: val('focus'),
+          });
+          if (result.warning) {
+            sound.error();
+            ui.fileUploadStatus = result.warning;
+          } else {
+            const counts = applyStudyIntegrationToState(state, result);
+            const parts = [];
+            if (counts.addedNote) parts.push('+1 Note');
+            if (counts.addedCards) parts.push(`+${counts.addedCards} Flashcards`);
+            if (counts.addedProblems) parts.push(`+${counts.addedProblems} Practice Problems`);
+            if (parts.length) {
+              sound.sparkle();
+              roamingCat?.celebrate(`integrated "${file.name}": ${parts.join(', ')}!`);
+              rewardXP(20, 1, `AI integrated ${file.name}`);
+              ui.fileUploadStatus = `Integrated "${file.name}" (${String(result.mode || 'offline').toUpperCase()}): ${parts.join(', ')}!`;
+            } else {
+              sound.click();
+              ui.fileUploadStatus = `Read "${file.name}", but all extracted items were already in your deck or no targets were checked.`;
+            }
+          }
+        } catch (err) {
+          sound.error();
+          ui.fileUploadStatus = `File integration error: ${err.message}`;
+        } finally {
+          ui.fileUploadBusy = false;
+          render();
+        }
+        break;
+      }
       case 'add-class': state.academics.schedule.push({ id: uid('cls'), code: val('code').toUpperCase(), title: val('title'), day: val('day'), start: val('day') === 'TBA' ? '' : val('start'), end: val('day') === 'TBA' ? '' : val('end'), mode: val('day') === 'TBA' ? 'TBA' : val('mode'), room: val('room') || 'TBA', prof: val('prof'), note: val('note'), cancelledToday: false }); sound.check(); persist(); render(); break;
       case 'import-pupsis-sched': { const imp = parsePupsisSchedule(val('raw')); if (!imp.length) { sound.error(); showToast('No classes detected — try "Load Sample Paste".'); return; } state.academics.schedule.push(...imp); sound.complete(); rewardXP(12, 0, `Imported ${imp.length} class slots`); render(); break; }
       case 'add-app': { const docs = val('docs').split(',').map((d) => d.trim()).filter(Boolean).map((name) => ({ name, done: false })); state.academics.applications.unshift({ id: uid('app'), title: val('title'), org: val('org'), category: val('category'), status: 'Preparing Docs', deadline: val('deadline'), minGwa: val('minGwa') ? Number(val('minGwa')) : null, notes: val('notes'), docs }); sound.check(); persist(); render(); break; }

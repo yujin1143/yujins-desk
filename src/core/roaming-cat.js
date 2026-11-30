@@ -10,6 +10,7 @@
    ========================================================================== */
 
 import { getCatRemark, getLevelTitle, getSectionCat, renderPixelCatSVG, xpForNextLevel } from './cat.js';
+import { renderMathHTML } from './latex.js';
 import { chatWithCat } from '../modules/ai.js';
 import { sound } from './sound.js';
 import { esc } from './utils.js';
@@ -251,7 +252,7 @@ export function createRoamingCat({
       <div id="mm-cat-chat-body" class="mm-cat-ai-body">
         ${messages.slice(-8).map((m, idx) => `
           <div class="mm-chat-msg ${m.who === 'user' ? 'is-user' : 'is-cat'}">
-            <div>${esc(m.text)}</div>
+            <div>${renderMathHTML(m.text)}</div>
             ${m.action ? `
               <div style="margin-top:6px;">
                 <button class="mm-btn is-sm is-primary" data-cat-msg-act="${idx}">${esc(m.action.label)} →</button>

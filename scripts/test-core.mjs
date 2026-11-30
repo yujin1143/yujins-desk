@@ -13,13 +13,18 @@ import assert from 'node:assert/strict';
 import { createStarterState, todayISO } from '../src/core/store.js';
 import {
   SAMPLE_PUPSIS_GRADES,
+  SAMPLE_PUPSIS_MULTI_SEM,
   SAMPLE_PUPSIS_SCHEDULE,
   computeCumulativeGWA,
   computeGWA,
+  detectSemesterHeader,
   parseHashPupsisPayload,
   parsePupsisGrades,
+  parsePupsisMultiSemester,
   parsePupsisSchedule,
 } from '../src/core/pupsis.js';
+import { renderLatexExpr, renderMathHTML } from '../src/core/latex.js';
+import { applyStudyIntegrationToState, extractStudyFile, integrateStudyTextOffline } from '../src/core/file-ai.js';
 import { buildPriorityQueue, groupTasksForBatching, scoreTask } from '../src/core/priority.js';
 import { CAT_COATS, CAT_HATS, getSectionCat, renderPixelCatSVG } from '../src/core/cat.js';
 import { buildGoogleCalendarClassUrl, generateScheduleICS, parseICSFile } from '../src/core/calendar.js';
@@ -203,4 +208,46 @@ const postureReply = await chatWithCat(starter, 'fix my study desk posture', 'he
 assert.ok(postureReply.reply.includes('Wall Angels') || postureReply.reply.includes('Posture'), `Unexpected Matcha posture reply: ${postureReply.reply}`);
 assert.equal(runLocalDecision(starter, 'buy', { item: 'Pad', price: 50, need: 'need' }).verdict, 'SAFE TO BUY');
 
-console.log('ALL V4 CORE TESTS PASSED! ✓');
+// 12. Previous / Multi-Semester PUPSIS Transcript Parser
+assert.equal(detectSemesterHeader('School Year 2425 - First Semester'), 'AY 2024-2025 · 1st Sem');
+assert.equal(detectSemesterHeader('Second Semester AY 2023-2024'), 'AY 2023-2024 · 2nd Sem');
+assert.equal(detectSemesterHeader('Summer 2025'), 'AY 2025 · Summer');
+const multiGroups = parsePupsisMultiSemester(SAMPLE_PUPSIS_MULTI_SEM);
+assert.equal(multiGroups.length, 2, 'Should parse 2 separate previous semesters from multi-sem paste');
+assert.equal(multiGroups[0].name, 'AY 2024-2025 · 1st Sem');
+assert.equal(multiGroups[1].name, 'AY 2024-2025 · 2nd Sem');
+assert.equal(multiGroups[0].subjects.length, 5);
+assert.equal(multiGroups[1].subjects.length, 5);
+
+// 13. Offline LaTeX Math Renderer (fractions, roots, integrals, summations, matrices, currency & XSS safety)
+const quadHtml = renderLatexExpr('x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}', true);
+assert.ok(quadHtml.includes('mm-math-display') && quadHtml.includes('mm-frac') && quadHtml.includes('mm-sqrt') && quadHtml.includes('±'));
+const intHtml = renderMathHTML('Evaluate $$\\int_{0}^{\\pi} \\sin(x)\\,dx = 2$$ and $\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}$.');
+assert.ok(intHtml.includes('∫') && intHtml.includes('π') && intHtml.includes('∑') && intHtml.includes('mm-frac'));
+const matHtml = renderLatexExpr('\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}', true);
+assert.ok(matHtml.includes('mm-mat') && matHtml.includes('mm-mat-cell'));
+const safeHtml = renderMathHTML('<script>alert(1)</script> Price is $50 to $60 and $x^2 + 1$.');
+assert.ok(!safeHtml.includes('<script>') && safeHtml.includes('&lt;script&gt;') && safeHtml.includes('$50 to $60') && safeHtml.includes('<sup'));
+
+// 14. Student File Upload Extractor & AI/Offline Study Integrator (Notes + Flashcards + Practice Problems)
+const mockTxt = `MATH 014 Integrals Reviewer
+Power Rule for Integrals: \\int x^n dx = \\frac{x^{n+1}}{n+1} + C
+Fundamental Theorem of Calculus: Connects differentiation and integration on [a, b].
+Q: What is the derivative of sin(x)?
+A: cos(x)
+Problem 1: Evaluate $\\int_0^2 3x^2\\,dx$.
+Hint: Use the reverse power rule.
+Solution: $$[x^3]_0^2 = 8 - 0 = 8$$
+`;
+const extractedTxt = await extractStudyFile({ name: 'MATH014_Integrals.md', type: 'text/markdown', size: mockTxt.length, text: async () => mockTxt });
+const integrated = integrateStudyTextOffline(extractedTxt, { targetDeck: 'MATH 014', makeNote: true, makeCards: true, makeProblems: true });
+assert.ok(integrated.note && integrated.note.tags.includes('math'), 'Should create tagged math note');
+assert.ok(integrated.flashcards.length >= 2, `Expected >=2 flashcards from uploaded file, got ${integrated.flashcards.length}`);
+assert.ok(integrated.problems.length >= 1, `Expected >=1 practice problem from uploaded file, got ${integrated.problems.length}`);
+
+const testState = structuredClone(starter);
+const counts = applyStudyIntegrationToState(testState, integrated);
+assert.equal(counts.addedNote, true);
+assert.ok(counts.addedCards >= 2 && counts.addedProblems >= 1);
+
+console.log('ALL V4.1 CORE TESTS PASSED! ✓');

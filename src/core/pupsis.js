@@ -351,16 +351,102 @@ export function parseHashPupsisPayload(hashStr = '') {
   return null;
 }
 
+/**
+ * Detects a PUPSIS / university semester header line and normalizes its name, e.g.:
+ * - "School Year 2425 - First Semester" -> "AY 2024-2025 · 1st Sem"
+ * - "Second Semester AY 2023-2024"      -> "AY 2023-2024 · 2nd Sem"
+ * - "Summer 2025" / "Midyear 2024-2025" -> "AY 2025 · Summer"
+ */
+export function detectSemesterHeader(line = '') {
+  const s = String(line || '').trim();
+  if (!s || s.length > 95) return null;
+  // Ignore subject rows that start with course code + grade
+  if (/^[+\-]?\s*\d+\s+[A-Z]{2,8}[\s-]?\d{2,4}/i.test(s)) return null;
+  if (/^(subject\s*code|gpa\s*\(|total\s+units)/i.test(s)) return null;
+
+  const hasTerm = /\b(first|1st|second|2nd|third|3rd|summer|midyear|mid-year)\s*(sem|semester|term|trimester)?\b/i.test(s);
+  const hasYear = /\b(20\d{2}\s*[-–/]\s*20\d{2}|20\d{2}|SY\s*\d{4}|AY\s*\d{4}|School\s*Year\s*\d{4})\b/i.test(s);
+  if (!hasTerm && !/^(?:AY|SY|School\s*Year)\s*\d{2,4}/i.test(s)) return null;
+  if (!hasYear && !/\b(1st|2nd|3rd|first|second|summer|midyear)\s+(sem|semester|term)\b/i.test(s)) return null;
+
+  let term = '1st Sem';
+  if (/\b(second|2nd)\b/i.test(s)) term = '2nd Sem';
+  else if (/\b(third|3rd)\b/i.test(s)) term = '3rd Sem';
+  else if (/\b(summer|midyear|mid-year)\b/i.test(s)) term = 'Summer';
+
+  let ay = '';
+  const fullAy = s.match(/(20\d{2})\s*[-–/]\s*(20\d{2}|\d{2})/);
+  const shortSy = s.match(/(?:SY|AY|School\s*Year)\s*(\d{2})(\d{2})\b/i);
+  const singleYr = s.match(/\b(20\d{2})\b/);
+  if (fullAy) {
+    const y2 = fullAy[2].length === 2 ? `20${fullAy[2]}` : fullAy[2];
+    ay = `AY ${fullAy[1]}-${y2}`;
+  } else if (shortSy) {
+    ay = `AY 20${shortSy[1]}-20${shortSy[2]}`;
+  } else if (singleYr) {
+    ay = `AY ${singleYr[1]}`;
+  }
+
+  return ay ? `${ay} · ${term}` : s.replace(/\s+/g, ' ');
+}
+
+/**
+ * Parses a multi-semester PUPSIS Grades / Transcript copy-paste into grouped
+ * semesters: [{ name: "AY 2024-2025 · 1st Sem", subjects: [...] }, ...]
+ */
+export function parsePupsisMultiSemester(rawText = '') {
+  const lines = String(rawText || '').replace(/\r/g, '').split('\n');
+  const groups = [];
+  let currentName = null;
+  let buffer = [];
+
+  const flush = () => {
+    if (!buffer.length) return;
+    const subjects = parsePupsisGrades(buffer.join('\n'));
+    if (subjects.length) {
+      groups.push({ name: currentName || 'Imported Semester', subjects });
+    }
+    buffer = [];
+  };
+
+  for (const rawLine of lines) {
+    const header = detectSemesterHeader(rawLine);
+    if (header) {
+      flush();
+      currentName = header;
+    } else {
+      buffer.push(rawLine);
+    }
+  }
+  flush();
+  return groups;
+}
+
 export const SAMPLE_PUPSIS_GRADES = `1\tMATH 014\tDifferential Calculus\tSANTOS, M.\t3.0\tBSCS 2-1\t1.25\tP
 2\tCOMP 006\tData Structures and Algorithms\tREYES, J.\t3.0\tBSCS 2-1\t1.50\tP
 3\tGEED 004\tMathematics in the Modern World\tLIM, A.\t3.0\tBSCS 2-1\t1.25\tP
 4\tPATHFIT 2\tPhysical Activity Towards Health 2\tRAMOS, C.\t2.0\tBSCS 2-1\t1.00\tP
 5\tCWTS 002\tCivic Welfare Training Service 2\tCRUZ, R.\t3.0\tBSCS 2-1\t1.25\tP`;
 
+export const SAMPLE_PUPSIS_MULTI_SEM = `School Year 2425 - First Semester
+1\tCOMP 001\tIntroduction to Computing\tREYES, J.\t3.0\tBSCS 1-1\t1.25\tP
+2\tMATH 011\tPre-Calculus\tSANTOS, M.\t3.0\tBSCS 1-1\t1.50\tP
+3\tGEED 003\tThe Contemporary World\tLIM, A.\t3.0\tBSCS 1-1\t1.25\tP
+4\tPATHFIT 1\tMovement Competency Training\tRAMOS, C.\t2.0\tBSCS 1-1\t1.00\tP
+5\tCWTS 001\tCivic Welfare Training Service 1\tCRUZ, R.\t3.0\tBSCS 1-1\t1.25\tP
+
+School Year 2425 - Second Semester
+1\tCOMP 002\tComputer Programming 1\tREYES, J.\t3.0\tBSCS 1-1\t1.25\tP
+2\tMATH 013\tCollege Algebra & Trigonometry\tSANTOS, M.\t3.0\tBSCS 1-1\t1.50\tP
+3\tGEED 005\tPurposive Communication\tDELA CRUZ, L.\t3.0\tBSCS 1-1\t1.75\tP
+4\tPATHFIT 2\tExercise-based Fitness Activities\tRAMOS, C.\t2.0\tBSCS 1-1\t1.25\tP
+5\tCWTS 002\tCivic Welfare Training Service 2\tCRUZ, R.\t3.0\tBSCS 1-1\t1.25\tP`;
+
 export const SAMPLE_PUPSIS_SCHEDULE = `MATH 014\tDifferential Calculus\tM/TH 07:30AM-09:00AM\tS404
 COMP 006\tData Structures & Algo\tTTH 10:30AM-12:00NN\tLAB 302
 ECON 101\tIntroductory Economics\tMWF 01:30PM-02:30PM\tONLINE
 GEED 002\tReadings in PH History\tTBA\tTBA`;
 
-export const PUPSIS_BOOKMARKLET = `javascript:(()=>{const rows=[...document.querySelectorAll('table tr')].map(tr=>[...tr.querySelectorAll('td,th')].map(td=>td.innerText.replace(/\\s+/g,' ').trim()).join('\\t')).filter(Boolean).join('\\n');navigator.clipboard.writeText(rows).then(()=>alert('Copied PUPSIS table! Paste it into Mingming -> Academics.')).catch(()=>prompt('Copy this PUPSIS text:',rows));})();`;
+export const PUPSIS_BOOKMARKLET = `javascript:(()=>{const rows=[...document.querySelectorAll('table tr')].map(tr=>[...tr.querySelectorAll('td,th')].map(td=>td.innerText.replace(/\\s+/g,' ').trim()).join('\\t')).filter(Boolean).join('\\n');navigator.clipboard.writeText(rows).then(()=>alert("Copied PUPSIS table! Paste it into YUJIN's Desk -> Academics.")).catch(()=>prompt('Copy this PUPSIS text:',rows));})();`;
+
 

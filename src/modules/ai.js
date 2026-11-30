@@ -7,6 +7,8 @@
    ========================================================================== */
 
 import { getSectionCat } from '../core/cat.js';
+import { renderFileStudyUploader } from '../core/file-ai.js';
+import { renderMathHTML } from '../core/latex.js';
 import { buildPriorityQueue } from '../core/priority.js';
 import { computeGWA } from '../core/pupsis.js';
 import { todayISO } from '../core/store.js';
@@ -523,7 +525,7 @@ export function renderAI(state, ui) {
         </form>
 
         ${ui.aiChatReply ? `
-          <div class="mm-code" style="margin-bottom:12px;background:var(--bg-paper);">${esc(ui.aiChatReply)}</div>
+          <div style="margin-bottom:12px;background:var(--bg-paper);border:1.5px solid var(--line-strong);border-radius:var(--radius-sm);padding:10px 12px;font-size:0.86rem;white-space:pre-wrap;line-height:1.55;">${renderMathHTML(ui.aiChatReply)}</div>
         ` : ''}
 
         <details style="border-top:1.5px dashed var(--line);padding-top:10px;">
@@ -562,5 +564,7 @@ export function renderAI(state, ui) {
         </details>
       </section>
     </div>
+
+    ${renderFileStudyUploader(state, ui, { compact: false, defaultNote: true, defaultCards: true, defaultProblems: true })}
   `;
 }

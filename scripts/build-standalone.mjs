@@ -22,6 +22,8 @@ const cssFiles = [
 const jsFiles = [
   'src/core/store.js',
   'src/core/utils.js',
+  'src/core/latex.js',
+  'src/core/file-ai.js',
   'src/core/sound.js',
   'src/core/cat.js',
   'src/core/priority.js',

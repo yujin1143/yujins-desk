@@ -6,13 +6,16 @@
 
 import { generateScheduleICS, parseICSFile } from './core/calendar.js';
 import { CAT_COATS, CAT_HATS, getLevelTitle, getSectionCat, getSectionKey, xpForNextLevel } from './core/cat.js';
+import { applyStudyIntegrationToState, extractStudyFile, integrateStudyFile } from './core/file-ai.js';
 import {
   PUPSIS_BOOKMARKLET,
   SAMPLE_PUPSIS_GRADES,
+  SAMPLE_PUPSIS_MULTI_SEM,
   SAMPLE_PUPSIS_SCHEDULE,
   isNstpSubject,
   parseHashPupsisPayload,
   parsePupsisGrades,
+  parsePupsisMultiSemester,
   parsePupsisSchedule,
 } from './core/pupsis.js';
 import { createRoamingCat } from './core/roaming-cat.js';
@@ -80,6 +83,8 @@ export function bootMingming(rootEl) {
     aiLastQuestion: '',
     aiChatReply: '',
     aiLoading: false,
+    fileUploadBusy: false,
+    fileUploadStatus: '',
     syncBusy: false,
     syncMsg: '',
     showSettings: false,
@@ -1033,6 +1038,56 @@ export function bootMingming(rootEl) {
         viewEl.querySelector('#mm-dialog-input')?.focus();
         break;
 
+      case 'rename-sem': {
+        const sem = state.academics.semesters.find((s) => s.id === actBtn.dataset.id);
+        if (!sem) break;
+        sound.click();
+        ui.dialog = {
+          mode: 'prompt',
+          title: 'Rename Semester',
+          value: sem.name,
+          placeholder: 'e.g. AY 2024-2025 · 1st Sem',
+          confirmLabel: 'Save Name',
+          onConfirm: (nextName) => {
+            if (nextName.trim()) {
+              sem.name = nextName.trim();
+              sound.check(); persist();
+            }
+          },
+        };
+        render();
+        viewEl.querySelector('#mm-dialog-input')?.focus();
+        break;
+      }
+
+      case 'delete-sem': {
+        if (state.academics.semesters.length <= 1) {
+          sound.error();
+          showToast('Keep at least 1 semester.');
+          break;
+        }
+        const sem = state.academics.semesters.find((s) => s.id === actBtn.dataset.id);
+        if (!sem) break;
+        sound.click();
+        ui.dialog = {
+          mode: 'confirm',
+          title: `Delete "${sem.name}"?`,
+          message: `Removes this semester and its ${(sem.subjects || []).length} subjects from GWA calculations.`,
+          confirmLabel: 'Delete Semester',
+          danger: true,
+          onConfirm: () => {
+            state.academics.semesters = state.academics.semesters.filter((s) => s.id !== sem.id);
+            if (state.academics.activeSemesterId === sem.id) {
+              state.academics.activeSemesterId = state.academics.semesters[0]?.id || '';
+            }
+            sound.toss(); persist();
+            showToast(`Removed ${sem.name}`);
+          },
+        };
+        render();
+        break;
+      }
+
       case 'toggle-grade-scale':
         state.settings.gradeScale = state.settings.gradeScale === 'pup' ? 'us4' : 'pup';
         sound.click(); persist(); render();
@@ -1047,6 +1102,32 @@ export function bootMingming(rootEl) {
       case 'fill-sample-pupsis-grades': {
         const ta = viewEl.querySelector('#mm-pupsis-grades-input');
         if (ta) ta.value = SAMPLE_PUPSIS_GRADES;
+        sound.click();
+        break;
+      }
+
+      case 'fill-sample-pupsis-multi': {
+        const ta = viewEl.querySelector('#mm-pupsis-grades-input');
+        if (ta) ta.value = SAMPLE_PUPSIS_MULTI_SEM;
+        sound.click();
+        break;
+      }
+
+      case 'insert-latex': {
+        const target = viewEl.querySelector(`#${actBtn.dataset.target}`);
+        if (!target) break;
+        const rawTex = actBtn.dataset.tex || '';
+        const start = target.selectionStart ?? target.value.length;
+        const end = target.selectionEnd ?? target.value.length;
+        const before = target.value.slice(0, start);
+        const after = target.value.slice(end);
+        // Count unescaped $ before cursor to see if we're already inside inline math
+        const dollarsBefore = (before.match(/(?<!\\)\$/g) || []).length;
+        const snippet = (rawTex.includes('$$') || dollarsBefore % 2 === 1) ? rawTex : `$${rawTex}$`;
+        target.value = before + snippet + after;
+        const nextPos = start + snippet.length;
+        target.focus();
+        target.setSelectionRange?.(nextPos, nextPos);
         sound.click();
         break;
       }
@@ -1346,8 +1427,109 @@ export function bootMingming(rootEl) {
         break;
       case 'quick-journal': { const t = todayISO(0), ex = state.notes.journal.find((j) => j.date === t); if (ex) ex.done = val('line'); else state.notes.journal.push({ id: uid('j'), date: t, mood: 'okay', done: val('line'), mind: '', tomorrow: '' }); sound.check(); rewardXP(8, 0, 'Journal saved'); render(); break; }
       case 'add-task': state.academics.tasks.push({ id: uid('t'), bucket: val('bucket') || 'academic', title: val('title'), context: val('context'), kind: val('kind') || 'Assignment', dueDate: val('dueDate'), fixed: fd.get('fixed') === 'on', effortMins: Number(val('effortMins')) || 25, batchTag: val('batchTag').replace(/^#/, '') || 'general', pinned: false, done: false }); sound.check(); persist(); render(); break;
+      case 'add-prev-sem': {
+        const custom = val('customName');
+        const name = custom || `${val('ay') || 'AY 2024-2025'} · ${val('term') || '1st Sem'}`;
+        const existing = state.academics.semesters.find((s) => s.name.toLowerCase() === name.toLowerCase());
+        if (existing) {
+          state.academics.activeSemesterId = existing.id;
+          sound.tab(); persist(); showToast(`Switched to ${existing.name}`); render();
+          break;
+        }
+        const id = uid('sem');
+        state.academics.semesters.push({ id, name, subjects: [] });
+        state.academics.activeSemesterId = id;
+        sound.check(); persist(); showToast(`Added ${name} — paste or add its grades!`); render();
+        break;
+      }
       case 'add-subject': { const sem = state.academics.semesters.find((s) => s.id === state.academics.activeSemesterId); if (sem) { const c = val('code').toUpperCase(), ti = val('title'), g = val('grade').toUpperCase(); sem.subjects.push({ id: uid('sub'), code: c, title: ti, units: Number(val('units')) || 3, grade: /^\d/.test(g) ? Number(g) : g, excluded: isNstpSubject(c, ti) }); sound.check(); persist(); render(); } break; }
-      case 'import-pupsis-grades': { const imp = parsePupsisGrades(val('raw')); if (!imp.length) { sound.error(); showToast('No subject rows detected — try "Try Sample Paste".'); return; } const sem = state.academics.semesters.find((s) => s.id === state.academics.activeSemesterId); if (sem) { if (fd.get('replace') === 'on') sem.subjects = imp; else sem.subjects.push(...imp); sound.complete(); rewardXP(15, 1, `Imported ${imp.length} PUPSIS subjects`); render(); } break; }
+      case 'import-pupsis-grades': {
+        const raw = val('raw');
+        const targetSem = val('targetSem') || 'auto';
+        const replace = fd.get('replace') === 'on';
+
+        if (targetSem === 'auto') {
+          const groups = parsePupsisMultiSemester(raw);
+          if (groups.length > 1 || (groups.length === 1 && groups[0].name !== 'Imported Semester')) {
+            let totalSubs = 0;
+            let firstId = null;
+            for (const grp of groups) {
+              let sem = state.academics.semesters.find((s) => s.name.toLowerCase() === grp.name.toLowerCase());
+              if (!sem) {
+                sem = { id: uid('sem'), name: grp.name, subjects: [] };
+                state.academics.semesters.push(sem);
+              }
+              if (replace) sem.subjects = grp.subjects;
+              else sem.subjects.push(...grp.subjects);
+              totalSubs += grp.subjects.length;
+              if (!firstId) firstId = sem.id;
+            }
+            if (firstId) state.academics.activeSemesterId = firstId;
+            sound.complete();
+            rewardXP(20, 1, `Imported ${groups.length} semester${groups.length > 1 ? 's' : ''} (${totalSubs} subjects)!`);
+            render();
+            break;
+          }
+        }
+
+        const imp = parsePupsisGrades(raw);
+        if (!imp.length) { sound.error(); showToast('No subject rows detected — try "1-Sem Sample" or "Multi-Sem History Sample".'); return; }
+        const semId = (targetSem === 'auto' || targetSem === 'active') ? state.academics.activeSemesterId : targetSem;
+        const sem = state.academics.semesters.find((s) => s.id === semId) || state.academics.semesters[0];
+        if (sem) {
+          if (replace) sem.subjects = imp;
+          else sem.subjects.push(...imp);
+          state.academics.activeSemesterId = sem.id;
+          sound.complete();
+          rewardXP(15, 1, `Imported ${imp.length} subjects into ${sem.name}`);
+          render();
+        }
+        break;
+      }
+      case 'upload-study-file': {
+        const fileInput = form.querySelector('input[type="file"]');
+        const file = fileInput?.files?.[0];
+        if (!file) { sound.error(); showToast('Choose a file first.'); return; }
+        ui.fileUploadBusy = true;
+        ui.fileUploadStatus = `Reading "${file.name}" and integrating study materials...`;
+        render();
+        try {
+          const extracted = await extractStudyFile(file);
+          const result = await integrateStudyFile(state, extracted, {
+            targetDeck: val('deck'),
+            makeNote: fd.get('makeNote') === 'on',
+            makeCards: fd.get('makeCards') === 'on',
+            makeProblems: fd.get('makeProblems') === 'on',
+            extraFocus: val('focus'),
+          });
+          if (result.warning) {
+            sound.error();
+            ui.fileUploadStatus = result.warning;
+          } else {
+            const counts = applyStudyIntegrationToState(state, result);
+            const parts = [];
+            if (counts.addedNote) parts.push('+1 Note');
+            if (counts.addedCards) parts.push(`+${counts.addedCards} Flashcards`);
+            if (counts.addedProblems) parts.push(`+${counts.addedProblems} Practice Problems`);
+            if (parts.length) {
+              sound.sparkle();
+              roamingCat?.celebrate(`integrated "${file.name}": ${parts.join(', ')}!`);
+              rewardXP(20, 1, `AI integrated ${file.name}`);
+              ui.fileUploadStatus = `Integrated "${file.name}" (${String(result.mode || 'offline').toUpperCase()}): ${parts.join(', ')}!`;
+            } else {
+              sound.click();
+              ui.fileUploadStatus = `Read "${file.name}", but all extracted items were already in your deck or no targets were checked.`;
+            }
+          }
+        } catch (err) {
+          sound.error();
+          ui.fileUploadStatus = `File integration error: ${err.message}`;
+        } finally {
+          ui.fileUploadBusy = false;
+          render();
+        }
+        break;
+      }
       case 'add-class': state.academics.schedule.push({ id: uid('cls'), code: val('code').toUpperCase(), title: val('title'), day: val('day'), start: val('day') === 'TBA' ? '' : val('start'), end: val('day') === 'TBA' ? '' : val('end'), mode: val('day') === 'TBA' ? 'TBA' : val('mode'), room: val('room') || 'TBA', prof: val('prof'), note: val('note'), cancelledToday: false }); sound.check(); persist(); render(); break;
       case 'import-pupsis-sched': { const imp = parsePupsisSchedule(val('raw')); if (!imp.length) { sound.error(); showToast('No classes detected — try "Load Sample Paste".'); return; } state.academics.schedule.push(...imp); sound.complete(); rewardXP(12, 0, `Imported ${imp.length} class slots`); render(); break; }
       case 'add-app': { const docs = val('docs').split(',').map((d) => d.trim()).filter(Boolean).map((name) => ({ name, done: false })); state.academics.applications.unshift({ id: uid('app'), title: val('title'), org: val('org'), category: val('category'), status: 'Preparing Docs', deadline: val('deadline'), minGwa: val('minGwa') ? Number(val('minGwa')) : null, notes: val('notes'), docs }); sound.check(); persist(); render(); break; }
