@@ -9,6 +9,4 @@ node_modules/
 *.keystore
 native/windows/assets/
 native/windows/*.syso
-dist/*.exe
-dist/*.apk
 dist/*.idsig

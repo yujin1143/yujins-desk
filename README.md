@@ -8,11 +8,11 @@ Built cleanly with Vanilla HTML, CSS, and ES Modules JS (zero build step needed,
 
 ## Fast Install — Windows `.exe` & Android `.apk`
 
-Grab the pre-built installers from the **[Latest GitHub Release](https://github.com/yujin1143/yujins-desk/releases/latest)**:
+Direct 1-click downloads (also listed on the **[v4.0.0 Release Page](https://github.com/yujin1143/yujins-desk/releases/tag/v4.0.0)**):
 
-- **Windows 10 / 11 Installer (`YUJINs-Desk-v4-Setup.exe`)** — 1-click install, no admin password required. Adds Desktop & Start Menu shortcuts + Uninstaller, and keeps all your grades/notes/workouts saved safely in `%LOCALAPPDATA%\YUJINsDesk\`.
-- **Windows Portable (`YUJINs-Desk-v4-Portable.exe`)** — single `.exe` file, zero installation needed. Just double-click and run (great for USB drives or school PCs!).
-- **Android App (`YUJINs-Desk-v4.apk`)** — tiny (~125 KB) native offline Android app (Android 7.0–15) with persistent local storage, native `.ics` / `.json` file import & export, external Google Calendar links, and full Cafe Jazz / Lo-Fi Web Audio.
+- **Windows 10 / 11 Installer (`2.2 MB`)** — **[Download `YUJINs-Desk-v4-Setup.exe`](https://github.com/yujin1143/yujins-desk/raw/v4.0.0/dist/YUJINs-Desk-v4-Setup.exe)** — 1-click install, no admin password required. Adds Desktop & Start Menu shortcuts + Uninstaller, and keeps all your grades/notes/workouts saved safely in `%LOCALAPPDATA%\YUJINsDesk\`.
+- **Windows Portable (`6.4 MB`)** — **[Download `YUJINs-Desk-v4-Portable.exe`](https://github.com/yujin1143/yujins-desk/raw/v4.0.0/dist/YUJINs-Desk-v4-Portable.exe)** — single `.exe` file, zero installation needed. Just double-click and run (great for USB drives or school PCs!).
+- **Android App (`122 KB`)** — **[Download `YUJINs-Desk-v4.apk`](https://github.com/yujin1143/yujins-desk/raw/v4.0.0/dist/YUJINs-Desk-v4.apk)** — tiny native offline Android app (Android 7.0–15) with persistent local storage, native `.ics` / `.json` file import & export, external Google Calendar links, and full Cafe Jazz / Lo-Fi Web Audio.
   - *Install tip:* Tap the downloaded `.apk` on your Android phone → if prompted, allow *"Install unknown apps"* for your browser/Files app → tap **Install**.
 
 *(Note: Because these are student-built indie binaries without a paid Apple/Microsoft code-signing certificate, Windows SmartScreen or Play Protect may show a one-time "Unknown publisher" prompt — click **More info → Run anyway** / **Install anyway**.)*
