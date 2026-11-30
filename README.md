@@ -1,0 +1,114 @@
+# YUJIN's Desk (v4) — Cozy 5-Cat Student Life Manager
+
+A cozy, grounded, student-built all-in-one life manager — featuring a **5-cat roaming pixel AI squad** (a different specialist cat for every management section), a **Personal Trainer with per-set weight logging & auto-PR detection**, **PUPSIS GWA & Class Schedule capture**, **Google Calendar sync**, **Cross-Section & GPA Statistics**, and **Cafe Jazz / Fireplace / Lo-Fi procedural study ambience**.
+
+Built cleanly with Vanilla HTML, CSS, and ES Modules JS (zero build step needed, zero external CDNs), plus **Phone PWA support**, optional **Supabase Cloud Sync**, and an unpacked **Chrome/Edge PUPSIS Extension**.
+
+---
+
+## Quick Start
+
+Run any local server inside the repo:
+
+```bash
+python3 -m http.server 8080
+# or: npx -y serve .
+```
+
+Build a single portable offline `.html` file anytime:
+
+```bash
+node scripts/build-standalone.mjs
+# Outputs: dist/yujins-desk-standalone.html
+```
+
+Run automated tests (PUPSIS parsers, GWA math, Google Calendar `.ics` round-trip, GPA & section stats, 5-Cat Squad, per-set weight & auto-PR detection, and AI):
+
+```bash
+node scripts/test-core.mjs
+```
+
+---
+
+## How to Load Your PUP Data (PUPSIS) — 3 Easy Ways
+
+Zero PUPSIS passwords are ever entered or stored in YUJIN's Desk.
+
+### Method 1 — 10-Second Copy & Paste (Fastest · Laptop or Phone)
+1. Log in to **`sisstudents.pup.edu.ph`** and open **Grades** (or **Enrollment / Schedule**).
+2. Highlight the table rows (works on both desktop tab-separated tables AND phone expanded rows like `Units 3.0` / `Final Grade 1.50`) and tap **Copy** (`Ctrl+C`).
+3. In **YUJIN's Desk → Academics → GWA / PUPSIS** (or **Class Schedule**), paste into the import box and click **Parse & Import**.
+   - `CWTS` / `ROTC` / `NSTP` are auto-unchecked from GWA.
+   - Schedule patterns like `MWF`, `TTH`, `M/TH`, `12:00NN`, `ONLINE`, and `TBA` are parsed automatically!
+
+### Method 2 — 1-Click Chrome / Edge / Brave Extension (`pupsis-extension/`)
+1. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`).
+2. Toggle **Developer mode** (top right) → click **Load unpacked** → pick the `pupsis-extension/` folder.
+3. Click the extension icon once and paste your YUJIN's Desk URL (e.g. `https://yujin1143.github.io/yujins-desk/`).
+4. Visit PUPSIS Grades or Schedule and tap **Send Grades** or **Send Schedule** to open & auto-import in 1 click.
+
+### Method 3 — 1-Click Bookmarklet (No Extension Install)
+Open **Academics → GWA / PUPSIS → 1-Click PUPSIS Capture**, copy the bookmarklet snippet into a browser bookmark, and click it whenever you're viewing PUPSIS.
+
+---
+
+## What's Inside (v4 Highlights)
+
+- **5-Cat Roaming AI Squad** ([`src/core/cat.js`](src/core/cat.js), [`src/core/roaming-cat.js`](src/core/roaming-cat.js)):
+  - **Today's Desk / AI Lab** → **Mingming** (Orange Tabby · Cozy Beanie · Desk Buddy)
+  - **Academics** → **Mochi** (Calico · Study Specs · Study Coach)
+  - **Notes & Journal** → **Chai** (Chai Siamese · Leaf Sprout · Note Archivist)
+  - **Money & Invest** → **Oreo** (Tuxedo · Finance Bowtie · Money Cat)
+  - **Fitness & Mind** → **Matcha** (Matcha Mochi · Gym Sweatband · Personal Trainer)
+- **Personal Trainer with Per-Set Weight Logging & Auto-PRs** ([`src/modules/fitness.js`](src/modules/fitness.js)):
+  - Generates 3–5 day splits (`No Equipment`, `Dumbbells`, `Full Gym`).
+  - Live guided workout runner with editable **Load (kg/BW)** and **Reps** inputs on every set, auto-starting rest timer, total volume tracking, and **automatic PR detection** when you beat a past lift or rep record!
+- **Google Calendar Schedule Sync** ([`src/core/calendar.js`](src/core/calendar.js)):
+  - **+ GCal** 1-click button on every class block (sets weekly recurrence).
+  - Export full recurring schedule (or Classes + Open Exam/Task Deadlines) as `.ics` for Google Calendar, OR import a Google Calendar `.ics` file directly into your weekly grid.
+- **Section Statistics & GPA Analytics** ([`src/core/stats.js`](src/core/stats.js)):
+  - Overall Life Progress overview on Today's Desk.
+  - Semester-by-semester **GWA/GPA Trend Chart** + **Grade Distribution Histogram** inside `GWA / PUPSIS` and `Academics → Stats & GPA`.
+  - Dedicated **Stats** sub-tabs across Academics, Notes & Journal, Money & Investments, and Fitness & Mind.
+- **Expanded Cozy Study Ambience** ([`src/core/sound.js`](src/core/sound.js)):
+  - **Late-Night Cafe Jazz**, **Rainy Cafe Jazz**, **Warm Lo-Fi Chords**, **Rain on Roof**, **Cozy Fireplace**, and **Study Brown Noise** — 100% Web Audio API synth, works offline!
+
+---
+
+## Folder Map
+
+```text
+yujins-desk/
+├── index.html                  # App shell + PWA manifest & service worker registration
+├── manifest.json               # Phone home-screen PWA manifest ("YUJIN's Desk")
+├── icon.svg                    # Crisp pixel-cat app icon
+├── sw.js                       # Offline-first service worker (v4)
+├── pupsis-extension/           # Unpacked Chrome/Edge Manifest V3 PUPSIS bridge
+├── styles/
+│   ├── theme.css               # Oat & Espresso, Matcha Notebook, Late-Night Cram
+│   └── app.css                 # Cozy desk layout + roaming cat squad & AI chat bubble
+├── src/
+│   ├── app.js                  # Persistent shell (#mm-view + #mm-roam-host) & controller
+│   ├── core/
+│   │   ├── store.js            # LocalStorage persistence + v1/v2->v3/v4 migration + 16 tips
+│   │   ├── sound.js            # Cozy game SFX + Jazz, Rainy Jazz, Fireplace, Lo-Fi & Rain synth
+│   │   ├── cat.js              # 5-Cat Squad, multi-frame sprites & 8 wearable gear items
+│   │   ├── roaming-cat.js      # Section-aware roaming cat, drag, treat chase & per-cat AI chat
+│   │   ├── priority.js         # Automated Priority Markers & Tip #13 batching
+│   │   ├── pupsis.js           # PUP GWA math, mobile/desktop PUPSIS parser & hash importer
+│   │   ├── calendar.js         # Google Calendar template links + .ics export & import
+│   │   ├── stats.js            # GPA trend/distribution + cross-section progress analytics
+│   │   ├── sync.js             # Optional zero-dependency Supabase REST sync
+│   │   └── utils.js            # Helpers & 14x14 pixel SVG icons
+│   └── modules/
+│       ├── home.js             # Today's Desk + Overall Life Progress strip
+│       ├── academics.js        # All 7 student tools + Google Calendar + Stats & GPA
+│       ├── notes.js            # Tagged Notes (+ Make Cards), Daily Journal & Stats
+│       ├── finance.js          # Budget, Safe Daily Spend, Goals, Investments & Stats
+│       ├── fitness.js          # Personal Trainer: Splits, Per-Set Weight Logging, Auto-PRs
+│       ├── health.js           # Body, Mind & Fitness hub + Stats
+│       └── ai.js               # Section-specialist cat AI chat, Offline decisions & BYOK LLM
+└── scripts/
+    ├── build-standalone.mjs    # Bundles single portable dist/yujins-desk-standalone.html
+    └── test-core.mjs           # Automated v4 verification test suite
+```

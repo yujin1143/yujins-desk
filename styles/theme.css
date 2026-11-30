@@ -1,0 +1,99 @@
+/* ==========================================================================
+   Mingming — Cozy Pixel Desk Theme Tokens
+   Scoped to .mm-app so it never collides with external host styles.
+   To add a new theme, copy one of the [data-theme="..."] blocks below!
+   ========================================================================== */
+
+.mm-app {
+  /* Default Theme: Oat & Espresso (Warm Paper Notebook) */
+  --bg-desk: #f3ece0;
+  --bg-paper: #fffbf4;
+  --bg-recess: #ebe2d2;
+  --bg-hover: #f7f0e3;
+  --ink: #342923;
+  --ink-soft: #6e5e54;
+  --ink-faint: #96867b;
+  --line: #cfc1ad;
+  --line-strong: #4a3b32;
+  --shadow-pixel: #d8cbb8;
+
+  /* Earthy Cozy Accents */
+  --accent: #c7694c;        /* terracotta */
+  --accent-deep: #a55036;
+  --accent-tint: #fae9e2;
+  --sage: #5c7d5a;          /* matcha sage */
+  --sage-tint: #e8f0e6;
+  --honey: #c78b2e;         /* warm honey */
+  --honey-tint: #fbf2de;
+  --berry: #a8495b;         /* cranberry / urgent */
+  --berry-tint: #fae6ea;
+  --sky: #4e7894;           /* muted denim / water */
+  --sky-tint: #e5eff5;
+  --plum: #785b82;          /* soft fig / org tasks */
+  --plum-tint: #f1eaf4;
+
+  /* Typography */
+  --font-sans: "Trebuchet MS", "Hiragino Maru Gothic ProN", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Tactile Pixel-Desk Radii & Borders */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --border-w: 2px;
+}
+
+.mm-app[data-theme="matcha"] {
+  --bg-desk: #e9efe6;
+  --bg-paper: #fafcf8;
+  --bg-recess: #dce6d7;
+  --bg-hover: #eff5ec;
+  --ink: #273328;
+  --ink-soft: #586959;
+  --ink-faint: #7d8f7e;
+  --line: #b9cab5;
+  --line-strong: #374a38;
+  --shadow-pixel: #c7d6c3;
+
+  --accent: #4c7c57;
+  --accent-deep: #386142;
+  --accent-tint: #e2f0e4;
+  --sage: #5a8262;
+  --sage-tint: #e4f1e6;
+  --honey: #b9852c;
+  --honey-tint: #f8efd8;
+  --berry: #b34d5b;
+  --berry-tint: #f9e6e9;
+  --sky: #48758a;
+  --sky-tint: #e3eff4;
+  --plum: #755b80;
+  --plum-tint: #efe8f2;
+}
+
+.mm-app[data-theme="night"] {
+  /* Late-Night Cram: Warm Cocoa & Desk Lamp Amber (zero neon/purple slop!) */
+  --bg-desk: #1e1916;
+  --bg-paper: #29221e;
+  --bg-recess: #171310;
+  --bg-hover: #332a25;
+  --ink: #f1e6d8;
+  --ink-soft: #b8a898;
+  --ink-faint: #867668;
+  --line: #463a33;
+  --line-strong: #d7c3ab;
+  --shadow-pixel: #110d0b;
+
+  --accent: #df8563;
+  --accent-deep: #c56c4b;
+  --accent-tint: #3f2922;
+  --sage: #8ab386;
+  --sage-tint: #253425;
+  --honey: #e3ad52;
+  --honey-tint: #3a301e;
+  --berry: #de7585;
+  --berry-tint: #3c2228;
+  --sky: #7cb0cc;
+  --sky-tint: #1f303a;
+  --plum: #b190bd;
+  --plum-tint: #302536;
+}

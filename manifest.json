@@ -1,0 +1,17 @@
+{
+  "name": "YUJIN's Desk — Student Life Manager",
+  "short_name": "YUJIN's Desk",
+  "description": "Cozy 5-cat student life app for PUPSIS GWA & stats, Google Calendar schedules, tasks, notes, money, personal trainer, and AI decisions.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f3ece0",
+  "theme_color": "#c7694c",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,206 @@
+#!/usr/bin/env node
+/**
+ * Verification tests for Mingming v3 core logic:
+ * - PUP GWA & Honors calculation + mobile PUPSIS parser + MWF/TTH/12:00NN schedule parser
+ * - Chrome Extension URL-hash PUPSIS import
+ * - Automated Priority Marker & Tip #13 Batching
+ * - Notes -> Flashcards & Practice Problems generator
+ * - 5-Cat Section Squad (Mingming, Mochi, Chai, Oreo, Matcha) + 8 pixel gear items
+ * - Personal Trainer (plan generator, sleep/mood readiness, live workout UI, Coach Matcha AI)
+ */
+
+import assert from 'node:assert/strict';
+import { createStarterState, todayISO } from '../src/core/store.js';
+import {
+  SAMPLE_PUPSIS_GRADES,
+  SAMPLE_PUPSIS_SCHEDULE,
+  computeCumulativeGWA,
+  computeGWA,
+  parseHashPupsisPayload,
+  parsePupsisGrades,
+  parsePupsisSchedule,
+} from '../src/core/pupsis.js';
+import { buildPriorityQueue, groupTasksForBatching, scoreTask } from '../src/core/priority.js';
+import { CAT_COATS, CAT_HATS, getSectionCat, renderPixelCatSVG } from '../src/core/cat.js';
+import { buildGoogleCalendarClassUrl, generateScheduleICS, parseICSFile } from '../src/core/calendar.js';
+import {
+  computeAllSectionStats,
+  computeGpaStats,
+  renderAcademicsStatsTab,
+  renderFinanceStatsTab,
+  renderGpaStatsCard,
+  renderHealthStatsTab,
+  renderNotesStatsTab,
+  renderOverallProgressStrip,
+} from '../src/core/stats.js';
+import { computeFitnessReadiness, detectAndLogNewPRs, generateWorkoutPlan } from '../src/modules/fitness.js';
+import { renderHealth } from '../src/modules/health.js';
+import { chatWithCat, generateStudyFromNotesOffline, runLocalDecision } from '../src/modules/ai.js';
+
+// 1. Desktop PUPSIS grades + NSTP exclusion
+const parsedGrades = parsePupsisGrades(SAMPLE_PUPSIS_GRADES);
+assert.equal(parsedGrades.length, 5, 'Should parse 5 sample PUPSIS grade rows');
+assert.equal(parsedGrades.find((s) => s.code === 'CWTS 002').excluded, true);
+
+const gwaRes = computeGWA(parsedGrades, { excludeNstp: true, excludePe: false, scale: 'pup' });
+assert.equal(gwaRes.totalUnits, 11);
+assert.ok(Math.abs(gwaRes.gwa - 14 / 11) < 0.0001);
+
+// 2. Mobile expanded PUPSIS grades block
+const mobilePaste = `
+- 7 MATH 014 Differential Calculus
+Faculty Name NOBLES, B.
+Units 3.0
+Sect Code BSE 1-2
+Final Grade 1.50
+Grade Status P
+`;
+const parsedMobile = parsePupsisGrades(mobilePaste);
+assert.equal(parsedMobile.length, 1, 'Should parse mobile expanded PUPSIS block');
+assert.equal(parsedMobile[0].code, 'MATH 014');
+assert.equal(parsedMobile[0].units, 3);
+assert.equal(parsedMobile[0].grade, 1.5);
+
+// 3. PUPSIS Schedule parser (M/TH, TTH, MWF, 12:00NN, TBA)
+const parsedSched = parsePupsisSchedule(SAMPLE_PUPSIS_SCHEDULE);
+assert.equal(parsedSched.length, 8, 'M/TH(2) + TTH(2) + MWF(3) + TBA(1) = 8 slots');
+assert.ok(parsedSched.some((c) => c.code === 'COMP 006' && c.day === 'Thu' && c.end === '12:00'), 'Should parse 12:00NN noon');
+assert.ok(parsedSched.some((c) => c.code === 'ECON 101' && c.day === 'Fri' && c.mode === 'Online'), 'Should expand MWF');
+assert.ok(parsedSched.some((c) => c.day === 'TBA' && c.mode === 'TBA'), 'Should detect TBA');
+
+// 4. Chrome Extension URL-hash payload
+const hashRes = parseHashPupsisPayload(`#pupsis-grades=${encodeURIComponent(SAMPLE_PUPSIS_GRADES)}`);
+assert.equal(hashRes.kind, 'grades');
+assert.equal(parsePupsisGrades(hashRes.raw).length, 5);
+
+// 5. Starter state honors + priority + batching
+const starter = createStarterState();
+const curSemRes = computeGWA(starter.academics.semesters[0].subjects, { excludeNstp: true, excludePe: false, scale: 'pup' });
+assert.ok(curSemRes.standing.includes("President's Lister"));
+const cumRes = computeCumulativeGWA(starter.academics.semesters, { excludeNstp: true, excludePe: false, scale: 'pup' });
+assert.ok(cumRes.latin.includes('Laude'));
+
+const examScore = scoreTask({ title: 'Midterm', kind: 'Exam', dueDate: todayISO(10), fixed: true, effortMins: 45 });
+assert.ok(examScore.score >= 70 && examScore.reasons.some((r) => r.includes('prep early')));
+assert.ok(buildPriorityQueue(starter).length >= 6);
+assert.ok(groupTasksForBatching(starter.academics.tasks).length >= 3);
+
+// 6. Notes -> Flashcards & Practice Problems generator
+const studyGen = generateStudyFromNotesOffline(starter.notes.items[0]);
+assert.ok(studyGen.flashcards.length >= 2, `Expected >=2 flashcards from cheat sheet, got ${studyGen.flashcards.length}`);
+assert.ok(studyGen.problems.length >= 1, 'Expected at least 1 math drill from derivative note');
+
+// 7. 5-Cat Section Squad + multi-frame sprites & 8 gear items (incl. headband & bowtie)
+const expectedSquad = [
+  ['home', 'Mingming', 'tabby', 'beanie'],
+  ['academics', 'Mochi', 'calico', 'glasses'],
+  ['notes', 'Chai', 'chai', 'sprout'],
+  ['finance', 'Oreo', 'tuxedo', 'bowtie'],
+  ['health', 'Matcha', 'matcha', 'headband'],
+];
+for (const [tab, name, coat, hat] of expectedSquad) {
+  const c = getSectionCat(starter, tab);
+  assert.equal(c.name, name, `Expected ${name} on ${tab}`);
+  assert.equal(c.coat, coat, `Expected coat ${coat} on ${tab}`);
+  assert.equal(c.hat, hat, `Expected hat ${hat} on ${tab}`);
+}
+assert.ok(CAT_HATS.headband && CAT_HATS.bowtie, 'Should include gym sweatband and finance bowtie');
+for (const coat of Object.keys(CAT_COATS)) {
+  for (const hat of Object.keys(CAT_HATS)) {
+    for (const pose of ['sit', 'blink', 'walk0', 'walk1', 'sleep', 'study', 'happy', 'think', 'drag']) {
+      const svg = renderPixelCatSVG({ coat, hat, pose });
+      assert.ok(svg.includes('<svg'), `Bad SVG for ${coat}/${hat}/${pose}`);
+    }
+  }
+}
+
+// 8. Personal Trainer: workout plan generator, readiness, per-set weight logging & Auto-PR detection
+const bw3 = generateWorkoutPlan({ goal: 'general', equipment: 'bodyweight', daysPerWeek: 3 });
+const db4 = generateWorkoutPlan({ goal: 'strength', equipment: 'dumbbells', daysPerWeek: 4 });
+const gym5 = generateWorkoutPlan({ goal: 'strength', equipment: 'gym', daysPerWeek: 5 });
+assert.equal(bw3.length, 3);
+assert.equal(db4.length, 4);
+assert.equal(gym5.length, 5);
+assert.ok(gym5.every((d) => d.exercises.length >= 3), 'Every generated workout day should have >=3 exercises');
+
+const readyDefault = computeFitnessReadiness(starter);
+assert.ok(readyDefault.status.includes('GREEN') || readyDefault.status.includes('READY'));
+
+const tiredState = structuredClone(starter);
+tiredState.health.sleepLogs = [{ id: 'sl_low', date: todayISO(0), hours: 4.5, quality: 2 }];
+const readyTired = computeFitnessReadiness(tiredState);
+assert.equal(readyTired.status, 'LIGHT / RECOVERY DAY', 'Should recommend recovery day when sleep < 5.8h');
+
+const trainerHtml = renderHealth(starter, { healthSub: 'trainer', workoutSession: null, restTimer: { active: false, remainingSec: 0 } });
+assert.ok(trainerHtml.includes('Personal Trainer') && trainerHtml.includes('Start Session'));
+
+const firstDay = starter.health.fitness.plan[0];
+const activeSession = {
+  dayId: firstDay.id,
+  title: firstDay.title,
+  startedAt: Date.now() - 60000,
+  exercises: [
+    {
+      ...firstDay.exercises[0],
+      name: 'Bench Press',
+      setRows: [
+        { done: true, weight: '40kg', reps: '8' },
+        { done: true, weight: '45kg', reps: '6' },
+      ],
+    },
+    {
+      ...firstDay.exercises[1],
+      name: 'Push-ups',
+      setRows: [{ done: true, weight: 'BW', reps: '24' }], // beats starter PR of 18 reps!
+    },
+  ],
+};
+const activeHtml = renderHealth(starter, {
+  healthSub: 'trainer',
+  workoutSession: activeSession,
+  restTimer: { active: true, remainingSec: 45 },
+});
+assert.ok(activeHtml.includes('Live Session:') && activeHtml.includes('data-set-field="weight"') && activeHtml.includes('mm-rest-readout'));
+
+const prState = structuredClone(starter);
+const prRes = detectAndLogNewPRs(prState, activeSession);
+assert.equal(prRes.totalVolumeKg, 40 * 8 + 45 * 6, 'Should calculate exact total kg volume');
+assert.ok(prRes.newPrs.some((p) => p.exercise === 'Bench Press' && p.value === 45 && p.unit === 'kg'), 'Should auto-log weighted Bench Press PR');
+assert.ok(prRes.newPrs.some((p) => p.value === 24 && p.unit === 'reps'), 'Should auto-upgrade Push-ups rep PR from 18 to 24');
+
+// 9. Google Calendar integration (.ics export + round-trip import + 1-click GCal URL)
+const gcalUrl = buildGoogleCalendarClassUrl(starter.academics.schedule[0]);
+assert.ok(gcalUrl.startsWith('https://calendar.google.com/calendar/render?action=TEMPLATE') && gcalUrl.includes('RRULE%3AFREQ%3DWEEKLY'), 'Bad GCal template URL: ' + gcalUrl);
+const icsOut = generateScheduleICS(starter.academics.schedule, starter.academics.tasks, { includeTasks: true });
+assert.ok(icsOut.includes('BEGIN:VCALENDAR') && icsOut.includes('RRULE:FREQ=WEEKLY') && icsOut.includes('MATH 014'));
+const parsedFromIcs = parseICSFile(icsOut);
+assert.ok(parsedFromIcs.length >= 5, `Expected >=5 class events round-tripped from ICS, got ${parsedFromIcs.length}`);
+assert.ok(parsedFromIcs.some((c) => c.code === 'MATH 014' && c.start === '07:30'));
+
+// 10. GPA Statistics & All-Section Progress Analytics
+const gpaStats = computeGpaStats(starter);
+assert.equal(gpaStats.chronological.length, 2, 'Should include both semesters chronologically');
+assert.ok(gpaStats.gradedCount >= 10, 'Should count all graded non-excluded subjects across semesters');
+const allStats = computeAllSectionStats(starter);
+assert.ok(allStats.academics.tasksTotal > 0 && allStats.finance.netStash > 0 && allStats.health.prCount >= 3);
+assert.ok(renderOverallProgressStrip(starter).includes('Overall Life Progress'));
+assert.ok(renderGpaStatsCard(starter).includes('Semester-by-Semester'));
+assert.ok(renderAcademicsStatsTab(starter).includes('Spaced Repetition Mastery'));
+assert.ok(renderNotesStatsTab(starter).includes('Top Note #Tags'));
+assert.ok(renderFinanceStatsTab(starter).includes('Investment Allocation'));
+assert.ok(renderHealthStatsTab(starter).includes('Recent Workout Volume'));
+
+// 11. Section-Specialist Roaming Cat AI chat & Offline Decision Helper
+const buyReply = await chatWithCat(starter, 'can I buy headphones for 9500?', 'finance');
+assert.ok(buyReply.reply.includes('SKIP / WAIT'), `Unexpected Oreo buy reply: ${buyReply.reply}`);
+const stressReply = await chatWithCat(starter, "I'm so overwhelmed and tired", 'health');
+assert.ok(stressReply.action?.nav === 'health');
+const gwaReply = await chatWithCat(starter, 'what moves my GWA?', 'academics');
+assert.ok(gwaReply.reply.includes('GWA'));
+const dormWorkoutReply = await chatWithCat(starter, 'give me a 10m dorm workout', 'health');
+assert.ok(dormWorkoutReply.reply.includes('10-Min') || dormWorkoutReply.reply.includes('Push-ups'), `Unexpected Matcha dorm workout reply: ${dormWorkoutReply.reply}`);
+const postureReply = await chatWithCat(starter, 'fix my study desk posture', 'health');
+assert.ok(postureReply.reply.includes('Wall Angels') || postureReply.reply.includes('Posture'), `Unexpected Matcha posture reply: ${postureReply.reply}`);
+assert.equal(runLocalDecision(starter, 'buy', { item: 'Pad', price: 50, need: 'need' }).verdict, 'SAFE TO BUY');
+
+console.log('ALL V4 CORE TESTS PASSED! ✓');
