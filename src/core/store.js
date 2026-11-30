@@ -22,6 +22,18 @@ export function uid(prefix = 'id') {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
+export function detectDeviceName() {
+  if (typeof navigator === 'undefined') return 'Desktop';
+  const ua = navigator.userAgent || '';
+  if (/Android/i.test(ua)) return 'Android Phone';
+  if (/iPhone/i.test(ua)) return 'iPhone';
+  if (/iPad/i.test(ua)) return 'iPad';
+  if (/Windows/i.test(ua)) return 'Windows PC';
+  if (/Macintosh|Mac OS/i.test(ua)) return 'Mac';
+  if (/Linux/i.test(ua)) return 'Linux PC';
+  return 'Web Browser';
+}
+
 // Preserves the user's exact 16 Academic Tips + practical action links inside the app
 export const DEFAULT_TIPS = [
   { id: 'tip_1',  num: 1,  title: 'Get enough of sleep 💤', note: 'Your brain consolidates formulas and reading while you sleep. Cramming on 3 hours wipes out recall.', action: { label: 'Log Sleep', tab: 'health' }, pinned: true },
@@ -44,15 +56,16 @@ export const DEFAULT_TIPS = [
 
 export function createStarterState() {
   const prefersDark = typeof document !== 'undefined' && document.documentElement?.classList?.contains('dark');
+  const deviceName = detectDeviceName();
   return {
-    version: 2,
+    version: 4,
     settings: {
       theme: prefersDark ? 'night' : 'oat', // 'oat' | 'matcha' | 'night'
       currency: '₱',
       sfxEnabled: true,
       sfxVolume: 0.55,
       pawSfx: false,
-      ambience: 'off', // 'off' | 'rain' | 'brown' | 'lofi'
+      ambience: 'off', // 'off' | 'jazz' | 'rainjazz' | 'lofi' | 'rain' | 'fireplace' | 'brown'
       gradeScale: 'pup', // 'pup' (1.00-5.00) | 'us4' (4.00)
       excludeNstp: true,
       excludePe: false,
@@ -62,10 +75,20 @@ export function createStarterState() {
       aiEndpoint: 'http://localhost:11434/api/chat',
     },
     sync: {
+      provider: 'github', // 'github' | 'supabase'
+      autoSync: true,
+      deviceName,
+      ghToken: '',
+      gistId: '',
       url: '',
       anonKey: '',
       syncId: '',
       lastSynced: '',
+      lastSyncedAt: 0,
+    },
+    meta: {
+      updatedAt: Date.now(),
+      lastDevice: deviceName,
     },
     cat: {
       name: 'Mingming',
@@ -317,7 +340,24 @@ export function loadState() {
     if (!parsed.health.fitness) {
       parsed.health.fitness = createStarterFitness();
     }
-    parsed.sync = { url: '', anonKey: '', syncId: '', lastSynced: '', ...parsed.sync };
+    const inferredProvider = parsed.sync?.provider || (parsed.sync?.url && parsed.sync?.anonKey ? 'supabase' : 'github');
+    parsed.sync = {
+      provider: inferredProvider,
+      autoSync: true,
+      deviceName: detectDeviceName(),
+      ghToken: '',
+      gistId: '',
+      url: '',
+      anonKey: '',
+      syncId: '',
+      lastSynced: '',
+      lastSyncedAt: 0,
+      ...parsed.sync,
+    };
+    parsed.meta = {
+      updatedAt: parsed.meta?.updatedAt || Date.now(),
+      lastDevice: parsed.meta?.lastDevice || parsed.sync.deviceName || detectDeviceName(),
+    };
     parsed.settings = { pawSfx: false, ...parsed.settings };
     return parsed;
   } catch {

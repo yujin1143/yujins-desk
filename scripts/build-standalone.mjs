@@ -59,7 +59,7 @@ const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>YUJIN's Desk — Cozy Student Life Manager</title>
   <meta name="description" content="YUJIN's Desk — cozy 5-cat pixel-cat student life manager for PUPSIS GWA & stats, Google Calendar schedules, separated tasks, applications, notes, budget, investments, personal trainer, and AI decision help." />
   <style>

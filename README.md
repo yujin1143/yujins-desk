@@ -8,12 +8,12 @@ Built cleanly with Vanilla HTML, CSS, and ES Modules JS (zero build step needed,
 
 ## Fast Install — Windows `.exe` & Android `.apk`
 
-Direct 1-click downloads (also listed on the **[v4.1.0 Release Page](https://github.com/yujin1143/yujins-desk/releases/tag/v4.1.0)**):
+Direct 1-click downloads (also listed on the **[v4.2.0 Release Page](https://github.com/yujin1143/yujins-desk/releases/tag/v4.2.0)**):
 
-- **Windows 10 / 11 Installer (`2.2 MB`)** — **[Download `YUJINs-Desk-v4-Setup.exe`](https://github.com/yujin1143/yujins-desk/raw/v4.1.0/dist/YUJINs-Desk-v4-Setup.exe)** — 1-click install, no admin password required. Adds Desktop & Start Menu shortcuts + Uninstaller, and keeps all your grades/notes/workouts saved safely in `%LOCALAPPDATA%\YUJINsDesk\`.
-- **Windows Portable (`6.5 MB`)** — **[Download `YUJINs-Desk-v4-Portable.exe`](https://github.com/yujin1143/yujins-desk/raw/v4.1.0/dist/YUJINs-Desk-v4-Portable.exe)** — single `.exe` file, zero installation needed. Just double-click and run (great for USB drives or school PCs!).
-- **Android App (`135 KB`)** — **[Download `YUJINs-Desk-v4.apk`](https://github.com/yujin1143/yujins-desk/raw/v4.1.0/dist/YUJINs-Desk-v4.apk)** — tiny native offline Android app (Android 7.0–15) with persistent local storage, native `.ics` / `.json` / `.pdf` / `.docx` file import & export, external Google Calendar links, and full Cafe Jazz / Lo-Fi Web Audio.
-  - *Install tip:* Tap the downloaded `.apk` on your Android phone → if prompted, allow *"Install unknown apps"* for your browser/Files app → tap **Install**. Upgrades cleanly over v4.0.0 without losing local data!
+- **Windows 10 / 11 Installer (`2.2 MB`)** — **[Download `YUJINs-Desk-v4-Setup.exe`](https://github.com/yujin1143/yujins-desk/raw/v4.2.0/dist/YUJINs-Desk-v4-Setup.exe)** — 1-click install, no admin password required. Adds Desktop & Start Menu shortcuts + Uninstaller, keyboard shortcuts (`Alt+1..6`, `Ctrl+K`, `Ctrl+S`, `Esc`), and keeps all your grades/notes/workouts saved safely in `%LOCALAPPDATA%\YUJINsDesk\`.
+- **Windows Portable (`6.5 MB`)** — **[Download `YUJINs-Desk-v4-Portable.exe`](https://github.com/yujin1143/yujins-desk/raw/v4.2.0/dist/YUJINs-Desk-v4-Portable.exe)** — single `.exe` file, zero installation needed. Just double-click and run (great for USB drives or school PCs!).
+- **Android App (`150 KB`)** — **[Download `YUJINs-Desk-v4.apk`](https://github.com/yujin1143/yujins-desk/raw/v4.2.0/dist/YUJINs-Desk-v4.apk)** — tiny native offline Android app (Android 7.0–15) with persistent mobile bottom dock, touch-friendly forms & bottom-sheet modals, auto-sync on app resume, native `.ics` / `.json` / `.pdf` / `.docx` file import & export, and full Cafe Jazz / Lo-Fi Web Audio.
+  - *Install tip:* Tap the downloaded `.apk` on your Android phone → if prompted, allow *"Install unknown apps"* for your browser/Files app → tap **Install**. Upgrades cleanly over v4.0.0 / v4.1.0 without losing local data!
 
 *(Note: Because these are student-built indie binaries without a paid Apple/Microsoft code-signing certificate, Windows SmartScreen or Play Protect may show a one-time "Unknown publisher" prompt — click **More info → Run anyway** / **Install anyway**.)*
 
@@ -92,6 +92,12 @@ Open **Academics → GWA / PUPSIS → 1-Click PUPSIS Capture**, copy the bookmar
   - Upload `.pdf`, `.docx`, `.pptx`, `.txt`, `.md`, `.csv`, `.tex`, `.html`, or lecture/board photos (`.png`/`.jpg` with Gemini/OpenAI) directly inside **Notes**, **Flashcards & Practice**, or **AI Lab** to generate tagged notes, LaTeX flashcards, and computation practice problems (works both offline and with Gemini / OpenAI / Ollama!).
 - **Expanded Cozy Study Ambience** ([`src/core/sound.js`](src/core/sound.js)):
   - **Late-Night Cafe Jazz**, **Rainy Cafe Jazz**, **Warm Lo-Fi Chords**, **Rain on Roof**, **Cozy Fireplace**, and **Study Brown Noise** — 100% Web Audio API synth, works offline!
+- **Phone + Windows UI/UX Overhaul (v4.2)**:
+  - **Android / Mobile (`<= 860px`)**: Persistent 6-tab **Mobile Bottom Navigation Dock** with open-task badge, streamlined single-row topbar, roaming cat & AI chat automatically positioned above the bottom dock, bottom-sheet modals with sticky `Close ✕` headers, `16px` touch-friendly inputs, and horizontal scroll-snap schedule day cards.
+  - **Windows / Desktop**: Live **Sync Status Pill** in the topbar, cozy custom scrollbars matching all 3 themes, 3-tab Settings hub (`Cat Squad & Theme` / `Multi-Platform Sync` / `Backups & Data`), and desktop shortcuts (`Alt+1..6`, `Ctrl+K`, `Ctrl+S`, `Esc`).
+- **True Multi-Platform Auto-Sync (Windows `.exe` ↔ Android `.apk` ↔ Web)** ([`src/core/sync.js`](src/core/sync.js)):
+  - Supports **GitHub Private Gist** (free, zero SQL, auto-creates secret `yujins-desk-sync.json`) and **Supabase Free Tier**.
+  - Automatic bi-directional timestamp sync (newest wins): debounced 2.5s auto-push after edits, auto-pull on launch and when switching back between PC and Android, plus **1-Tap Device Pairing Codes (`YUJIN-PAIR:...`)** so you never have to type tokens on a phone keyboard. Local secrets (`aiApiKey`, `ghToken`, `anonKey`) are never uploaded.
 
 ---
 
@@ -102,23 +108,23 @@ yujins-desk/
 ├── index.html                  # App shell + PWA manifest & service worker registration
 ├── manifest.json               # Phone home-screen PWA manifest ("YUJIN's Desk")
 ├── icon.svg                    # Crisp pixel-cat app icon
-├── sw.js                       # Offline-first service worker (v4)
+├── sw.js                       # Offline-first service worker (v4.2)
 ├── pupsis-extension/           # Unpacked Chrome/Edge Manifest V3 PUPSIS bridge
 ├── styles/
 │   ├── theme.css               # Oat & Espresso, Matcha Notebook, Late-Night Cram
-│   └── app.css                 # Cozy desk layout + roaming cat squad & AI chat bubble
+│   └── app.css                 # Responsive Windows + Phone Bottom Dock + roaming cat styles
 ├── src/
-│   ├── app.js                  # Persistent shell (#mm-view + #mm-roam-host) & controller
+│   ├── app.js                  # Persistent shell (#mm-view + #mm-roam-host), shortcuts & auto-sync
 │   ├── core/
-│   │   ├── store.js            # LocalStorage persistence + v1/v2->v3/v4 migration + 16 tips
+│   │   ├── store.js            # LocalStorage persistence, device detection, sync timestamps & 16 tips
 │   │   ├── sound.js            # Cozy game SFX + Jazz, Rainy Jazz, Fireplace, Lo-Fi & Rain synth
 │   │   ├── cat.js              # 5-Cat Squad, multi-frame sprites & 8 wearable gear items
-│   │   ├── roaming-cat.js      # Section-aware roaming cat, drag, treat chase & per-cat AI chat
+│   │   ├── roaming-cat.js      # Mobile-aware roaming cat, drag, treat chase & per-cat AI chat
 │   │   ├── priority.js         # Automated Priority Markers & Tip #13 batching
-│   │   ├── pupsis.js           # PUP GWA math, mobile/desktop PUPSIS parser & hash importer
+│   │   ├── pupsis.js           # PUP GWA math, multi-sem transcript & mobile/desktop PUPSIS parser
 │   │   ├── calendar.js         # Google Calendar template links + .ics export & import
 │   │   ├── stats.js            # GPA trend/distribution + cross-section progress analytics
-│   │   ├── sync.js             # Optional zero-dependency Supabase REST sync
+│   │   ├── sync.js             # Multi-platform auto-sync (GitHub Private Gist, Supabase, 1-Tap Pairing)
 │   │   └── utils.js            # Helpers & 14x14 pixel SVG icons
 │   └── modules/
 │       ├── home.js             # Today's Desk + Overall Life Progress strip

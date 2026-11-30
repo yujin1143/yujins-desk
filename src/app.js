@@ -20,8 +20,25 @@ import {
 } from './core/pupsis.js';
 import { createRoamingCat } from './core/roaming-cat.js';
 import { sound } from './core/sound.js';
-import { createBlankState, createStarterState, loadState, saveState, todayISO, uid } from './core/store.js';
-import { SUPABASE_SQL_SETUP, pullStateFromSupabase, pushStateToSupabase } from './core/sync.js';
+import {
+  STORAGE_KEY,
+  createBlankState,
+  createStarterState,
+  detectDeviceName,
+  loadState,
+  saveState,
+  todayISO,
+  uid,
+} from './core/store.js';
+import {
+  SUPABASE_SQL_SETUP,
+  createPairingCode,
+  isSyncConfigured,
+  parsePairingCode,
+  pullStateFromCloud,
+  pushStateToCloud,
+  smartSync,
+} from './core/sync.js';
 import { esc, pixelIcon } from './core/utils.js';
 import { renderAcademics } from './modules/academics.js';
 import {
@@ -87,7 +104,10 @@ export function bootMingming(rootEl) {
     fileUploadStatus: '',
     syncBusy: false,
     syncMsg: '',
+    syncState: isSyncConfigured(state) ? (state.sync?.lastSynced ? 'synced' : 'idle') : 'off',
+    pairingCodeOut: '',
     showSettings: false,
+    settingsTab: 'squad',
     editCatKey: 'home',
     workoutSession: null,
     restTimer: { active: false, remainingSec: 0 },
@@ -102,6 +122,8 @@ export function bootMingming(rootEl) {
   let restInterval = null;
   let breathInterval = null;
   let deferredInstallPrompt = null;
+  let autoPushTimer = null;
+  let lastAutoPullAt = 0;
 
   if (typeof window !== 'undefined') {
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -110,8 +132,144 @@ export function bootMingming(rootEl) {
     });
   }
 
-  function persist() {
+  function syncPillMeta() {
+    const configured = isSyncConfigured(state);
+    if (!configured) {
+      return { cls: '', label: 'Sync', title: 'Set up Windows ↔ Phone multi-platform cloud sync' };
+    }
+    if (ui.syncState === 'syncing') {
+      return { cls: 'is-syncing', label: 'Syncing...', title: 'Syncing your desk with the cloud...' };
+    }
+    if (ui.syncState === 'pending') {
+      return { cls: 'is-pending', label: 'Saving...', title: 'Changes waiting to auto-sync (click to sync now · Ctrl+S)' };
+    }
+    if (ui.syncState === 'error') {
+      return { cls: 'is-error', label: 'Sync err', title: ui.syncMsg || 'Sync failed — click to open Sync settings' };
+    }
+    const ts = state.sync?.lastSynced || '';
+    return {
+      cls: 'is-synced',
+      label: ts ? ts : 'Synced',
+      title: `Cloud synced${ts ? ` at ${ts}` : ''} · Click to sync now (Ctrl+S)`,
+    };
+  }
+
+  function updateSyncPillDOM() {
+    const pill = viewEl.querySelector('#mm-sync-pill');
+    if (!pill) return;
+    const meta = syncPillMeta();
+    pill.className = `mm-sync-pill ${meta.cls}`.trim();
+    pill.title = meta.title;
+    const lbl = pill.querySelector('.mm-sync-lbl');
+    if (lbl) lbl.textContent = meta.label;
+  }
+
+  function scheduleAutoPush() {
+    clearTimeout(autoPushTimer);
+    autoPushTimer = setTimeout(() => {
+      if (!ui.syncBusy && isSyncConfigured(state) && state.sync?.autoSync !== false) {
+        runSmartSync({ silent: true });
+      }
+    }, 2500);
+  }
+
+  function persist({ skipDirty = false } = {}) {
+    if (!skipDirty) {
+      state.meta = {
+        updatedAt: Date.now(),
+        lastDevice: state.sync?.deviceName || detectDeviceName(),
+      };
+    }
     saveState(state);
+    if (!skipDirty && isSyncConfigured(state) && state.sync?.autoSync !== false) {
+      ui.syncState = 'pending';
+      updateSyncPillDOM();
+      scheduleAutoPush();
+    }
+  }
+
+  async function runSmartSync({ silent = false, force = null } = {}) {
+    if (!isSyncConfigured(state)) {
+      if (!silent) {
+        ui.showSettings = true;
+        ui.settingsTab = 'sync';
+        ui.syncMsg = '';
+        sound.click();
+        render();
+      }
+      return;
+    }
+    if (ui.syncBusy) return;
+    clearTimeout(autoPushTimer);
+    ui.syncBusy = true;
+    ui.syncState = 'syncing';
+    if (!silent) ui.syncMsg = force === 'push' ? 'Pushing to cloud...' : force === 'pull' ? 'Pulling from cloud...' : 'Syncing across devices...';
+    updateSyncPillDOM();
+    if (ui.showSettings) render();
+
+    try {
+      if (force === 'push') {
+        const ts = await pushStateToCloud(state);
+        persist({ skipDirty: true });
+        ui.syncState = 'synced';
+        ui.syncMsg = `Pushed snapshot cleanly at ${ts}!`;
+        if (!silent) {
+          sound.sparkle();
+          showToast(`☁ Pushed desk to cloud (${ts})`);
+        }
+      } else if (force === 'pull') {
+        const merged = await pullStateFromCloud(state);
+        state = merged;
+        persist({ skipDirty: true });
+        ui.syncState = 'synced';
+        ui.syncMsg = `Pulled latest desk at ${state.sync.lastSynced}!`;
+        roamingCat?.refresh();
+        if (!silent) {
+          sound.sparkle();
+          showToast(`☁ Pulled desk from ${state.meta?.lastDevice || 'cloud'}!`);
+        }
+        render();
+      } else {
+        const res = await smartSync(state);
+        if (res.action === 'pulled') {
+          state = res.state;
+          persist({ skipDirty: true });
+          ui.syncState = 'synced';
+          ui.syncMsg = `Synced newer updates from ${res.fromDevice} (${res.time})!`;
+          roamingCat?.refresh();
+          if (!silent) sound.sparkle();
+          showToast(`☁ Synced newer updates from ${res.fromDevice}!`);
+          render();
+        } else if (res.action === 'pushed') {
+          persist({ skipDirty: true });
+          ui.syncState = 'synced';
+          ui.syncMsg = `Synced your changes to cloud at ${res.time}!`;
+          if (!silent) {
+            sound.sparkle();
+            showToast(`☁ Synced to cloud (${res.time})`);
+          }
+        } else {
+          persist({ skipDirty: true });
+          ui.syncState = 'synced';
+          ui.syncMsg = `Already up to date (${res.time}).`;
+          if (!silent) {
+            sound.check();
+            showToast(`☁ Up to date (${res.time})`);
+          }
+        }
+      }
+    } catch (err) {
+      ui.syncState = 'error';
+      ui.syncMsg = err.message;
+      if (!silent) {
+        sound.error();
+        showToast(`Sync error: ${err.message}`);
+      }
+    } finally {
+      ui.syncBusy = false;
+      updateSyncPillDOM();
+      if (ui.showSettings) render();
+    }
   }
 
   function showToast(msg) {
@@ -419,117 +577,234 @@ export function bootMingming(rootEl) {
     ];
     const editKey = ui.editCatKey || 'home';
     const editCat = getSectionCat(state, editKey);
+    const activeCat = getSectionCat(state, ui.tab);
+    const sTab = ui.settingsTab || 'squad';
+    const provider = state.sync?.provider || 'github';
+    const configured = isSyncConfigured(state);
 
     return `
       <div class="mm-modal-backdrop" data-action="close-modal-bg">
         <div class="mm-modal">
-          <div class="mm-card-head">
-            <h2 class="mm-card-title">Desk, Cat Squad &amp; Sync Settings</h2>
+          <div class="mm-modal-head">
+            <h2 class="mm-card-title">Settings &amp; Multi-Platform Sync</h2>
             <button class="mm-btn is-sm is-ghost" data-action="close-settings">Close ✕</button>
           </div>
 
-          <div style="display:flex;flex-direction:column;gap:14px;">
-            <!-- Section Cat Squad Selector -->
-            <div style="background:var(--bg-recess);border:1.5px solid var(--line);border-radius:var(--radius-sm);padding:10px;">
-              <strong style="font-size:0.85rem;">Customize Your Section Cat Squad (5 Cats)</strong>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;margin:7px 0 9px;">
-                ${squadKeys.map((sk) => {
-                  const c = getSectionCat(state, sk.key);
-                  return `<button class="mm-btn is-sm ${editKey === sk.key ? 'is-primary' : ''}" data-action="select-edit-cat" data-cat-key="${sk.key}">${esc(sk.label)}: ${esc(c.name)}</button>`;
-                }).join('')}
-              </div>
-
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <span style="font-size:0.84rem;"><strong>${esc(editCat.name)}</strong> · <span class="mm-muted">${esc(editCat.role)}</span></span>
-                <button class="mm-btn is-sm" data-action="rename-cat" data-cat-key="${editKey}">Rename ${esc(editCat.name)}</button>
-              </div>
-
-              <div style="margin-bottom:8px;">
-                <span class="mm-label">Coat</span>
-                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
-                  ${Object.entries(CAT_COATS).map(([id, c]) => `
-                    <button class="mm-btn is-sm ${editCat.coat === id ? 'is-primary' : ''}" data-action="set-coat" data-coat="${id}">${esc(c.label)}</button>
-                  `).join('')}
-                </div>
-              </div>
-
-              <div>
-                <span class="mm-label">Signature Gear / Hat</span>
-                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
-                  ${Object.entries(CAT_HATS).map(([id, h]) => `
-                    <button class="mm-btn is-sm ${(editCat.hat || 'none') === id ? 'is-primary' : ''}" data-action="set-hat" data-hat="${id}">${esc(h.label)}</button>
-                  `).join('')}
-                </div>
-              </div>
-            </div>
-
-            <!-- Roaming & Sound Controls -->
-            <div>
-              <strong style="font-size:0.85rem;">Roaming Companion &amp; Sound</strong>
-              <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:0.82rem;">
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-                  <input type="checkbox" data-action="toggle-roam-chk" ${state.cat.roaming ? 'checked' : ''} /> Let cats roam around the screen
-                </label>
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-                  <input type="checkbox" data-action="toggle-setting" data-key="pawSfx" ${state.settings.pawSfx ? 'checked' : ''} /> Subtle pawstep ticks
-                </label>
-              </div>
-              <div style="margin-top:8px;">
-                <span class="mm-muted" style="font-size:0.8rem;">Game Sound Volume (${Math.round((state.settings.sfxVolume || 0.55) * 100)}%)</span>
-                <input type="range" min="0" max="1" step="0.05" value="${state.settings.sfxVolume ?? 0.55}" data-action="set-volume" style="width:100%;margin-top:3px;" />
-              </div>
-            </div>
-
-            <!-- Theme Picker -->
-            <div>
-              <strong style="font-size:0.85rem;">Cozy Desk Theme</strong>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-                <button class="mm-btn is-sm ${state.settings.theme === 'oat' ? 'is-primary' : ''}" data-action="set-theme" data-theme="oat">Oat &amp; Espresso</button>
-                <button class="mm-btn is-sm ${state.settings.theme === 'matcha' ? 'is-primary' : ''}" data-action="set-theme" data-theme="matcha">Matcha Notebook</button>
-                <button class="mm-btn is-sm ${state.settings.theme === 'night' ? 'is-primary' : ''}" data-action="set-theme" data-theme="night">Late-Night Cram</button>
-              </div>
-            </div>
-
-            <!-- Optional Cloud Sync (Supabase REST) -->
-            <details style="padding-top:10px;border-top:1.5px dashed var(--line);">
-              <summary style="cursor:pointer;font-weight:700;font-size:0.85rem;">Optional Multi-Device Cloud Sync (Free Supabase)</summary>
-              <p class="mm-muted" style="font-size:0.78rem;margin:6px 0;">
-                Default storage is 100% local in your browser. To sync laptop ↔ phone, paste your free Supabase project details below (your AI API key is never uploaded):
-              </p>
-              <form data-form="save-sync" style="display:flex;flex-direction:column;gap:7px;margin-bottom:8px;">
-                <input class="mm-input" name="url" placeholder="https://xxxx.supabase.co" value="${esc(state.sync?.url || '')}" />
-                <input class="mm-input" type="password" name="anonKey" placeholder="Supabase Anon Public Key" value="${esc(state.sync?.anonKey || '')}" />
-                <input class="mm-input" name="syncId" placeholder="Personal Sync Passphrase (e.g. mingming-secret-2026)" value="${esc(state.sync?.syncId || '')}" />
-                <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button class="mm-btn is-sm" type="submit">Save Sync Config</button>
-                  <button type="button" class="mm-btn is-sm is-primary" data-action="sync-push" ${ui.syncBusy ? 'disabled' : ''}>Push to Cloud</button>
-                  <button type="button" class="mm-btn is-sm is-sage" data-action="sync-pull" ${ui.syncBusy ? 'disabled' : ''}>Pull from Cloud</button>
-                </div>
-              </form>
-              ${ui.syncMsg ? `<p style="margin:0 0 6px;font-size:0.8rem;color:var(--sage);font-weight:700;">${esc(ui.syncMsg)}</p>` : ''}
-              ${state.sync?.lastSynced ? `<p class="mm-muted" style="margin:0 0 6px;font-size:0.76rem;">Last synced: ${esc(state.sync.lastSynced)}</p>` : ''}
-              <details>
-                <summary style="cursor:pointer;font-size:0.76rem;color:var(--ink-soft);">One-time Supabase SQL table setup</summary>
-                <pre class="mm-code" style="margin-top:5px;font-size:0.75rem;">${esc(SUPABASE_SQL_SETUP)}</pre>
-              </details>
-            </details>
-
-            <!-- Data Portability & PWA Install -->
-            <div style="padding-top:10px;border-top:1.5px dashed var(--line);">
-              <strong style="font-size:0.85rem;">Phone Install (PWA) &amp; Local Backups</strong>
-              <p class="mm-muted" style="font-size:0.78rem;margin:4px 0 8px;">When hosted (e.g. GitHub Pages), open on your phone → Add to Home Screen for full offline app mode.</p>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button class="mm-btn is-sm is-sage" data-action="install-pwa">Install App (PWA)</button>
-                <button class="mm-btn is-sm" data-action="export-json">Export JSON</button>
-                <label class="mm-btn is-sm" style="cursor:pointer;">
-                  Import JSON
-                  <input type="file" accept=".json" data-action="import-json" style="display:none;" />
-                </label>
-                <button class="mm-btn is-sm is-danger" data-action="reset-blank">Start Blank</button>
-                <button class="mm-btn is-sm is-ghost" data-action="restore-sample">Load PUP Sample</button>
-              </div>
-            </div>
+          <div class="mm-settings-tabs" role="tablist">
+            <button class="mm-subtab ${sTab === 'squad' ? 'is-active' : ''}" data-action="set-settings-tab" data-tab="squad">Cat Squad &amp; Theme</button>
+            <button class="mm-subtab ${sTab === 'sync' ? 'is-active' : ''}" data-action="set-settings-tab" data-tab="sync">☁ Multi-Platform Sync</button>
+            <button class="mm-subtab ${sTab === 'data' ? 'is-active' : ''}" data-action="set-settings-tab" data-tab="data">Backups &amp; Data</button>
           </div>
+
+          ${sTab === 'squad' ? `
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <!-- Phone Quick Controls (always handy on mobile) -->
+              <div class="mm-mob-only" style="gap:6px;flex-wrap:wrap;background:var(--bg-recess);border:1.5px solid var(--line);border-radius:var(--radius-sm);padding:10px;width:100%;">
+                <button class="mm-btn is-sm is-primary" data-action="call-cat-close">Ask ${esc(activeCat.name)}</button>
+                <button class="mm-btn is-sm is-sage" data-action="toss-treat-close">${pixelIcon('fish')} Toss Treat (${state.cat.treats})</button>
+                <button class="mm-btn is-sm" data-action="toggle-sfx">${pixelIcon(state.settings.sfxEnabled ? 'sound' : 'mute')} ${state.settings.sfxEnabled ? 'SFX On' : 'Muted'}</button>
+              </div>
+
+              <!-- Section Cat Squad Selector -->
+              <div style="background:var(--bg-recess);border:1.5px solid var(--line);border-radius:var(--radius-sm);padding:10px;">
+                <strong style="font-size:0.86rem;">Customize Your Section Cat Squad (5 Cats)</strong>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin:7px 0 9px;">
+                  ${squadKeys.map((sk) => {
+                    const c = getSectionCat(state, sk.key);
+                    return `<button class="mm-btn is-sm ${editKey === sk.key ? 'is-primary' : ''}" data-action="select-edit-cat" data-cat-key="${sk.key}">${esc(sk.label)}: ${esc(c.name)}</button>`;
+                  }).join('')}
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                  <span style="font-size:0.84rem;"><strong>${esc(editCat.name)}</strong> · <span class="mm-muted">${esc(editCat.role)}</span></span>
+                  <button class="mm-btn is-sm" data-action="rename-cat" data-cat-key="${editKey}">Rename ${esc(editCat.name)}</button>
+                </div>
+
+                <div style="margin-bottom:8px;">
+                  <span class="mm-label">Coat</span>
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
+                    ${Object.entries(CAT_COATS).map(([id, c]) => `
+                      <button class="mm-btn is-sm ${editCat.coat === id ? 'is-primary' : ''}" data-action="set-coat" data-coat="${id}">${esc(c.label)}</button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div>
+                  <span class="mm-label">Signature Gear / Hat</span>
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
+                    ${Object.entries(CAT_HATS).map(([id, h]) => `
+                      <button class="mm-btn is-sm ${(editCat.hat || 'none') === id ? 'is-primary' : ''}" data-action="set-hat" data-hat="${id}">${esc(h.label)}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Roaming & Sound Controls -->
+              <div>
+                <strong style="font-size:0.86rem;">Roaming Companion &amp; Sound</strong>
+                <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:0.84rem;">
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                    <input type="checkbox" data-action="toggle-roam-chk" ${state.cat.roaming ? 'checked' : ''} /> Let cats roam around the screen
+                  </label>
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                    <input type="checkbox" data-action="toggle-setting" data-key="pawSfx" ${state.settings.pawSfx ? 'checked' : ''} /> Subtle pawstep ticks
+                  </label>
+                </div>
+                <div style="margin-top:8px;">
+                  <span class="mm-muted" style="font-size:0.82rem;">Game Sound Volume (${Math.round((state.settings.sfxVolume || 0.55) * 100)}%)</span>
+                  <input type="range" min="0" max="1" step="0.05" value="${state.settings.sfxVolume ?? 0.55}" data-action="set-volume" style="width:100%;margin-top:4px;" />
+                </div>
+              </div>
+
+              <!-- Theme Picker -->
+              <div>
+                <strong style="font-size:0.86rem;">Cozy Desk Theme</strong>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                  <button class="mm-btn is-sm ${state.settings.theme === 'oat' ? 'is-primary' : ''}" data-action="set-theme" data-theme="oat">Oat &amp; Espresso</button>
+                  <button class="mm-btn is-sm ${state.settings.theme === 'matcha' ? 'is-primary' : ''}" data-action="set-theme" data-theme="matcha">Matcha Notebook</button>
+                  <button class="mm-btn is-sm ${state.settings.theme === 'night' ? 'is-primary' : ''}" data-action="set-theme" data-theme="night">Late-Night Cram</button>
+                </div>
+              </div>
+            </div>
+          ` : sTab === 'sync' ? `
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <!-- Live Sync Status Banner -->
+              <div style="background:var(--bg-recess);border:1.5px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div>
+                  <div style="font-weight:800;font-size:0.88rem;">
+                    ${configured ? '☁ Auto-Sync Connected' : 'Local-Only Mode (Offline)'}
+                  </div>
+                  <div class="mm-muted" style="font-size:0.8rem;">
+                    This device: <strong>${esc(state.sync?.deviceName || detectDeviceName())}</strong>
+                    ${state.sync?.lastSynced ? ` · Last synced: ${esc(state.sync.lastSynced)}` : ''}
+                    ${state.meta?.lastDevice ? ` · Latest edit: ${esc(state.meta.lastDevice)}` : ''}
+                  </div>
+                </div>
+                ${configured ? `
+                  <button class="mm-btn is-sm is-primary" data-action="sync-now" ${ui.syncBusy ? 'disabled' : ''}>${ui.syncBusy ? 'Syncing...' : 'Sync Now'}</button>
+                ` : ''}
+              </div>
+
+              ${ui.syncMsg ? `<p style="margin:0;font-size:0.82rem;color:${ui.syncState === 'error' ? 'var(--berry)' : 'var(--sage)'};font-weight:700;">${esc(ui.syncMsg)}</p>` : ''}
+
+              <!-- Provider Switcher -->
+              <div>
+                <span class="mm-label">Choose Free Sync Backend (Windows .exe ↔ Android .apk ↔ Web)</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;">
+                  <button class="mm-btn is-sm ${provider === 'github' ? 'is-primary' : ''}" data-action="set-sync-provider" data-provider="github">GitHub Private Gist (Fastest · Free)</button>
+                  <button class="mm-btn is-sm ${provider === 'supabase' ? 'is-primary' : ''}" data-action="set-sync-provider" data-provider="supabase">Supabase Free Tier</button>
+                </div>
+              </div>
+
+              ${provider === 'github' ? `
+                <form data-form="save-sync-github" style="display:flex;flex-direction:column;gap:8px;">
+                  <div class="mm-muted" style="font-size:0.8rem;line-height:1.45;">
+                    <strong>30-second setup (zero SQL):</strong>
+                    1) Open <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=YUJINs-Desk-Sync" target="_blank" rel="noopener" style="color:var(--accent-deep);font-weight:700;">Create GitHub Gist Token ↗</a> (only <code>gist</code> checked — private secret Gist).
+                    2) Paste token below &amp; tap <strong>Save &amp; Sync Now</strong>. Your AI API key is never uploaded.
+                  </div>
+                  <div class="mm-form-row">
+                    <label class="mm-field">
+                      <span class="mm-label">Device Name</span>
+                      <input class="mm-input" name="deviceName" placeholder="e.g. Windows Laptop or Android Phone" value="${esc(state.sync?.deviceName || detectDeviceName())}" />
+                    </label>
+                    <label class="mm-field">
+                      <span class="mm-label">Secret Gist ID (auto-detected)</span>
+                      <input class="mm-input" name="gistId" placeholder="Leave blank — auto-created" value="${esc(state.sync?.gistId || '')}" />
+                    </label>
+                  </div>
+                  <label class="mm-field">
+                    <span class="mm-label">GitHub Personal Access Token (gist scope)</span>
+                    <input class="mm-input" type="password" name="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" value="${esc(state.sync?.ghToken || '')}" autocomplete="off" />
+                  </label>
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.84rem;">
+                    <input type="checkbox" name="autoSync" ${state.sync?.autoSync !== false ? 'checked' : ''} /> Auto-sync on edits &amp; when switching between Windows / Phone
+                  </label>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="mm-btn is-sm is-primary" type="submit" ${ui.syncBusy ? 'disabled' : ''}>Save &amp; Sync Now</button>
+                    <button type="button" class="mm-btn is-sm" data-action="sync-push" ${ui.syncBusy ? 'disabled' : ''}>Force Push</button>
+                    <button type="button" class="mm-btn is-sm is-sage" data-action="sync-pull" ${ui.syncBusy ? 'disabled' : ''}>Force Pull</button>
+                  </div>
+                </form>
+              ` : `
+                <form data-form="save-sync-supabase" style="display:flex;flex-direction:column;gap:8px;">
+                  <div class="mm-muted" style="font-size:0.8rem;">
+                    Sync via your own free Supabase project table (your AI API key is never uploaded):
+                  </div>
+                  <label class="mm-field">
+                    <span class="mm-label">Device Name</span>
+                    <input class="mm-input" name="deviceName" placeholder="e.g. Windows Laptop or Android Phone" value="${esc(state.sync?.deviceName || detectDeviceName())}" />
+                  </label>
+                  <input class="mm-input" name="url" placeholder="https://xxxx.supabase.co" value="${esc(state.sync?.url || '')}" />
+                  <input class="mm-input" type="password" name="anonKey" placeholder="Supabase Anon Public Key" value="${esc(state.sync?.anonKey || '')}" autocomplete="off" />
+                  <input class="mm-input" name="syncId" placeholder="Personal Sync Passphrase (e.g. yujin-desk-2026)" value="${esc(state.sync?.syncId || '')}" />
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.84rem;">
+                    <input type="checkbox" name="autoSync" ${state.sync?.autoSync !== false ? 'checked' : ''} /> Auto-sync on edits &amp; app resume
+                  </label>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="mm-btn is-sm is-primary" type="submit" ${ui.syncBusy ? 'disabled' : ''}>Save &amp; Sync Now</button>
+                    <button type="button" class="mm-btn is-sm" data-action="sync-push" ${ui.syncBusy ? 'disabled' : ''}>Force Push</button>
+                    <button type="button" class="mm-btn is-sm is-sage" data-action="sync-pull" ${ui.syncBusy ? 'disabled' : ''}>Force Pull</button>
+                  </div>
+                  <details>
+                    <summary style="cursor:pointer;font-size:0.8rem;color:var(--ink-soft);">One-time Supabase SQL table setup</summary>
+                    <pre class="mm-code" style="margin-top:6px;">${esc(SUPABASE_SQL_SETUP)}</pre>
+                  </details>
+                </form>
+              `}
+
+              <!-- 1-Tap Cross-Device Pairing Box (Windows -> Phone) -->
+              <div class="mm-pair-box">
+                <strong style="font-size:0.86rem;">📱 1-Tap Device Pairing (Windows ↔ Android)</strong>
+                <div class="mm-muted" style="font-size:0.8rem;">
+                  Set up sync once on your PC, copy your Pairing Code, then paste it on your phone — zero manual token typing!
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="mm-btn is-sm is-sage" data-action="gen-pair-code">Generate &amp; Copy Pairing Code</button>
+                  ${ui.pairingCodeOut ? `<button type="button" class="mm-btn is-sm is-ghost" data-action="hide-pair-code">Hide Code</button>` : ''}
+                </div>
+                ${ui.pairingCodeOut ? `
+                  <textarea class="mm-textarea mm-mono" rows="2" readonly style="font-size:12px;" onclick="this.select()">${esc(ui.pairingCodeOut)}</textarea>
+                  <div class="mm-muted" style="font-size:0.8rem;">Keep this private — send it to yourself (Saved Messages / email) and paste it below on your other device.</div>
+                ` : ''}
+
+                <form data-form="apply-pair-code" style="display:flex;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1.5px dashed var(--line);">
+                  <input class="mm-input" name="pairCode" placeholder="Paste YUJIN-PAIR:... code from your other device" style="flex:1;min-width:190px;" required />
+                  <button class="mm-btn is-sm is-primary" type="submit" ${ui.syncBusy ? 'disabled' : ''}>Pair &amp; Sync</button>
+                </form>
+              </div>
+            </div>
+          ` : `
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div>
+                <strong style="font-size:0.86rem;">Install &amp; Offline Backups</strong>
+                <p class="mm-muted" style="font-size:0.82rem;margin:4px 0 10px;">
+                  Your data stays saved locally even offline. Export a JSON backup anytime or install as a web app.
+                </p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="mm-btn is-sm is-sage" data-action="install-pwa">Install Web App (PWA)</button>
+                  <button class="mm-btn is-sm" data-action="export-json">Export JSON Backup</button>
+                  <label class="mm-btn is-sm" style="cursor:pointer;">
+                    Import JSON
+                    <input type="file" accept=".json" data-action="import-json" style="display:none;" />
+                  </label>
+                </div>
+              </div>
+
+              <div style="padding-top:12px;border-top:1.5px dashed var(--line);">
+                <strong style="font-size:0.86rem;">Desk Reset (keeps your cloud sync config)</strong>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                  <button class="mm-btn is-sm is-danger" data-action="reset-blank">Start Blank</button>
+                  <button class="mm-btn is-sm is-ghost" data-action="restore-sample">Load PUP Sample</button>
+                </div>
+              </div>
+
+              <div class="mm-kbd-hint">
+                <strong>Windows / Desktop Shortcuts:</strong><br/>
+                <code>Alt+1..6</code> Switch sections · <code>Ctrl+K</code> Summon AI Cat · <code>Ctrl+S</code> Instant Cloud Sync · <code>Esc</code> Close modal/chat
+              </div>
+            </div>
+          `}
         </div>
       </div>
     `;
@@ -544,10 +819,10 @@ export function bootMingming(rootEl) {
       : null;
 
     const activeCat = getSectionCat(state, ui.tab);
-    const homeCat = getSectionCat(state, 'home');
     const openTaskCount = state.academics.tasks.filter((t) => !t.done).length;
     const nextXp = xpForNextLevel(state.cat.level);
     const xpPct = Math.min(100, Math.round((state.cat.xp / nextXp) * 100));
+    const pill = syncPillMeta();
 
     let pageHtml = '';
     if (ui.tab === 'home') pageHtml = renderHome(state);
@@ -561,39 +836,48 @@ export function bootMingming(rootEl) {
     const timerS = String(ui.timer.remainingSec % 60).padStart(2, '0');
 
     const navItems = [
-      { id: 'home',      label: "Today's Desk",    icon: 'home',    badge: '' },
-      { id: 'academics', label: 'Academics',       icon: 'acad',    badge: openTaskCount ? String(openTaskCount) : '' },
-      { id: 'notes',     label: 'Notes & Diary',   icon: 'notes',   badge: String(state.notes.items.length) },
-      { id: 'finance',   label: 'Money & Invest',  icon: 'finance', badge: '' },
-      { id: 'health',    label: 'Fitness & Mind',  icon: 'health',  badge: '' },
-      { id: 'ai',        label: 'AI Lab & Config', icon: 'ai',      badge: '' },
+      { id: 'home',      label: "Today's Desk",    short: 'Desk',  icon: 'home',    badge: '' },
+      { id: 'academics', label: 'Academics',       short: 'Acads', icon: 'acad',    badge: openTaskCount ? String(openTaskCount) : '' },
+      { id: 'notes',     label: 'Notes & Diary',   short: 'Notes', icon: 'notes',   badge: String(state.notes.items.length) },
+      { id: 'finance',   label: 'Money & Invest',  short: 'Money', icon: 'finance', badge: '' },
+      { id: 'health',    label: 'Fitness & Mind',  short: 'Fit',   icon: 'health',  badge: '' },
+      { id: 'ai',        label: 'AI Lab & Config', short: 'AI',    icon: 'ai',      badge: '' },
     ];
 
     viewEl.innerHTML = `
-      <!-- Top Utility Bar -->
+      <!-- Top Utility Bar (Desktop: full controls · Phone: crisp single row) -->
       <header class="mm-topbar">
         <div class="mm-brand">
           <span class="mm-brand-title">YUJIN's Desk</span>
-          <span class="mm-brand-sub">student life · cozy v4</span>
+          <span class="mm-brand-sub">student life · v4.2</span>
         </div>
 
         <div class="mm-top-controls">
-          <button class="mm-btn is-sm is-primary" data-action="call-cat" title="Open ${esc(activeCat.name)} (${esc(activeCat.role)}) AI bubble">Ask ${esc(activeCat.name)}</button>
-          <button class="mm-btn is-sm is-sage" data-action="toss-treat" title="Toss a fish treat for ${esc(activeCat.name)}!">${pixelIcon('fish')} ${state.cat.treats}</button>
-          <select class="mm-select" style="width:auto;padding:4px 8px;font-size:0.78rem;" data-action="set-ambience" title="Study background ambience">
-            <option value="off" ${state.settings.ambience === 'off' ? 'selected' : ''}>Ambience: Quiet</option>
-            <option value="jazz" ${state.settings.ambience === 'jazz' ? 'selected' : ''}>Late-Night Cafe Jazz</option>
-            <option value="rainjazz" ${state.settings.ambience === 'rainjazz' ? 'selected' : ''}>Rainy Cafe Jazz</option>
-            <option value="lofi" ${state.settings.ambience === 'lofi' ? 'selected' : ''}>Warm Lo-Fi Chords</option>
-            <option value="rain" ${state.settings.ambience === 'rain' ? 'selected' : ''}>Rain on Roof</option>
-            <option value="fireplace" ${state.settings.ambience === 'fireplace' ? 'selected' : ''}>Cozy Fireplace</option>
-            <option value="brown" ${state.settings.ambience === 'brown' ? 'selected' : ''}>Study Brown Noise</option>
+          <button id="mm-sync-pill" class="mm-sync-pill ${pill.cls}" data-action="sync-quick" title="${esc(pill.title)}">
+            ${pixelIcon('cloud')}
+            <span class="mm-sync-dot"></span>
+            <span class="mm-sync-lbl">${esc(pill.label)}</span>
+          </button>
+
+          <button class="mm-btn is-sm is-primary mm-desk-only" data-action="call-cat" title="Open ${esc(activeCat.name)} (${esc(activeCat.role)}) AI bubble (Ctrl+K)">Ask ${esc(activeCat.name)}</button>
+          <button class="mm-btn is-sm is-sage mm-desk-only" data-action="toss-treat" title="Toss a fish treat for ${esc(activeCat.name)}!">${pixelIcon('fish')} ${state.cat.treats}</button>
+
+          <select class="mm-select mm-ambience-select" data-action="set-ambience" title="Study background ambience" aria-label="Study background ambience">
+            <option value="off" ${state.settings.ambience === 'off' ? 'selected' : ''}>Quiet</option>
+            <option value="jazz" ${state.settings.ambience === 'jazz' ? 'selected' : ''}>Cafe Jazz</option>
+            <option value="rainjazz" ${state.settings.ambience === 'rainjazz' ? 'selected' : ''}>Rain Jazz</option>
+            <option value="lofi" ${state.settings.ambience === 'lofi' ? 'selected' : ''}>Lo-Fi</option>
+            <option value="rain" ${state.settings.ambience === 'rain' ? 'selected' : ''}>Rain</option>
+            <option value="fireplace" ${state.settings.ambience === 'fireplace' ? 'selected' : ''}>Fireplace</option>
+            <option value="brown" ${state.settings.ambience === 'brown' ? 'selected' : ''}>Brown Noise</option>
           </select>
-          <button class="mm-btn is-sm" data-action="toggle-sfx" title="Toggle game SFX">
+
+          <button class="mm-btn is-sm mm-desk-only" data-action="toggle-sfx" title="Toggle game SFX">
             ${pixelIcon(state.settings.sfxEnabled ? 'sound' : 'mute')} ${state.settings.sfxEnabled ? 'SFX' : 'Muted'}
           </button>
-          <button class="mm-btn is-sm" data-action="cycle-theme" title="Switch cozy theme">Theme</button>
-          <button class="mm-btn is-sm" data-action="open-settings">Squad &amp; Sync</button>
+          <button class="mm-btn is-sm mm-desk-only" data-action="cycle-theme" title="Switch cozy theme">Theme</button>
+          <button class="mm-btn is-sm mm-desk-only" data-action="open-settings">Settings &amp; Sync</button>
+          <button class="mm-btn is-sm mm-mob-only" data-action="open-settings" title="Settings, Cats &amp; Sync" aria-label="Settings and Sync">${pixelIcon('gear')}</button>
         </div>
       </header>
 
@@ -601,8 +885,8 @@ export function bootMingming(rootEl) {
       <div class="mm-layout">
         <aside class="mm-sidebar">
           <nav class="mm-nav" aria-label="Main sections">
-            ${navItems.map((item) => `
-              <button class="mm-nav-btn ${ui.tab === item.id ? 'is-active' : ''}" data-nav="${item.id}">
+            ${navItems.map((item, idx) => `
+              <button class="mm-nav-btn ${ui.tab === item.id ? 'is-active' : ''}" data-nav="${item.id}" title="${item.label} (Alt+${idx + 1})">
                 <span class="mm-nav-left">${pixelIcon(item.icon)} <span>${item.label}</span></span>
                 ${item.badge ? `<span class="mm-nav-badge">${item.badge}</span>` : ''}
               </button>
@@ -611,7 +895,7 @@ export function bootMingming(rootEl) {
 
           <!-- Compact Active Cat Specialist Card -->
           <div class="mm-card" style="padding:11px 12px;display:flex;flex-direction:column;gap:7px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;">
               <button class="mm-cat-name-btn" data-action="rename-cat" data-cat-key="${esc(activeCat.key)}">${esc(activeCat.name)}</button>
               <span class="mm-mono mm-muted">Lv.${state.cat.level}</span>
             </div>
@@ -619,9 +903,14 @@ export function bootMingming(rootEl) {
             <div class="mm-xp-track" title="${state.cat.xp} / ${nextXp} XP · ${esc(getLevelTitle(state.cat.level))}">
               <div class="mm-xp-fill" style="width:${xpPct}%;"></div>
             </div>
-            <div style="font-size:0.75rem;color:var(--ink-soft);">
+            <div style="font-size:0.8rem;color:var(--ink-soft);">
               Each section has its own specialist cat! Click or drag ${esc(activeCat.name)} below.
             </div>
+          </div>
+
+          <div class="mm-kbd-hint">
+            Alt+1–6 tabs · Ctrl+K cat<br/>
+            Ctrl+S sync · Esc close
           </div>
         </aside>
 
@@ -631,7 +920,7 @@ export function bootMingming(rootEl) {
               <div style="display:flex;align-items:center;gap:8px;">
                 ${pixelIcon('clock')}
                 <strong>${esc(ui.timer.label)}</strong>
-                <span class="mm-muted" style="font-size:0.78rem;">(Parkinson's Law · Tips #7 &amp; #11)</span>
+                <span class="mm-muted mm-desk-only" style="font-size:0.8rem;">(Parkinson's Law · Tips #7 &amp; #11)</span>
               </div>
               <div style="display:flex;align-items:center;gap:8px;">
                 <span id="mm-timer-readout" class="mm-mono" style="font-size:1.15rem;font-weight:800;">${timerM}:${timerS}</span>
@@ -644,11 +933,22 @@ export function bootMingming(rootEl) {
         </main>
       </div>
 
+      <!-- Persistent Mobile Bottom Navigation Dock (visible <= 860px) -->
+      <nav class="mm-mobile-dock" aria-label="Mobile navigation">
+        ${navItems.map((item) => `
+          <button class="mm-dock-btn ${ui.tab === item.id ? 'is-active' : ''}" data-nav="${item.id}" aria-label="${item.label}">
+            ${pixelIcon(item.icon)}
+            <span>${item.short}</span>
+            ${item.id === 'academics' && item.badge ? `<span class="mm-dock-badge">${item.badge}</span>` : ''}
+          </button>
+        `).join('')}
+      </nav>
+
       ${renderSettingsModal()}
       ${ui.dialog ? `
         <div class="mm-modal-backdrop" data-action="close-dialog-bg">
           <div class="mm-modal" style="max-width:400px;">
-            <div class="mm-card-head" style="margin-bottom:8px;">
+            <div class="mm-modal-head">
               <h2 class="mm-card-title">${esc(ui.dialog.title)}</h2>
               <button class="mm-btn is-sm is-ghost" data-action="close-dialog">✕</button>
             </div>
@@ -698,6 +998,9 @@ export function bootMingming(rootEl) {
       }
       render();
       roamingCat?.notifyTabChange(ui.tab);
+      if (typeof window !== 'undefined' && window.innerWidth <= 860) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       return;
     }
 
@@ -720,8 +1023,71 @@ export function bootMingming(rootEl) {
         roamingCat?.callCat();
         break;
 
+      case 'call-cat-close':
+        ui.showSettings = false;
+        render();
+        roamingCat?.callCat();
+        break;
+
       case 'toss-treat':
         roamingCat?.tossTreat();
+        break;
+
+      case 'toss-treat-close':
+        ui.showSettings = false;
+        render();
+        roamingCat?.tossTreat();
+        break;
+
+      case 'set-settings-tab':
+        ui.settingsTab = actBtn.dataset.tab || 'squad';
+        sound.tab();
+        render();
+        break;
+
+      case 'sync-quick':
+        if (!isSyncConfigured(state) || ui.syncState === 'error') {
+          ui.showSettings = true;
+          ui.settingsTab = 'sync';
+          sound.click();
+          render();
+        } else {
+          await runSmartSync({ silent: false });
+        }
+        break;
+
+      case 'sync-now':
+        await runSmartSync({ silent: false });
+        break;
+
+      case 'set-sync-provider':
+        state.sync.provider = actBtn.dataset.provider === 'supabase' ? 'supabase' : 'github';
+        ui.syncMsg = '';
+        ui.pairingCodeOut = '';
+        sound.click();
+        persist({ skipDirty: true });
+        render();
+        break;
+
+      case 'gen-pair-code':
+        try {
+          const code = createPairingCode(state);
+          ui.pairingCodeOut = code;
+          navigator.clipboard?.writeText(code).catch(() => {});
+          sound.sparkle();
+          ui.syncMsg = 'Pairing code generated & copied! Paste it in YUJIN\'s Desk on your phone or PC.';
+          showToast('📋 Pairing code copied!');
+        } catch (err) {
+          sound.error();
+          ui.syncMsg = err.message;
+        }
+        render();
+        break;
+
+      case 'hide-pair-code':
+        ui.pairingCodeOut = '';
+        sound.click();
+        render();
         break;
 
       case 'rename-cat':
@@ -922,36 +1288,11 @@ export function bootMingming(rootEl) {
         break;
 
       case 'sync-push':
-        ui.syncBusy = true; ui.syncMsg = 'Pushing to Supabase...'; render();
-        try {
-          const ts = await pushStateToSupabase(state);
-          state.sync.lastSynced = ts;
-          persist();
-          sound.sparkle();
-          ui.syncMsg = `Pushed cleanly at ${ts}!`;
-        } catch (err) {
-          sound.error();
-          ui.syncMsg = err.message;
-        } finally {
-          ui.syncBusy = false; render();
-        }
+        await runSmartSync({ silent: false, force: 'push' });
         break;
 
       case 'sync-pull':
-        ui.syncBusy = true; ui.syncMsg = 'Pulling from Supabase...'; render();
-        try {
-          const remote = await pullStateFromSupabase(state);
-          state = remote;
-          persist();
-          sound.sparkle();
-          roamingCat?.refresh();
-          ui.syncMsg = `Pulled latest desk at ${state.sync.lastSynced}!`;
-        } catch (err) {
-          sound.error();
-          ui.syncMsg = err.message;
-        } finally {
-          ui.syncBusy = false; render();
-        }
+        await runSmartSync({ silent: false, force: 'pull' });
         break;
 
       case 'start-timer':
@@ -1337,15 +1678,24 @@ export function bootMingming(rootEl) {
         sound.click();
         ui.dialog = {
           mode: 'confirm', title: 'Start Fresh with a Clean Desk?',
-          message: 'Clears sample items so you can enter your own. Your 16 Academic Tips stay!',
+          message: 'Clears sample items so you can enter your own. Your 16 Academic Tips and Cloud Sync config stay!',
           confirmLabel: 'Yes, Clear Sample Data', danger: true,
-          onConfirm: () => { state = createBlankState(); persist(); sound.toss(); ui.showSettings = false; roamingCat?.refresh(); showToast('Clean desk ready!'); },
+          onConfirm: () => {
+            const keepSync = state.sync;
+            state = createBlankState();
+            if (keepSync) state.sync = keepSync;
+            persist(); sound.toss(); ui.showSettings = false; roamingCat?.refresh(); showToast('Clean desk ready!');
+          },
         };
         render();
         break;
-      case 'restore-sample':
-        state = createStarterState(); persist(); sound.complete(); ui.showSettings = false; roamingCat?.refresh(); showToast('Loaded sample PUP student desk!'); render();
+      case 'restore-sample': {
+        const keepSync = state.sync;
+        state = createStarterState();
+        if (keepSync) state.sync = keepSync;
+        persist(); sound.complete(); ui.showSettings = false; roamingCat?.refresh(); showToast('Loaded sample PUP student desk!'); render();
         break;
+      }
     }
   });
 
@@ -1375,7 +1725,12 @@ export function bootMingming(rootEl) {
       reader.onload = () => {
         try {
           const p = JSON.parse(String(reader.result));
-          if (p && p.academics && p.finance) { state = p; persist(); sound.complete(); ui.showSettings = false; roamingCat?.refresh(); showToast('Backup restored!'); render(); }
+          if (p && p.academics && p.finance) {
+            const keepSync = state.sync;
+            state = p;
+            state.sync = { ...keepSync, ...(p.sync || {}), ghToken: keepSync?.ghToken || p.sync?.ghToken || '', anonKey: keepSync?.anonKey || p.sync?.anonKey || '' };
+            persist(); sound.complete(); ui.showSettings = false; roamingCat?.refresh(); showToast('Backup restored!'); render();
+          }
           else { sound.error(); showToast('Invalid backup file.'); }
         } catch { sound.error(); showToast('Could not read JSON file.'); }
       };
@@ -1421,9 +1776,67 @@ export function bootMingming(rootEl) {
         state.academics.gcalUrl = val('gcalUrl');
         persist(); sound.check(); showToast(state.academics.gcalUrl ? 'Saved your Google Calendar link!' : 'Cleared Google Calendar link.'); render();
         break;
+      case 'save-sync-github':
+        state.sync = {
+          ...state.sync,
+          provider: 'github',
+          deviceName: val('deviceName') || detectDeviceName(),
+          ghToken: val('ghToken'),
+          gistId: val('gistId'),
+          autoSync: fd.get('autoSync') === 'on',
+        };
+        persist({ skipDirty: true });
+        sound.check();
+        if (isSyncConfigured(state)) {
+          await runSmartSync({ silent: false });
+        } else {
+          ui.syncState = 'off';
+          ui.syncMsg = 'Cleared GitHub token — running in Local-Only mode.';
+          render();
+        }
+        break;
+      case 'save-sync-supabase':
       case 'save-sync':
-        state.sync = { ...state.sync, url: val('url'), anonKey: val('anonKey'), syncId: val('syncId') };
-        persist(); sound.check(); ui.syncMsg = 'Sync settings saved locally.'; render();
+        state.sync = {
+          ...state.sync,
+          provider: 'supabase',
+          deviceName: val('deviceName') || state.sync?.deviceName || detectDeviceName(),
+          url: val('url'),
+          anonKey: val('anonKey'),
+          syncId: val('syncId'),
+          autoSync: fd.get('autoSync') === 'on',
+        };
+        persist({ skipDirty: true });
+        sound.check();
+        if (isSyncConfigured(state)) {
+          await runSmartSync({ silent: false });
+        } else {
+          ui.syncState = 'off';
+          ui.syncMsg = 'Saved sync fields locally.';
+          render();
+        }
+        break;
+      case 'apply-pair-code':
+        try {
+          const parsed = parsePairingCode(val('pairCode'));
+          state.sync = {
+            ...state.sync,
+            ...parsed,
+            deviceName: state.sync?.deviceName || detectDeviceName(),
+          };
+          // Give remote priority on a brand-new paired device unless local has edits later
+          state.meta = { updatedAt: 1, lastDevice: state.sync.deviceName };
+          persist({ skipDirty: true });
+          sound.sparkle();
+          ui.syncMsg = 'Paired! Pulling your synced desk now...';
+          render();
+          await runSmartSync({ silent: false });
+        } catch (err) {
+          sound.error();
+          ui.syncState = 'error';
+          ui.syncMsg = err.message;
+          render();
+        }
         break;
       case 'quick-journal': { const t = todayISO(0), ex = state.notes.journal.find((j) => j.date === t); if (ex) ex.done = val('line'); else state.notes.journal.push({ id: uid('j'), date: t, mood: 'okay', done: val('line'), mind: '', tomorrow: '' }); sound.check(); rewardXP(8, 0, 'Journal saved'); render(); break; }
       case 'add-task': state.academics.tasks.push({ id: uid('t'), bucket: val('bucket') || 'academic', title: val('title'), context: val('context'), kind: val('kind') || 'Assignment', dueDate: val('dueDate'), fixed: fd.get('fixed') === 'on', effortMins: Number(val('effortMins')) || 25, batchTag: val('batchTag').replace(/^#/, '') || 'general', pinned: false, done: false }); sound.check(); persist(); render(); break;
@@ -1589,6 +2002,96 @@ export function bootMingming(rootEl) {
       }
     }
   });
+
+  /* ========================================================================
+     Multi-Platform Auto-Sync Lifecycle & Windows/Desktop Keyboard Shortcuts
+     ======================================================================== */
+  if (typeof window !== 'undefined') {
+    const triggerResumeSync = () => {
+      if (!isSyncConfigured(state) || state.sync?.autoSync === false || ui.syncBusy) return;
+      const now = Date.now();
+      if (now - lastAutoPullAt < 15000) return;
+      lastAutoPullAt = now;
+      runSmartSync({ silent: true });
+    };
+
+    // Initial cloud sync check shortly after app launch
+    setTimeout(() => {
+      if (isSyncConfigured(state) && state.sync?.autoSync !== false) {
+        lastAutoPullAt = Date.now();
+        runSmartSync({ silent: true });
+      }
+    }, 900);
+
+    // Auto-pull when switching back to Android app or Windows desktop window
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') triggerResumeSync();
+      });
+    }
+    window.addEventListener('focus', triggerResumeSync);
+
+    // Live cross-tab sync within the same browser/device
+    window.addEventListener('storage', (e) => {
+      if (e.key !== STORAGE_KEY || !e.newValue) return;
+      try {
+        const next = loadState();
+        if ((next.meta?.updatedAt || 0) > (state.meta?.updatedAt || 0)) {
+          state = next;
+          roamingCat?.refresh();
+          render();
+        }
+      } catch {}
+    });
+
+    // Windows & Desktop Keyboard Shortcuts: Alt+1..6, Ctrl+K, Ctrl+S, Escape
+    if (typeof document !== 'undefined') {
+      const tabOrder = ['home', 'academics', 'notes', 'finance', 'health', 'ai'];
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (ui.dialog) { ui.dialog = null; sound.click(); render(); return; }
+          if (ui.showSettings) { ui.showSettings = false; sound.click(); render(); return; }
+          if (roamingCat?.isChatOpen?.()) { roamingCat.closeChat(); sound.click(); return; }
+          return;
+        }
+
+        const mod = e.ctrlKey || e.metaKey;
+        if (mod && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          if (isSyncConfigured(state)) {
+            runSmartSync({ silent: false });
+          } else {
+            persist({ skipDirty: true });
+            sound.check();
+            showToast('Saved locally! Click ☁ Sync in top bar to connect Phone ↔ PC.');
+          }
+          return;
+        }
+
+        if (mod && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (roamingCat?.isChatOpen?.()) {
+            roamingCat.closeChat();
+            sound.click();
+          } else {
+            roamingCat?.callCat();
+          }
+          return;
+        }
+
+        if (e.altKey && !mod && !ui.showSettings && !ui.dialog && /^[1-6]$/.test(e.key)) {
+          const targetTab = tabOrder[Number(e.key) - 1];
+          if (targetTab && targetTab !== ui.tab) {
+            e.preventDefault();
+            sound.tab();
+            ui.tab = targetTab;
+            render();
+            roamingCat?.notifyTabChange(ui.tab);
+          }
+        }
+      });
+    }
+  }
 
   render();
 }

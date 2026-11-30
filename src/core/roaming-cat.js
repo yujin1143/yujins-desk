@@ -137,17 +137,26 @@ export function createRoamingCat({
 
   let lastSpriteKey = '';
 
+  function isMobileViewport() {
+    return typeof window !== 'undefined' && window.innerWidth <= 860;
+  }
+
+  function bottomSafeMargin() {
+    return isMobileViewport() ? 76 : 12;
+  }
+
   function floorY() {
     const vh = typeof window !== 'undefined' ? window.innerHeight : 700;
-    return Math.max(80, vh - CAT_H - 12);
+    return Math.max(80, vh - CAT_H - bottomSafeMargin());
   }
 
   function clampPosition(x, y) {
     const vw = typeof window !== 'undefined' ? window.innerWidth : 900;
     const vh = typeof window !== 'undefined' ? window.innerHeight : 700;
+    const minBottom = bottomSafeMargin();
     return {
-      x: Math.max(12, Math.min(vw - CAT_W - 12, x)),
-      y: Math.max(66, Math.min(vh - CAT_H - 10, y)),
+      x: Math.max(10, Math.min(vw - CAT_W - 10, x)),
+      y: Math.max(60, Math.min(vh - CAT_H - minBottom, y)),
     };
   }
 
@@ -177,7 +186,7 @@ export function createRoamingCat({
       tailUp: sim.tailUp,
       className: 'mm-roam-svg',
     });
-    tagEl.innerHTML = `<span class="mm-roam-dot"></span><span>${esc(cat.name)} · ${esc(cat.role)}</span>`;
+    tagEl.innerHTML = `<span class="mm-roam-dot"></span><span>${esc(cat.name)}</span><span class="mm-roam-role"> · ${esc(cat.role)}</span>`;
   }
 
   function syncActorTransform() {
@@ -194,6 +203,11 @@ export function createRoamingCat({
   function positionPanel() {
     const vw = typeof window !== 'undefined' ? window.innerWidth : 900;
     const vh = typeof window !== 'undefined' ? window.innerHeight : 700;
+    if (vw <= 860) {
+      panelEl.style.left = '10px';
+      panelEl.style.bottom = `${bottomSafeMargin()}px`;
+      return;
+    }
     const pw = Math.min(355, vw - 20);
     const left = Math.max(10, Math.min(vw - pw - 10, sim.x + CAT_W / 2 - pw / 2));
     const preferBottom = Math.max(14, vh - sim.y + 10);
@@ -579,6 +593,14 @@ export function createRoamingCat({
   };
   if (typeof window !== 'undefined') window.addEventListener('resize', onResize);
 
+  function closeChat() {
+    if (!sim.chatOpen) return false;
+    sim.chatOpen = false;
+    panelEl.style.display = 'none';
+    return true;
+  }
+
+  sim.y = floorY();
   renderSprite(true);
   syncActorTransform();
   setTimeout(() => showThought(`mrrp! switch tabs to meet all 5 specialist cats — tap me anytime!`, 5200), 900);
@@ -588,6 +610,8 @@ export function createRoamingCat({
     celebrate,
     tossTreat,
     callCat,
+    closeChat,
+    isChatOpen() { return sim.chatOpen; },
     notifyTabChange,
     destroy() {
       clearInterval(loopId);

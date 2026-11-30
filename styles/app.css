@@ -885,7 +885,7 @@ html, body {
   width: 100%;
   max-height: 88vh;
   overflow-y: auto;
-  padding: 18px;
+  padding: 0 18px 18px;
 }
 
 /* Toast Notification */
@@ -1141,53 +1141,373 @@ html, body {
   background: var(--bg-paper);
 }
 
-/* Mobile Responsive Layout */
+/* Cozy Custom Scrollbars (Windows WebView2 & Desktop Browsers) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-soft);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* Platform Visibility Helpers */
+.mm-mob-only {
+  display: none !important;
+}
+
+/* Topbar Live Sync Status Pill */
+.mm-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--bg-recess);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.mm-sync-pill:hover {
+  background: var(--bg-hover);
+}
+
+.mm-sync-pill.is-synced {
+  background: var(--sage-tint);
+  border-color: var(--sage);
+  color: var(--sage);
+}
+
+.mm-sync-pill.is-syncing {
+  background: var(--sky-tint);
+  border-color: var(--sky);
+  color: var(--sky);
+}
+
+.mm-sync-pill.is-pending {
+  background: var(--honey-tint);
+  border-color: var(--honey);
+  color: var(--honey);
+}
+
+.mm-sync-pill.is-error {
+  background: var(--berry-tint);
+  border-color: var(--berry);
+  color: var(--berry);
+}
+
+.mm-sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.mm-sync-pill.is-syncing .mm-sync-dot {
+  animation: mmPulse 0.9s ease-in-out infinite;
+}
+
+@keyframes mmPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.7); }
+}
+
+.mm-kbd-hint {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-soft);
+  background: var(--bg-recess);
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius-sm);
+  padding: 7px 9px;
+  line-height: 1.5;
+}
+
+/* Settings Modal Sticky Header & Tabs */
+.mm-modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg-paper);
+  padding: 14px 0 10px;
+  margin-bottom: 12px;
+  border-bottom: 1.5px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mm-settings-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+}
+
+.mm-pair-box {
+  background: var(--bg-recess);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mm-ambience-select {
+  width: auto;
+  max-width: 180px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+}
+
+/* Fixed Mobile Bottom Navigation Dock (hidden on Windows / Desktop) */
+.mm-mobile-dock {
+  display: none;
+}
+
+/* Mobile Responsive Layout (Android APK & Mobile Web <= 860px) */
 @media (max-width: 860px) {
+  .mm-desk-only {
+    display: none !important;
+  }
+
+  .mm-mob-only {
+    display: inline-flex !important;
+  }
+
+  .mm-topbar {
+    flex-wrap: nowrap;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .mm-brand {
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .mm-brand-title {
+    font-size: 0.98rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mm-brand-sub {
+    display: none;
+  }
+
+  .mm-top-controls {
+    flex-wrap: nowrap;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .mm-ambience-select {
+    max-width: 104px;
+    padding: 4px 6px;
+    font-size: 12px;
+    min-height: 34px;
+  }
+
   .mm-layout {
     grid-template-columns: 1fr;
-    padding: 12px 10px 110px;
+    padding: 12px 10px calc(154px + env(safe-area-inset-bottom, 0px));
+    gap: 12px;
   }
 
   .mm-sidebar {
-    position: static;
-    gap: 10px;
+    display: none;
   }
 
-  .mm-nav {
-    flex-direction: row;
-    overflow-x: auto;
-    padding: 5px;
-    gap: 4px;
+  /* Persistent Thumb-Friendly Bottom Dock */
+  .mm-mobile-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 80;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 2px;
+    background: var(--bg-paper);
+    border-top: 2px solid var(--line-strong);
+    padding: 4px 4px max(6px, env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -4px 14px rgba(25, 19, 15, 0.12);
   }
 
-  .mm-nav-btn {
-    width: auto;
-    white-space: nowrap;
-    padding: 7px 10px;
-    font-size: 0.82rem;
+  .mm-dock-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 50px;
+    padding: 4px 2px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid transparent;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1.1;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mm-dock-btn.is-active {
+    background: var(--accent-tint);
+    border-color: var(--line-strong);
+    color: var(--ink);
+    box-shadow: 1.5px 1.5px 0 var(--shadow-pixel);
+  }
+
+  .mm-dock-badge {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 99px;
+    background: var(--accent);
+    color: #fffbf4;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
   }
 
   .mm-grid-2, .mm-grid-3, .mm-grid-4 {
     grid-template-columns: 1fr;
   }
+
+  .mm-subtabs {
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+
+  .mm-subtab {
+    min-height: 38px;
+    scroll-snap-align: start;
+  }
+
+  .mm-btn {
+    min-height: 38px;
+  }
+
+  .mm-btn.is-sm {
+    min-height: 34px;
+  }
+
+  .mm-input, .mm-select, .mm-textarea {
+    font-size: 16px;
+    min-height: 40px;
+  }
+
+  .mm-sched-grid {
+    grid-template-columns: repeat(6, minmax(245px, 82vw));
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mm-sched-day {
+    scroll-snap-align: start;
+    min-height: 185px;
+  }
+
+  .mm-table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Bottom-Sheet Modals on Phone */
+  .mm-modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .mm-modal {
+    max-width: 100%;
+    max-height: 90dvh;
+    border-radius: 16px 16px 0 0;
+    border-bottom: none;
+    box-shadow: 0 -6px 24px rgba(25, 19, 15, 0.35);
+    padding: 0 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mm-toast {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    right: 12px;
+    text-align: center;
+  }
+
+  .mm-cat-ai-panel {
+    width: calc(100vw - 20px);
+    max-height: min(440px, calc(100dvh - 150px));
+  }
 }
 
-@media (max-width: 480px) {
-  .mm-topbar {
-    padding: 8px 10px;
+@media (max-width: 600px) {
+  .mm-form-row {
+    grid-template-columns: 1fr;
   }
-  .mm-brand-sub {
-    display: none;
+
+  .mm-page-title {
+    font-size: 1.25rem;
   }
+
   .mm-card {
     padding: 12px;
   }
+}
+
+@media (max-width: 520px) {
+  .mm-roam-role {
+    display: none;
+  }
+
   .mm-mood-row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
   .mm-roam-svg {
-    width: 66px;
-    height: 58px;
+    width: 64px;
+    height: 56px;
   }
 }
 

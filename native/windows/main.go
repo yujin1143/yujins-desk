@@ -28,7 +28,7 @@ var embeddedFaviconICO []byte
 
 const (
 	preferredPort = 41739
-	appVersion    = "4.1.0"
+	appVersion    = "4.2.0"
 )
 
 var (
@@ -117,7 +117,7 @@ func launchAppWindow(baseURL string) (*exec.Cmd, bool) {
 		args := []string{
 			"--app=" + baseURL,
 			"--user-data-dir=" + appProfileDir(),
-			"--window-size=1280,840",
+			"--window-size=1320,860",
 			"--no-first-run",
 			"--no-default-browser-check",
 			"--disable-features=msEdgeSidebarV2,EdgeSidebar",

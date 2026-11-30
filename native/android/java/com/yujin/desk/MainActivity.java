@@ -175,7 +175,7 @@ public class MainActivity extends Activity {
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("*/*");
                 try {
-                    startActivityForResult(Intent.createChooser(intent, "Choose file (.ics or .json)"), REQ_FILE_CHOOSER);
+                    startActivityForResult(Intent.createChooser(intent, "Choose file (PDF, DOCX, PPTX, Image, .ics, .json)"), REQ_FILE_CHOOSER);
                 } catch (Exception ex) {
                     filePathCallback = null;
                     Toast.makeText(MainActivity.this, "No file picker available.", Toast.LENGTH_SHORT).show();
@@ -283,6 +283,23 @@ public class MainActivity extends Activity {
             return true;
         }
         return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) {
+            webView.onResume();
+            webView.evaluateJavascript("window.dispatchEvent(new Event('focus'));", null);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (webView != null) {
+            webView.onPause();
+        }
+        super.onPause();
     }
 
     @Override

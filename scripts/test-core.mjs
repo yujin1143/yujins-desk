@@ -10,7 +10,13 @@
  */
 
 import assert from 'node:assert/strict';
-import { createStarterState, todayISO } from '../src/core/store.js';
+import { createStarterState, detectDeviceName, todayISO } from '../src/core/store.js';
+import {
+  createPairingCode,
+  isSyncConfigured,
+  parsePairingCode,
+  smartSync,
+} from '../src/core/sync.js';
 import {
   SAMPLE_PUPSIS_GRADES,
   SAMPLE_PUPSIS_MULTI_SEM,
@@ -250,4 +256,86 @@ const counts = applyStudyIntegrationToState(testState, integrated);
 assert.equal(counts.addedNote, true);
 assert.ok(counts.addedCards >= 2 && counts.addedProblems >= 1);
 
-console.log('ALL V4.1 CORE TESTS PASSED! ✓');
+// 15. v4.2 Multi-Platform Auto-Sync (GitHub Private Gist, Supabase, 1-Tap Pairing, Bi-Directional smartSync)
+assert.ok(typeof detectDeviceName() === 'string' && detectDeviceName().length > 0);
+const syncBase = createStarterState();
+assert.equal(isSyncConfigured(syncBase), false, 'Fresh state should start local-only');
+
+// GitHub Gist 1-Tap Pairing Code round-trip
+syncBase.sync.provider = 'github';
+syncBase.sync.ghToken = 'ghp_test_token_123456';
+syncBase.sync.gistId = 'abc987gist';
+assert.equal(isSyncConfigured(syncBase), true);
+const ghPair = createPairingCode(syncBase);
+assert.ok(ghPair.startsWith('YUJIN-PAIR:'));
+const ghParsed = parsePairingCode(ghPair);
+assert.equal(ghParsed.provider, 'github');
+assert.equal(ghParsed.ghToken, 'ghp_test_token_123456');
+assert.equal(ghParsed.gistId, 'abc987gist');
+
+// Supabase 1-Tap Pairing Code round-trip
+syncBase.sync.provider = 'supabase';
+syncBase.sync.url = 'https://demo.supabase.co';
+syncBase.sync.anonKey = 'anon_demo_key';
+syncBase.sync.syncId = 'yujin-sync-2026';
+assert.equal(isSyncConfigured(syncBase), true);
+const sbPair = createPairingCode(syncBase);
+const sbParsed = parsePairingCode(sbPair);
+assert.equal(sbParsed.provider, 'supabase');
+assert.equal(sbParsed.url, 'https://demo.supabase.co');
+assert.equal(sbParsed.anonKey, 'anon_demo_key');
+assert.equal(sbParsed.syncId, 'yujin-sync-2026');
+
+// Mocked Bi-Directional smartSync (newest wins + never uploads local API keys/tokens)
+const origFetch = globalThis.fetch;
+let uploadedBody = null;
+let mockRemote = null;
+globalThis.fetch = async (url, opts = {}) => {
+  const method = (opts.method || 'GET').toUpperCase();
+  if (method === 'PATCH' || method === 'POST') {
+    uploadedBody = JSON.parse(opts.body);
+    mockRemote = JSON.parse(uploadedBody.files['yujins-desk-sync.json'].content);
+    return { ok: true, status: 200, json: async () => ({ id: 'gist_mock_1', updated_at: new Date().toISOString() }) };
+  }
+  if (!mockRemote) return { ok: false, status: 404, json: async () => ({}) };
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({
+      id: 'gist_mock_1',
+      updated_at: new Date(mockRemote.meta.updatedAt).toISOString(),
+      files: { 'yujins-desk-sync.json': { content: JSON.stringify(mockRemote), truncated: false } },
+    }),
+  };
+};
+
+try {
+  // 15a. Local push when cloud is empty + secret stripping check
+  const pcState = createStarterState();
+  pcState.sync = { ...pcState.sync, provider: 'github', ghToken: 'ghp_secret', gistId: 'gist_mock_1', deviceName: 'Windows PC' };
+  pcState.settings.aiApiKey = 'AIza_DO_NOT_UPLOAD';
+  pcState.meta = { updatedAt: 100000, lastDevice: 'Windows PC' };
+  const r1 = await smartSync(pcState);
+  assert.equal(r1.action, 'pushed');
+  assert.equal(mockRemote.settings.aiApiKey, '', 'AI API key must NEVER be uploaded');
+  assert.equal(mockRemote.sync.ghToken, '', 'GitHub token must NEVER be uploaded');
+
+  // 15b. Phone with older timestamp auto-pulls PC state while keeping its own local secrets
+  const phoneState = createStarterState();
+  phoneState.sync = { ...phoneState.sync, provider: 'github', ghToken: 'ghp_phone_secret', gistId: 'gist_mock_1', deviceName: 'Android Phone' };
+  phoneState.settings.aiApiKey = 'local_phone_ai_key';
+  phoneState.meta = { updatedAt: 50000, lastDevice: 'Android Phone' };
+  const r2 = await smartSync(phoneState);
+  assert.equal(r2.action, 'pulled');
+  assert.equal(r2.fromDevice, 'Windows PC');
+  assert.equal(r2.state.settings.aiApiKey, 'local_phone_ai_key', 'Local AI key must be preserved on pull');
+  assert.equal(r2.state.sync.ghToken, 'ghp_phone_secret', 'Local GitHub token must be preserved on pull');
+
+  // 15c. Equal timestamps -> noop
+  const r3 = await smartSync(pcState);
+  assert.equal(r3.action, 'noop');
+} finally {
+  globalThis.fetch = origFetch;
+}
+
+console.log('ALL V4.2 CORE & MULTI-PLATFORM SYNC TESTS PASSED! ✓');
