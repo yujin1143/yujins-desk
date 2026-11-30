@@ -6,7 +6,20 @@ Built cleanly with Vanilla HTML, CSS, and ES Modules JS (zero build step needed,
 
 ---
 
-## Quick Start
+## Fast Install — Windows `.exe` & Android `.apk`
+
+Grab the pre-built installers from the **[Latest GitHub Release](https://github.com/yujin1143/yujins-desk/releases/latest)**:
+
+- **Windows 10 / 11 Installer (`YUJINs-Desk-v4-Setup.exe`)** — 1-click install, no admin password required. Adds Desktop & Start Menu shortcuts + Uninstaller, and keeps all your grades/notes/workouts saved safely in `%LOCALAPPDATA%\YUJINsDesk\`.
+- **Windows Portable (`YUJINs-Desk-v4-Portable.exe`)** — single `.exe` file, zero installation needed. Just double-click and run (great for USB drives or school PCs!).
+- **Android App (`YUJINs-Desk-v4.apk`)** — tiny (~125 KB) native offline Android app (Android 7.0–15) with persistent local storage, native `.ics` / `.json` file import & export, external Google Calendar links, and full Cafe Jazz / Lo-Fi Web Audio.
+  - *Install tip:* Tap the downloaded `.apk` on your Android phone → if prompted, allow *"Install unknown apps"* for your browser/Files app → tap **Install**.
+
+*(Note: Because these are student-built indie binaries without a paid Apple/Microsoft code-signing certificate, Windows SmartScreen or Play Protect may show a one-time "Unknown publisher" prompt — click **More info → Run anyway** / **Install anyway**.)*
+
+---
+
+## Quick Start (Dev & Self-Build)
 
 Run any local server inside the repo:
 
@@ -15,11 +28,12 @@ python3 -m http.server 8080
 # or: npx -y serve .
 ```
 
-Build a single portable offline `.html` file anytime:
+Build the standalone `.html`, Windows `.exe`, or Android `.apk` yourself:
 
 ```bash
-node scripts/build-standalone.mjs
-# Outputs: dist/yujins-desk-standalone.html
+node scripts/build-standalone.mjs   # -> dist/yujins-desk-standalone.html
+bash scripts/build-exe.sh           # -> dist/YUJINs-Desk-v4-Portable.exe + YUJINs-Desk-v4-Setup.exe
+bash scripts/build-apk.sh           # -> dist/YUJINs-Desk-v4.apk
 ```
 
 Run automated tests (PUPSIS parsers, GWA math, Google Calendar `.ics` round-trip, GPA & section stats, 5-Cat Squad, per-set weight & auto-PR detection, and AI):
@@ -108,7 +122,13 @@ yujins-desk/
 │       ├── fitness.js          # Personal Trainer: Splits, Per-Set Weight Logging, Auto-PRs
 │       ├── health.js           # Body, Mind & Fitness hub + Stats
 │       └── ai.js               # Section-specialist cat AI chat, Offline decisions & BYOK LLM
+├── native/
+│   ├── android/                # Native Android APK wrapper (LocalDeskServer + WebView bridge)
+│   └── windows/                # Pure-Go Windows .exe launcher + NSIS installer script
 └── scripts/
     ├── build-standalone.mjs    # Bundles single portable dist/yujins-desk-standalone.html
+    ├── generate-icons.py       # Renders pixel-art Android mipmaps & Windows multi-size .ico
+    ├── build-exe.sh            # Cross-compiles Windows Portable .exe & NSIS Setup .exe
+    ├── build-apk.sh            # Compiles, aligns & signs native Android .apk
     └── test-core.mjs           # Automated v4 verification test suite
 ```
