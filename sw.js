@@ -4,7 +4,7 @@
    during commute without data.
    ========================================================================== */
 
-const CACHE_NAME = 'yujins-desk-v4.2';
+const CACHE_NAME = 'yujins-desk-v4.2.1';
 const ASSETS = [
   './',
   './index.html',

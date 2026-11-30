@@ -28,7 +28,7 @@ var embeddedFaviconICO []byte
 
 const (
 	preferredPort = 41739
-	appVersion    = "4.2.0"
+	appVersion    = "4.2.1"
 )
 
 var (

@@ -465,7 +465,7 @@ function renderGwaTab(state, ui) {
             <summary style="cursor:pointer;font-size:0.8rem;font-weight:700;">1-Click PUPSIS Capture (Chrome Extension &amp; Bookmarklet Setup)</summary>
             <ol class="mm-muted" style="font-size:0.77rem;margin:6px 0;padding-left:18px;display:flex;flex-direction:column;gap:3px;">
               <li><strong>Chrome / Edge / Brave Extension:</strong> Go to <code>chrome://extensions</code> → enable <strong>Developer mode</strong> (top right) → click <strong>Load unpacked</strong> → select the <code>pupsis-extension/</code> folder.</li>
-              <li>Click the extension icon once to paste your <strong>YUJIN's Desk</strong> URL (e.g. GitHub Pages or <code>http://127.0.0.1:41739</code> for Desktop `.exe`).</li>
+              <li>Click the extension icon once to paste your <strong>YUJIN's Desk</strong> URL (e.g. GitHub Pages or <code>http://127.0.0.1:41739</code> for Desktop <code>.exe</code>).</li>
               <li>Open PUPSIS Grades or Schedule and tap the floating <strong>"Send to YUJIN's Desk"</strong> button!</li>
             </ol>
             <p class="mm-muted" style="font-size:0.77rem;margin:6px 0;">

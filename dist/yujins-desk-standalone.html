@@ -118,12 +118,24 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-padding-top: 68px;
+}
+
 html, body {
   margin: 0;
   padding: 0;
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+.mm-btn svg, .mm-nav-btn svg, .mm-dock-btn svg, .mm-sync-pill svg {
+  pointer-events: none;
+}
+
+.mm-subtabs, .mm-card, .mm-input, .mm-select, .mm-textarea {
+  scroll-margin-top: 68px;
 }
 
 .mm-app {
@@ -510,6 +522,7 @@ html, body {
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: all 0.1s ease;
 }
 
@@ -1005,6 +1018,7 @@ html, body {
   bottom: 18px;
   right: 18px;
   z-index: 120;
+  pointer-events: none;
   background: var(--line-strong);
   color: var(--bg-paper);
   border: 2px solid var(--bg-paper);
@@ -1064,6 +1078,10 @@ html, body {
   cursor: grab;
 }
 
+.mm-roam-actor.is-hidden {
+  display: none;
+}
+
 .mm-roam-actor.is-dragging {
   cursor: grabbing;
 }
@@ -1121,14 +1139,14 @@ html, body {
   background: var(--sage);
 }
 
-/* Auto-fading Thought Bubble above Roaming Cat */
+/* Auto-fading Thought Bubble above Roaming Cat (non-blocking so buttons behind stay clickable!) */
 .mm-roam-thought {
   position: absolute;
   bottom: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
-  max-width: 230px;
+  max-width: 220px;
   background: var(--bg-paper);
   color: var(--ink);
   border: 2px solid var(--line-strong);
@@ -1137,8 +1155,7 @@ html, body {
   font-size: 12px;
   line-height: 1.35;
   box-shadow: 3px 3px 0 var(--shadow-pixel);
-  pointer-events: auto;
-  cursor: pointer;
+  pointer-events: none;
   animation: mmPopIn 0.18s ease-out;
 }
 
@@ -1936,6 +1953,7 @@ function createStarterState() {
       coat: 'tabby',
       hat: 'beanie',
       roaming: true,
+      hidden: false,
       xp: 65,
       level: 2,
       treats: 4,
@@ -2171,7 +2189,7 @@ function loadState() {
       parsed.health = parsed.health || {};
       parsed.health.waterToday = { date: todayISO(0), cups: 0, goal: parsed.health?.waterToday?.goal || 8 };
     }
-    parsed.cat = { hat: 'beanie', roaming: true, ...parsed.cat };
+    parsed.cat = { hat: 'beanie', roaming: true, hidden: false, ...parsed.cat };
     parsed.catSquad = {
       ...JSON.parse(JSON.stringify(DEFAULT_CAT_SQUAD)),
       ...(parsed.catSquad || {}),
@@ -7105,7 +7123,7 @@ function renderGwaTab(state, ui) {
             <summary style="cursor:pointer;font-size:0.8rem;font-weight:700;">1-Click PUPSIS Capture (Chrome Extension &amp; Bookmarklet Setup)</summary>
             <ol class="mm-muted" style="font-size:0.77rem;margin:6px 0;padding-left:18px;display:flex;flex-direction:column;gap:3px;">
               <li><strong>Chrome / Edge / Brave Extension:</strong> Go to <code>chrome://extensions</code> → enable <strong>Developer mode</strong> (top right) → click <strong>Load unpacked</strong> → select the <code>pupsis-extension/</code> folder.</li>
-              <li>Click the extension icon once to paste your <strong>YUJIN's Desk</strong> URL (e.g. GitHub Pages or <code>http://127.0.0.1:41739</code> for Desktop `.exe`).</li>
+              <li>Click the extension icon once to paste your <strong>YUJIN's Desk</strong> URL (e.g. GitHub Pages or <code>http://127.0.0.1:41739</code> for Desktop <code>.exe</code>).</li>
               <li>Open PUPSIS Grades or Schedule and tap the floating <strong>"Send to YUJIN's Desk"</strong> button!</li>
             </ol>
             <p class="mm-muted" style="font-size:0.77rem;margin:6px 0;">
@@ -9122,6 +9140,7 @@ function createRoamingCat({
   onFeedTreat,
   onRename,
   onToggleRoam,
+  onToggleHide,
   onQuickAction,
 }) {
   const CAT_W = 78;
@@ -9227,9 +9246,10 @@ function createRoamingCat({
 
   function renderSprite(force = false) {
     const st = getState();
+    actorEl.classList.toggle('is-hidden', Boolean(st.cat.hidden));
     const cat = currentCat();
     const pose = getEffectivePose();
-    const key = `${cat.key}|${cat.coat}|${cat.hat}|${pose}|${sim.tailUp}|${cat.name}|${st.cat.level}`;
+    const key = `${cat.key}|${cat.coat}|${cat.hat}|${pose}|${sim.tailUp}|${cat.name}|${st.cat.level}|${Boolean(st.cat.hidden)}`;
     if (!force && key === lastSpriteKey) return;
     lastSpriteKey = key;
 
@@ -9313,6 +9333,7 @@ function createRoamingCat({
         </div>
         <div style="display:flex;gap:4px;align-items:center;">
           <button class="mm-btn is-sm is-ghost" data-cat-act="toggle-roam">${st.cat.roaming ? 'Roam: On' : 'Perched'}</button>
+          <button class="mm-btn is-sm is-ghost" data-cat-act="hide-cat" title="Tuck cat away (re-open anytime from Settings or Ask Cat)">Hide</button>
           <button class="mm-btn is-sm is-ghost" data-cat-act="close-chat">✕</button>
         </div>
       </div>
@@ -9435,6 +9456,7 @@ function createRoamingCat({
   }
 
   function callCat() {
+    if (getState().cat.hidden && onToggleHide) onToggleHide(false);
     sim.chatOpen = true;
     hideThought();
     sound.meow();
@@ -9501,6 +9523,12 @@ function createRoamingCat({
     if (actBtn) {
       const a = actBtn.dataset.catAct;
       if (a === 'close-chat') { sim.chatOpen = false; sound.click(); panelEl.style.display = 'none'; }
+      else if (a === 'hide-cat') {
+        sim.chatOpen = false;
+        panelEl.style.display = 'none';
+        if (onToggleHide) onToggleHide(true);
+        renderSprite(true);
+      }
       else if (a === 'pet') {
         onPet();
         sim.mode = 'happy';
@@ -9685,16 +9713,18 @@ function bootMingming(rootEl) {
   let state = loadState();
   sound.configure({ enabled: state.settings.sfxEnabled, volume: state.settings.sfxVolume });
 
-  // Mount persistent wrapper once so roaming cat never flickers on view re-renders
+  // Mount persistent wrapper once so roaming cat and toasts never flicker or interrupt clicks
   rootEl.innerHTML = `
     <div id="mm-shell" class="mm-app" data-theme="${esc(state.settings.theme || 'oat')}">
       <div id="mm-view"></div>
       <div id="mm-roam-host"></div>
+      <div id="mm-toast-host"></div>
     </div>
   `;
   const shellEl = rootEl.querySelector('#mm-shell');
   const viewEl = rootEl.querySelector('#mm-view');
   const roamHostEl = rootEl.querySelector('#mm-roam-host');
+  const toastHostEl = rootEl.querySelector('#mm-toast-host');
 
   const ui = {
     tab: 'home',
@@ -9832,7 +9862,7 @@ function bootMingming(rootEl) {
     ui.syncState = 'syncing';
     if (!silent) ui.syncMsg = force === 'push' ? 'Pushing to cloud...' : force === 'pull' ? 'Pulling from cloud...' : 'Syncing across devices...';
     updateSyncPillDOM();
-    if (ui.showSettings) render();
+    if (!silent && ui.showSettings) render();
 
     try {
       if (force === 'push') {
@@ -9895,17 +9925,19 @@ function bootMingming(rootEl) {
     } finally {
       ui.syncBusy = false;
       updateSyncPillDOM();
-      if (ui.showSettings) render();
+      if (!silent && ui.showSettings) render();
     }
   }
 
   function showToast(msg) {
     ui.toast = msg;
-    render();
+    if (toastHostEl) {
+      toastHostEl.innerHTML = msg ? `<div class="mm-toast">${esc(msg)}</div>` : '';
+    }
     clearTimeout(toastTimeout);
     toastTimeout = setTimeout(() => {
       ui.toast = null;
-      render();
+      if (toastHostEl) toastHostEl.innerHTML = '';
     }, 2800);
   }
 
@@ -10134,6 +10166,12 @@ function bootMingming(rootEl) {
       persist();
       render();
     },
+    onToggleHide: (hidden) => {
+      state.cat.hidden = typeof hidden === 'boolean' ? hidden : !state.cat.hidden;
+      sound.click();
+      persist();
+      if (state.cat.hidden) showToast('Cat tucked away! Open Settings or press Ctrl+K anytime.');
+    },
     onQuickAction: (act) => {
       if (act.timer) startTimer(act.timer, 'Cat Sprint');
       else if (act.genNotes) {
@@ -10270,6 +10308,9 @@ function bootMingming(rootEl) {
               <div>
                 <strong style="font-size:0.86rem;">Roaming Companion &amp; Sound</strong>
                 <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:0.84rem;">
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                    <input type="checkbox" data-action="toggle-cat-visible" ${!state.cat.hidden ? 'checked' : ''} /> Show floating cat companion
+                  </label>
                   <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
                     <input type="checkbox" data-action="toggle-roam-chk" ${state.cat.roaming ? 'checked' : ''} /> Let cats roam around the screen
                   </label>
@@ -10440,6 +10481,7 @@ function bootMingming(rootEl) {
   function render() {
     shellEl.dataset.theme = state.settings.theme || 'oat';
 
+    const prevSubtabsScroll = viewEl.querySelector('.mm-subtabs')?.scrollLeft || 0;
     const activeEl = document.activeElement;
     const focusInfo = activeEl && activeEl.dataset && (activeEl.dataset.filter || activeEl.dataset.whatif)
       ? { attr: activeEl.dataset.filter ? 'filter' : 'whatif', val: activeEl.dataset.filter || activeEl.dataset.whatif, pos: activeEl.selectionStart }
@@ -10452,12 +10494,16 @@ function bootMingming(rootEl) {
     const pill = syncPillMeta();
 
     let pageHtml = '';
-    if (ui.tab === 'home') pageHtml = renderHome(state);
-    else if (ui.tab === 'academics') pageHtml = renderAcademics(state, ui);
-    else if (ui.tab === 'notes') pageHtml = renderNotes(state, ui);
-    else if (ui.tab === 'finance') pageHtml = renderFinance(state, ui);
-    else if (ui.tab === 'health') pageHtml = renderHealth(state, ui);
-    else if (ui.tab === 'ai') pageHtml = renderAI(state, ui);
+    try {
+      if (ui.tab === 'home') pageHtml = renderHome(state);
+      else if (ui.tab === 'academics') pageHtml = renderAcademics(state, ui);
+      else if (ui.tab === 'notes') pageHtml = renderNotes(state, ui);
+      else if (ui.tab === 'finance') pageHtml = renderFinance(state, ui);
+      else if (ui.tab === 'health') pageHtml = renderHealth(state, ui);
+      else if (ui.tab === 'ai') pageHtml = renderAI(state, ui);
+    } catch (err) {
+      pageHtml = `<section class="mm-card" style="border-color:var(--berry);"><h2 class="mm-card-title">Something hiccuped while rendering this tab</h2><p class="mm-muted">${esc(err?.message || String(err))}</p><button class="mm-btn is-sm is-primary" data-nav="home">Back to Today's Desk</button></section>`;
+    }
 
     const timerM = String(Math.floor(ui.timer.remainingSec / 60)).padStart(2, '0');
     const timerS = String(ui.timer.remainingSec % 60).padStart(2, '0');
@@ -10592,8 +10638,12 @@ function bootMingming(rootEl) {
           </div>
         </div>
       ` : ''}
-      ${ui.toast ? `<div class="mm-toast">${esc(ui.toast)}</div>` : ''}
     `;
+
+    const nextSubtabs = viewEl.querySelector('.mm-subtabs');
+    if (nextSubtabs && prevSubtabsScroll > 0) {
+      nextSubtabs.scrollLeft = prevSubtabsScroll;
+    }
 
     if (focusInfo) {
       const sel = focusInfo.attr === 'filter'
@@ -11331,6 +11381,7 @@ function bootMingming(rootEl) {
     if (action === 'set-ambience') { state.settings.ambience = el.value; sound.setAmbience(el.value); persist(); showToast(el.value === 'off' ? 'Ambience off' : `Playing cozy ${el.value}...`); }
     else if (action === 'toggle-setting') { state.settings[el.dataset.key] = el.checked; sound.click(); persist(); render(); }
     else if (action === 'toggle-roam-chk') { state.cat.roaming = el.checked; sound.click(); persist(); roamingCat?.refresh(); render(); }
+    else if (action === 'toggle-cat-visible') { state.cat.hidden = !el.checked; sound.click(); persist(); roamingCat?.refresh(); render(); }
     else if (action === 'change-grade') { const sem = state.academics.semesters.find((s) => s.id === state.academics.activeSemesterId), sub = sem?.subjects.find((x) => x.id === el.dataset.id); if (sub) { sub.grade = /^\d/.test(el.value) ? Number(el.value) : el.value; sound.click(); persist(); render(); } }
     else if (action === 'toggle-sub-exclude') { const sem = state.academics.semesters.find((s) => s.id === state.academics.activeSemesterId), sub = sem?.subjects.find((x) => x.id === el.dataset.id); if (sub) { sub.excluded = !el.checked; sound.click(); persist(); render(); } }
     else if (action === 'change-app-status') { const a = state.academics.applications.find((x) => x.id === el.dataset.id); if (a) { a.status = el.value; sound.check(); if (el.value === 'Accepted') rewardXP(40, 3, 'HUGE congrats!!'); persist(); render(); } }

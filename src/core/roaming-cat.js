@@ -68,6 +68,7 @@ export function createRoamingCat({
   onFeedTreat,
   onRename,
   onToggleRoam,
+  onToggleHide,
   onQuickAction,
 }) {
   const CAT_W = 78;
@@ -173,9 +174,10 @@ export function createRoamingCat({
 
   function renderSprite(force = false) {
     const st = getState();
+    actorEl.classList.toggle('is-hidden', Boolean(st.cat.hidden));
     const cat = currentCat();
     const pose = getEffectivePose();
-    const key = `${cat.key}|${cat.coat}|${cat.hat}|${pose}|${sim.tailUp}|${cat.name}|${st.cat.level}`;
+    const key = `${cat.key}|${cat.coat}|${cat.hat}|${pose}|${sim.tailUp}|${cat.name}|${st.cat.level}|${Boolean(st.cat.hidden)}`;
     if (!force && key === lastSpriteKey) return;
     lastSpriteKey = key;
 
@@ -259,6 +261,7 @@ export function createRoamingCat({
         </div>
         <div style="display:flex;gap:4px;align-items:center;">
           <button class="mm-btn is-sm is-ghost" data-cat-act="toggle-roam">${st.cat.roaming ? 'Roam: On' : 'Perched'}</button>
+          <button class="mm-btn is-sm is-ghost" data-cat-act="hide-cat" title="Tuck cat away (re-open anytime from Settings or Ask Cat)">Hide</button>
           <button class="mm-btn is-sm is-ghost" data-cat-act="close-chat">✕</button>
         </div>
       </div>
@@ -381,6 +384,7 @@ export function createRoamingCat({
   }
 
   function callCat() {
+    if (getState().cat.hidden && onToggleHide) onToggleHide(false);
     sim.chatOpen = true;
     hideThought();
     sound.meow();
@@ -447,6 +451,12 @@ export function createRoamingCat({
     if (actBtn) {
       const a = actBtn.dataset.catAct;
       if (a === 'close-chat') { sim.chatOpen = false; sound.click(); panelEl.style.display = 'none'; }
+      else if (a === 'hide-cat') {
+        sim.chatOpen = false;
+        panelEl.style.display = 'none';
+        if (onToggleHide) onToggleHide(true);
+        renderSprite(true);
+      }
       else if (a === 'pet') {
         onPet();
         sim.mode = 'happy';

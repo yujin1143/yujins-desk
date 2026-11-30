@@ -8,12 +8,12 @@ Built cleanly with Vanilla HTML, CSS, and ES Modules JS (zero build step needed,
 
 ## Fast Install — Windows `.exe` & Android `.apk`
 
-Direct 1-click downloads (also listed on the **[v4.2.0 Release Page](https://github.com/yujin1143/yujins-desk/releases/tag/v4.2.0)**):
+Direct 1-click downloads (also listed on the **[v4.2.1 Release Page](https://github.com/yujin1143/yujins-desk/releases/tag/v4.2.1)**):
 
-- **Windows 10 / 11 Installer (`2.2 MB`)** — **[Download `YUJINs-Desk-v4-Setup.exe`](https://github.com/yujin1143/yujins-desk/raw/v4.2.0/dist/YUJINs-Desk-v4-Setup.exe)** — 1-click install, no admin password required. Adds Desktop & Start Menu shortcuts + Uninstaller, keyboard shortcuts (`Alt+1..6`, `Ctrl+K`, `Ctrl+S`, `Esc`), and keeps all your grades/notes/workouts saved safely in `%LOCALAPPDATA%\YUJINsDesk\`.
-- **Windows Portable (`6.5 MB`)** — **[Download `YUJINs-Desk-v4-Portable.exe`](https://github.com/yujin1143/yujins-desk/raw/v4.2.0/dist/YUJINs-Desk-v4-Portable.exe)** — single `.exe` file, zero installation needed. Just double-click and run (great for USB drives or school PCs!).
-- **Android App (`150 KB`)** — **[Download `YUJINs-Desk-v4.apk`](https://github.com/yujin1143/yujins-desk/raw/v4.2.0/dist/YUJINs-Desk-v4.apk)** — tiny native offline Android app (Android 7.0–15) with persistent mobile bottom dock, touch-friendly forms & bottom-sheet modals, auto-sync on app resume, native `.ics` / `.json` / `.pdf` / `.docx` file import & export, and full Cafe Jazz / Lo-Fi Web Audio.
-  - *Install tip:* Tap the downloaded `.apk` on your Android phone → if prompted, allow *"Install unknown apps"* for your browser/Files app → tap **Install**. Upgrades cleanly over v4.0.0 / v4.1.0 without losing local data!
+- **Windows 10 / 11 Installer (`2.2 MB`)** — **[Download `YUJINs-Desk-v4-Setup.exe`](https://github.com/yujin1143/yujins-desk/raw/v4.2.1/dist/YUJINs-Desk-v4-Setup.exe)** — 1-click install, no admin password required. Adds Desktop & Start Menu shortcuts + Uninstaller, keyboard shortcuts (`Alt+1..6`, `Ctrl+K`, `Ctrl+S`, `Esc`), and keeps all your grades/notes/workouts saved safely in `%LOCALAPPDATA%\YUJINsDesk\`.
+- **Windows Portable (`6.5 MB`)** — **[Download `YUJINs-Desk-v4-Portable.exe`](https://github.com/yujin1143/yujins-desk/raw/v4.2.1/dist/YUJINs-Desk-v4-Portable.exe)** — single `.exe` file, zero installation needed. Just double-click and run (great for USB drives or school PCs!).
+- **Android App (`150 KB`)** — **[Download `YUJINs-Desk-v4.apk`](https://github.com/yujin1143/yujins-desk/raw/v4.2.1/dist/YUJINs-Desk-v4.apk)** — tiny native offline Android app (Android 7.0–15) with persistent mobile bottom dock, touch-friendly forms & bottom-sheet modals, auto-sync on app resume, native `.ics` / `.json` / `.pdf` / `.docx` file import & export, and full Cafe Jazz / Lo-Fi Web Audio.
+  - *Install tip:* Tap the downloaded `.apk` on your Android phone → if prompted, allow *"Install unknown apps"* for your browser/Files app → tap **Install**. Upgrades cleanly over v4.0.0–v4.2.0 without losing local data!
 
 *(Note: Because these are student-built indie binaries without a paid Apple/Microsoft code-signing certificate, Windows SmartScreen or Play Protect may show a one-time "Unknown publisher" prompt — click **More info → Run anyway** / **Install anyway**.)*
 

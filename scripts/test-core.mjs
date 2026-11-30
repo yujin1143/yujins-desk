@@ -45,8 +45,12 @@ import {
   renderOverallProgressStrip,
 } from '../src/core/stats.js';
 import { computeFitnessReadiness, detectAndLogNewPRs, generateWorkoutPlan } from '../src/modules/fitness.js';
+import { renderHome } from '../src/modules/home.js';
+import { renderAcademics } from '../src/modules/academics.js';
+import { renderNotes } from '../src/modules/notes.js';
+import { renderFinance } from '../src/modules/finance.js';
 import { renderHealth } from '../src/modules/health.js';
-import { chatWithCat, generateStudyFromNotesOffline, runLocalDecision } from '../src/modules/ai.js';
+import { chatWithCat, generateStudyFromNotesOffline, renderAI, runLocalDecision } from '../src/modules/ai.js';
 
 // 1. Desktop PUPSIS grades + NSTP exclusion
 const parsedGrades = parsePupsisGrades(SAMPLE_PUPSIS_GRADES);
@@ -338,4 +342,33 @@ try {
   globalThis.fetch = origFetch;
 }
 
-console.log('ALL V4.2 CORE & MULTI-PLATFORM SYNC TESTS PASSED! ✓');
+// 16. Exhaustive Render Coverage: every tab & every subtab (catches template-literal / GWA regressions!)
+const mockUi = {
+  acadSub: 'priority', notesSub: 'notes', financeSub: 'budget', healthSub: 'trainer',
+  prioFixedOnly: false, taskBatchMode: false, appCategory: 'All', noteTag: '', noteQuery: '',
+  selectedMood: 'calm', fcDeck: 'All', fcIdx: 0, fcFlipped: false, ppIdx: 0, ppShowHint: false, ppShowSol: false, ppScratch: '',
+  whatIfTarget: 1.50, whatIfUnits: 18, simMonthly: 1000, simRate: 7, simYears: 5,
+  aiDecisionMode: 'next', aiBuyInputs: {}, aiDecisionResult: null, aiLastQuestion: '', aiChatReply: '', aiLoading: false,
+  fileUploadBusy: false, fileUploadStatus: '', workoutSession: null, restTimer: { active: false, remainingSec: 0 },
+  breathing: { active: false, phase: 'Ready', cls: '', sec: 4, step: 0 },
+};
+assert.ok(renderHome(starter).includes("Today's Desk"));
+for (const acadSub of ['priority', 'tasks', 'gwa', 'schedule', 'apps', 'study', 'tips', 'stats']) {
+  const html = renderAcademics(starter, { ...mockUi, acadSub });
+  assert.ok(html.length > 500, `Academics subtab ${acadSub} rendered empty`);
+  if (acadSub === 'gwa') {
+    assert.ok(html.includes('Cumulative') && html.includes('All Semesters'), 'GWA tab missing core content');
+  }
+}
+for (const notesSub of ['notes', 'journal', 'stats']) {
+  assert.ok(renderNotes(starter, { ...mockUi, notesSub }).length > 300);
+}
+for (const financeSub of ['budget', 'goals', 'invest', 'stats']) {
+  assert.ok(renderFinance(starter, { ...mockUi, financeSub }).length > 300);
+}
+for (const healthSub of ['trainer', 'physical', 'mental', 'stats']) {
+  assert.ok(renderHealth(starter, { ...mockUi, healthSub }).length > 300);
+}
+assert.ok(renderAI(starter, mockUi).includes('AI Lab'));
+
+console.log('ALL V4.2.1 CORE, SYNC & FULL-RENDER TESTS PASSED! ✓');

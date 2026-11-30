@@ -7,12 +7,24 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-padding-top: 68px;
+}
+
 html, body {
   margin: 0;
   padding: 0;
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+.mm-btn svg, .mm-nav-btn svg, .mm-dock-btn svg, .mm-sync-pill svg {
+  pointer-events: none;
+}
+
+.mm-subtabs, .mm-card, .mm-input, .mm-select, .mm-textarea {
+  scroll-margin-top: 68px;
 }
 
 .mm-app {
@@ -399,6 +411,7 @@ html, body {
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: all 0.1s ease;
 }
 
@@ -894,6 +907,7 @@ html, body {
   bottom: 18px;
   right: 18px;
   z-index: 120;
+  pointer-events: none;
   background: var(--line-strong);
   color: var(--bg-paper);
   border: 2px solid var(--bg-paper);
@@ -953,6 +967,10 @@ html, body {
   cursor: grab;
 }
 
+.mm-roam-actor.is-hidden {
+  display: none;
+}
+
 .mm-roam-actor.is-dragging {
   cursor: grabbing;
 }
@@ -1010,14 +1028,14 @@ html, body {
   background: var(--sage);
 }
 
-/* Auto-fading Thought Bubble above Roaming Cat */
+/* Auto-fading Thought Bubble above Roaming Cat (non-blocking so buttons behind stay clickable!) */
 .mm-roam-thought {
   position: absolute;
   bottom: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
-  max-width: 230px;
+  max-width: 220px;
   background: var(--bg-paper);
   color: var(--ink);
   border: 2px solid var(--line-strong);
@@ -1026,8 +1044,7 @@ html, body {
   font-size: 12px;
   line-height: 1.35;
   box-shadow: 3px 3px 0 var(--shadow-pixel);
-  pointer-events: auto;
-  cursor: pointer;
+  pointer-events: none;
   animation: mmPopIn 0.18s ease-out;
 }
 

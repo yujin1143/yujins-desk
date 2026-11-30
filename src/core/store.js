@@ -95,6 +95,7 @@ export function createStarterState() {
       coat: 'tabby',
       hat: 'beanie',
       roaming: true,
+      hidden: false,
       xp: 65,
       level: 2,
       treats: 4,
@@ -332,7 +333,7 @@ export function loadState() {
       parsed.health = parsed.health || {};
       parsed.health.waterToday = { date: todayISO(0), cups: 0, goal: parsed.health?.waterToday?.goal || 8 };
     }
-    parsed.cat = { hat: 'beanie', roaming: true, ...parsed.cat };
+    parsed.cat = { hat: 'beanie', roaming: true, hidden: false, ...parsed.cat };
     parsed.catSquad = {
       ...JSON.parse(JSON.stringify(DEFAULT_CAT_SQUAD)),
       ...(parsed.catSquad || {}),
