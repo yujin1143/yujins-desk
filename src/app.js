@@ -576,15 +576,62 @@ export async function mountApp(rootEl) {
           </div>
         </form>
       `;
+    } else if (type === 'add-semester') {
+      title = 'Add Past / New Semester';
+      body = `
+        <form class="yd-form-stack" data-form="save-semester">
+          <div class="yd-caption yd-muted">Add a previous or upcoming semester to build your cumulative GPA & trend curve.</div>
+          <input class="yd-input" type="text" name="name" placeholder="e.g. AY 2024-2025 · 2nd Sem" required/>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
+            <button type="submit" class="yd-btn yd-btn-accent">Add Semester</button>
+          </div>
+        </form>
+      `;
+    } else if (type === 'add-doc') {
+      title = 'Add Required Document';
+      body = `
+        <form class="yd-form-stack" data-form="save-doc">
+          <input type="hidden" name="appId" value="${esc(payload.appId || '')}"/>
+          <input class="yd-input" type="text" name="name" placeholder="e.g. Certified True Copy of Grades (COG)" required/>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
+            <button type="submit" class="yd-btn yd-btn-accent">Add Document</button>
+          </div>
+        </form>
+      `;
+    } else if (type === 'paste-pairing') {
+      title = 'Paste 1-Tap Device Pairing Code';
+      body = `
+        <form class="yd-form-stack" data-form="save-pairing">
+          <div class="yd-caption yd-muted">Paste the pairing code copied from your other Windows PC or Android phone.</div>
+          <textarea class="yd-textarea yd-mono" name="raw" rows="4" placeholder="YUJIN-PAIR-..." required></textarea>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
+            <button type="submit" class="yd-btn yd-btn-accent">Load Pairing Code</button>
+          </div>
+        </form>
+      `;
+    } else if (type === 'confirm-action') {
+      title = payload.title || 'Confirm Action';
+      body = `
+        <div class="yd-form-stack">
+          <div class="yd-caption yd-muted">${esc(payload.message || 'Are you sure?')}</div>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
+            <button type="button" class="yd-btn yd-btn-bad" data-action="confirm-ok">${esc(payload.confirmLabel || 'Delete')}</button>
+          </div>
+        </div>
+      `;
     }
 
     modalHostEl.innerHTML = `
-      <div class="yd-scrim" data-action="close-modal">
-        <div class="yd-sheet yd-notch" role="dialog" aria-modal="true" aria-label="${esc(title)}" onclick="event.stopPropagation()">
+      <div class="yd-scrim">
+        <div class="yd-sheet yd-notch" role="dialog" aria-modal="true" aria-label="${esc(title)}">
           <div class="yd-sheet-grab"></div>
           <div class="yd-card-head" style="margin-bottom:12px;">
             <h2 class="yd-hero-title">${esc(title)}</h2>
-            <button class="yd-icon-btn" data-action="close-modal" aria-label="Close">×</button>
+            <button type="button" class="yd-icon-btn" data-action="close-modal" aria-label="Close">×</button>
           </div>
           ${body}
         </div>
@@ -755,6 +802,10 @@ export async function mountApp(rootEl) {
   }
 
   rootEl.addEventListener('click', async (e) => {
+    if (e.target.classList?.contains('yd-scrim')) {
+      closeModal();
+      return;
+    }
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
     const action = btn.dataset.action;
@@ -762,7 +813,12 @@ export async function mountApp(rootEl) {
     if (action === 'nav') {
       navigate(btn.dataset.tab, btn.dataset.sub || null);
     } else if (action === 'close-modal') {
+      sound.click();
       closeModal();
+    } else if (action === 'confirm-ok') {
+      const fn = ui.modal?.payload?.onConfirm;
+      closeModal();
+      if (typeof fn === 'function') fn();
     } else if (action === 'open-quick-add') {
       sound.click();
       openModal('quick-add', { bucket: btn.dataset.bucket || 'academic' });
@@ -820,23 +876,29 @@ export async function mountApp(rootEl) {
       persist({ resyncReminders: false });
       renderView();
     } else if (action === 'add-semester') {
-      const name = prompt('Semester name (e.g. AY 2024-2025 · 2nd Sem):');
-      if (name && name.trim()) {
-        const id = uid('sem');
-        state.academics.semesters.push({ id, name: name.trim(), subjects: [] });
-        state.academics.activeSemesterId = id;
-        sound.click();
-        persist({ resyncReminders: false });
-        renderView();
-      }
-    } else if (action === 'delete-semester') {
-      if ((state.academics.semesters || []).length <= 1) return;
-      if (!confirm('Delete this semester and its subjects?')) return;
-      state.academics.semesters = state.academics.semesters.filter((s) => s.id !== btn.dataset.id);
-      state.academics.activeSemesterId = state.academics.semesters[0].id;
       sound.click();
-      persist({ resyncReminders: false });
-      renderView();
+      openModal('add-semester', {});
+    } else if (action === 'delete-semester') {
+      if ((state.academics.semesters || []).length <= 1) {
+        showToast('Keep at least one semester on your desk.');
+        return;
+      }
+      const semId = btn.dataset.id;
+      const semObj = (state.academics.semesters || []).find((s) => s.id === semId);
+      sound.click();
+      openModal('confirm-action', {
+        title: 'Delete Semester?',
+        message: `Remove "${semObj?.name || 'this semester'}" and all its subjects?`,
+        confirmLabel: 'Delete Term',
+        onConfirm: () => {
+          state.academics.semesters = state.academics.semesters.filter((s) => s.id !== semId);
+          state.academics.activeSemesterId = state.academics.semesters[0].id;
+          sound.click();
+          persist({ resyncReminders: false });
+          renderView();
+          showToast('Semester deleted');
+        },
+      });
     } else if (action === 'open-add-subject') {
       sound.click();
       openModal('subject-sheet', {});
@@ -854,6 +916,7 @@ export async function mountApp(rootEl) {
       sound.click();
       persist({ resyncReminders: false });
       renderView();
+      showToast('Subject deleted');
     } else if (action === 'open-pupsis-grades') {
       sound.click();
       openModal('pupsis-grades', {});
@@ -874,14 +937,8 @@ export async function mountApp(rootEl) {
       sound.click();
       openModal('add-app', {});
     } else if (action === 'add-app-doc') {
-      const app = (state.academics.applications || []).find((a) => a.id === btn.dataset.id);
-      const name = prompt('Document name (e.g. Certified True Copy of Grades):');
-      if (app && name && name.trim()) {
-        app.docs = [...(app.docs || []), { name: name.trim(), done: false }];
-        sound.click();
-        persist({ resyncReminders: false });
-        renderView();
-      }
+      sound.click();
+      openModal('add-doc', { appId: btn.dataset.id });
     } else if (action === 'delete-app') {
       state.academics.applications = (state.academics.applications || []).filter((a) => a.id !== btn.dataset.id);
       sound.click();
@@ -1038,29 +1095,27 @@ export async function mountApp(rootEl) {
       sound.click();
       showToast('Copied 1-Tap Device Pairing Code!');
     } else if (action === 'paste-pairing') {
-      const raw = prompt('Paste your YUJIN pairing code:');
-      if (!raw) return;
-      try {
-        const decoded = parsePairingCode(raw);
-        state.sync = { ...state.sync, ...decoded };
-        persist({ resyncReminders: false });
-        renderView();
-        showToast('Pairing code loaded! Tap Sync Now to pull your desk.');
-      } catch (err) {
-        showToast(`Invalid pairing code: ${err?.message || err}`);
-      }
+      sound.click();
+      openModal('paste-pairing', {});
     } else if (action === 'export-backup') {
       downloadTextFile(`yujins-desk-backup-${todayISO(0)}.json`, 'application/json', JSON.stringify(state, null, 2));
       sound.click();
       showToast('Downloaded JSON backup!');
     } else if (action === 'reset-demo') {
-      if (!confirm('Reset all local data back to starter demo data?')) return;
-      state = createStarterState();
-      applyTheme(state.theme);
-      configureSound();
-      persist();
-      renderView();
-      showToast('Reset to clean starter desk!');
+      sound.click();
+      openModal('confirm-action', {
+        title: 'Reset to Demo Data?',
+        message: 'This resets local data on this device back to the starter desk.',
+        confirmLabel: 'Reset Desk',
+        onConfirm: () => {
+          state = createStarterState();
+          applyTheme(state.theme);
+          configureSound();
+          persist();
+          renderView();
+          showToast('Reset to clean starter desk!');
+        },
+      });
     }
   });
 
@@ -1448,6 +1503,43 @@ export async function mountApp(rootEl) {
         }
       } else {
         showToast('Saved sync settings');
+      }
+    } else if (kind === 'save-semester') {
+      const name = String(fd.get('name') || '').trim();
+      if (!name) return;
+      const id = uid('sem');
+      state.academics.semesters.push({ id, name, subjects: [] });
+      state.academics.activeSemesterId = id;
+      closeModal();
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(`Added semester "${name}"`);
+    } else if (kind === 'save-doc') {
+      const appId = String(fd.get('appId') || '');
+      const name = String(fd.get('name') || '').trim();
+      const app = (state.academics.applications || []).find((a) => a.id === appId);
+      if (app && name) {
+        app.docs = [...(app.docs || []), { name, done: false }];
+        closeModal();
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast(`Added document "${name}"`);
+      }
+    } else if (kind === 'save-pairing') {
+      const raw = String(fd.get('raw') || '').trim();
+      if (!raw) return;
+      try {
+        const decoded = parsePairingCode(raw);
+        state.sync = { ...state.sync, ...decoded };
+        closeModal();
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast('Pairing code loaded! Tap Sync Now to pull your desk.');
+      } catch (err) {
+        showToast(`Invalid pairing code: ${err?.message || err}`);
       }
     }
   });
