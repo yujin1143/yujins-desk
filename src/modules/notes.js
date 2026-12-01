@@ -1,14 +1,10 @@
 /* ==========================================================================
-   YUJIN's Desk v5 — Notes & Daily Journal (Open Notebook & Reading Nook)
-   Features:
-     - Tagged study notes with instant search, #tag filtering, and subject link
-     - Interactive [ ] / [x] checklists clickable directly on cards
-     - Clean LaTeX math formatting ($...$ and $$...$$) for formulas
-     - 1-click Markdown (.md) export + cozy 3-line Daily Journal
+   YUJIN's Desk v5.1 — Clean Notes & Daily Journal (Zero LaTeX!)
+   Tagged plain-text notes, clickable checklists, instant search, .md export,
+   and cozy 3-line Daily Journal. Bookshelf reflects your saved note count!
    ========================================================================== */
 
 import { esc } from '../core/utils.js';
-import { renderMathHTML } from '../core/latex.js';
 import { pixelIcon } from '../core/pixel-art.js';
 import { renderDeskBanner } from './desk-banner.js';
 import { todayISO } from '../core/store.js';
@@ -22,11 +18,13 @@ function renderNoteBody(note) {
       return `
         <label class="yd-note-check">
           <input type="checkbox" class="yd-pix-check" data-action="toggle-note-check" data-id="${esc(note.id)}" data-line="${idx}" ${checked ? 'checked' : ''}/>
-          <span class="${checked ? 'yd-strike yd-muted' : ''}">${renderMathHTML(chk[2])}</span>
+          <span class="${checked ? 'yd-strike yd-muted' : ''}">${esc(chk[2])}</span>
         </label>
       `;
     }
-    return `<div class="yd-note-line">${renderMathHTML(line)}</div>`;
+    const trimmed = line.trim();
+    if (!trimmed) return '<div style="height:6px;"></div>';
+    return `<div class="yd-note-line">${esc(line)}</div>`;
   }).join('');
 }
 
@@ -50,17 +48,17 @@ export function renderNotesView(state, snap, ui) {
 
     bodyHtml = `
       <div class="yd-toolbar-row">
-        <input class="yd-input" type="search" placeholder="Search notes, formulas, or #tags..." value="${esc(ui.noteQuery || '')}" data-action="note-search" style="max-width:340px;"/>
-        <div class="yd-row-gap">
-          <button class="yd-btn yd-btn-ghost yd-btn-sm" data-action="export-notes-md">Export .md</button>
-          <button class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-add-note">${pixelIcon('plus', 14)} New Note</button>
+        <input class="yd-input" type="search" placeholder="Search notes or #tags..." value="${esc(ui.noteQuery || '')}" data-action="note-search" style="max-width:340px;"/>
+        <div class="yd-row-gap yd-wrap">
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="export-notes-md">Export .md</button>
+          <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-add-note">${pixelIcon('plus', 14)} New Note</button>
         </div>
       </div>
 
       <div class="yd-chip-strip">
-        <button class="yd-chip ${tagFilter === 'all' ? 'is-active' : ''}" data-action="note-tag" data-tag="all">All (${notes.length})</button>
+        <button type="button" class="yd-chip ${tagFilter === 'all' ? 'is-active' : ''}" data-action="note-tag" data-tag="all">All (${notes.length})</button>
         ${allTags.map((tg) => `
-          <button class="yd-chip ${tagFilter === tg ? 'is-active' : ''}" data-action="note-tag" data-tag="${esc(tg)}">#${esc(tg)}</button>
+          <button type="button" class="yd-chip ${tagFilter === tg ? 'is-active' : ''}" data-action="note-tag" data-tag="${esc(tg)}">#${esc(tg)}</button>
         `).join('')}
       </div>
 
@@ -68,30 +66,31 @@ export function renderNotesView(state, snap, ui) {
         ${filtered.length === 0 ? `
           <div class="yd-card yd-empty-card">
             <div class="yd-hero-title">No matching notes</div>
-            <div class="yd-caption yd-muted">Create a tagged note with formulas ($...$) or checklists (- [ ]).</div>
+            <div class="yd-caption yd-muted">Create a tagged note with bullet points or checklists (- [ ]).</div>
           </div>
         ` : filtered.map((n) => `
           <article class="yd-card yd-notch yd-note-card">
             <div class="yd-card-head">
-              <div>
+              <div class="yd-grow">
                 <div class="yd-hero-title" style="font-size:16px;">${esc(n.title)}</div>
                 <div class="yd-caption yd-muted">${n.subject ? `${esc(n.subject)} · ` : ''}Updated ${esc(n.updatedAt || '')}</div>
               </div>
               <div class="yd-row-gap">
-                <button class="yd-link-btn yd-accent-text" data-action="edit-note" data-id="${esc(n.id)}">Edit</button>
-                <button class="yd-icon-btn" data-action="delete-note" data-id="${esc(n.id)}" aria-label="Delete note">×</button>
+                <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="edit-note" data-id="${esc(n.id)}">Edit</button>
+                <button type="button" class="yd-icon-btn" data-action="delete-note" data-id="${esc(n.id)}" aria-label="Delete note">×</button>
               </div>
             </div>
-            <div class="yd-chip-strip" style="margin:6px 0 10px;">
-              ${(n.tags || []).map((tg) => `<span class="yd-tag-mini">#${esc(tg)}</span>`).join('')}
-            </div>
+            ${(n.tags || []).length ? `
+              <div class="yd-chip-strip" style="margin:8px 0 10px;">
+                ${(n.tags || []).map((tg) => `<span class="yd-tag-mini">#${esc(tg)}</span>`).join('')}
+              </div>
+            ` : ''}
             <div class="yd-note-body">${renderNoteBody(n)}</div>
           </article>
         `).join('')}
       </div>
     `;
   } else {
-    // Cozy 3-line Daily Journal
     bodyHtml = `
       <section class="yd-card yd-notch">
         <div class="yd-label yd-muted" style="margin-bottom:10px;">TODAY'S 3-LINE JOURNAL (${todayISO(0)})</div>
@@ -120,7 +119,7 @@ export function renderNotesView(state, snap, ui) {
               <span class="yd-label yd-accent-text">${esc(j.date)}</span>
               <div class="yd-row-gap">
                 <span class="yd-pill yd-pill-muted">${esc(j.mood || 'calm')}</span>
-                <button class="yd-icon-btn" data-action="delete-journal" data-id="${esc(j.id)}" aria-label="Delete journal">×</button>
+                <button type="button" class="yd-icon-btn" data-action="delete-journal" data-id="${esc(j.id)}" aria-label="Delete journal">×</button>
               </div>
             </div>
             <div class="yd-journal-lines">
@@ -137,20 +136,23 @@ export function renderNotesView(state, snap, ui) {
   return `
     <div class="yd-page">
       <header class="yd-page-head">
-        <div>
+        <div class="yd-grow">
           <h1 class="yd-title">Notes & Journal</h1>
-          <div class="yd-caption yd-muted">${notes.length} notes · ${journal.length} journal entries · LaTeX math ready</div>
+          <div class="yd-caption yd-muted">${notes.length} study notes · ${journal.length} journal entries</div>
         </div>
       </header>
 
       ${renderDeskBanner('notes', {
-        badgeText: `${notes.length} NOTES · ${journal.length} JOURNAL`,
+        badgeText: `${notes.length} BOOKS · ${journal.length} JOURNAL`,
         metricPct: Math.min(100, notes.length * 18 + 24),
+        itemCount: notes.length,
+        accentCount: journal.length,
+        timeOverride: state.settings?.timeOverride || 'auto',
       })}
 
       <div class="yd-subtabs">
-        <button class="yd-subtab ${sub === 'notes' ? 'is-active' : ''}" data-action="notes-sub" data-sub="notes">Tagged Notes (${notes.length})</button>
-        <button class="yd-subtab ${sub === 'journal' ? 'is-active' : ''}" data-action="notes-sub" data-sub="journal">Daily Journal (${journal.length})</button>
+        <button type="button" class="yd-subtab ${sub === 'notes' ? 'is-active' : ''}" data-action="notes-sub" data-sub="notes">Notes (${notes.length})</button>
+        <button type="button" class="yd-subtab ${sub === 'journal' ? 'is-active' : ''}" data-action="notes-sub" data-sub="journal">Daily Journal (${journal.length})</button>
       </div>
 
       ${bodyHtml}

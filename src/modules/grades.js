@@ -1,34 +1,49 @@
 /* ==========================================================================
-   YUJIN's Desk v5 — Grades & Fixed IntPortal-Style Statistics
-   All GWA, cumulative GPA, target solver ("What do I need?"), and statistics
-   are computed directly in our Rust WebAssembly core!
+   YUJIN's Desk v5.1 — Grades & Pure Academic Statistics
+   - Summer/Midyear PUP University Guide (Min 2u, Max 6u) enforced & surfaced
+   - Finance Snapshot moved out to Money/Finance for 100% consistency!
+   - Honor Shelf CRT monitor plots your ACTUAL live GPA trend in Rust WASM!
+   - Full PUPSIS Integration Hub (Smart Paste + Bookmarklet + Extension)
    ========================================================================== */
 
-import { esc, fmtMoney } from '../core/utils.js';
+import { esc } from '../core/utils.js';
 import { renderPixelNum, pixelIcon } from '../core/pixel-art.js';
 import { renderDeskBanner } from './desk-banner.js';
 
+function packTrendForRust(trend, scale = 'pup') {
+  const pts = Array.isArray(trend) && trend.length ? trend.slice(-4) : [{ gwa: 1.50 }];
+  const vals = [];
+  for (let i = 0; i < 4; i++) {
+    const src = pts[Math.min(i, pts.length - 1)];
+    const g = Number(src?.gwa ?? 1.50);
+    // Map to 10..95 where higher = better!
+    const score = scale === 'pup'
+      ? Math.round(((3.0 - Math.max(1.0, Math.min(3.0, g))) / 2.0) * 80 + 15)
+      : Math.round(((Math.max(1.0, Math.min(4.0, g)) - 1.0) / 3.0) * 80 + 15);
+    vals.push(Math.max(10, Math.min(95, score)));
+  }
+  return (((vals[0] & 0xFF) << 24) | ((vals[1] & 0xFF) << 16) | ((vals[2] & 0xFF) << 8) | (vals[3] & 0xFF)) >>> 0;
+}
+
 function renderInvertedTrendSvg(trend, scale = 'pup') {
   if (!Array.isArray(trend) || trend.length === 0) {
-    return `<div class="yd-caption yd-muted" style="padding:18px 0;">Add grades across semesters to plot your GPA trend.</div>`;
+    return `<div class="yd-caption yd-muted" style="padding:18px 0;">Add grades across terms to plot your GPA trend.</div>`;
   }
-  const W = 260;
-  const H = 92;
+  const W = 264;
+  const H = 96;
   const padL = 36;
   const padR = 16;
   const padT = 18;
-  const padB = 22;
+  const padB = 24;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
   const isPup = scale === 'pup';
-  const yMin = isPup ? 1.0 : 4.0; // top of chart
-  const yMax = isPup ? 2.5 : 1.5; // bottom of chart
+  const yMin = isPup ? 1.0 : 4.0;
+  const yMax = isPup ? 2.5 : 1.5;
 
   const yFor = (val) => {
-    const t = isPup
-      ? (val - yMin) / (yMax - yMin)
-      : (yMin - val) / (yMin - yMax);
+    const t = isPup ? (val - yMin) / (yMax - yMin) : (yMin - val) / (yMin - yMax);
     return Math.round(padT + Math.max(0, Math.min(1, t)) * plotH);
   };
 
@@ -58,7 +73,7 @@ function renderInvertedTrendSvg(trend, scale = 'pup') {
         return `
           <g class="yd-trend-pt ${isLast ? 'is-last' : ''}">
             <rect x="${p.x - 3.5}" y="${p.y - 3.5}" width="7" height="7" class="${isLast ? 'yd-pt-filled' : 'yd-pt-hollow'}"/>
-            <text x="${p.x}" y="${H - 4}" text-anchor="${anchor}" class="yd-trend-lbl">${esc(p.label)}</text>
+            <text x="${p.x}" y="${H - 5}" text-anchor="${anchor}" class="yd-trend-lbl">${esc(p.label)}</text>
             ${(isLast || i === 0) ? `<text x="${valX}" y="${p.y - 8}" text-anchor="${anchor}" class="yd-trend-val">${Number(p.gwa).toFixed(2)}</text>` : ''}
           </g>
         `;
@@ -90,59 +105,76 @@ export function renderGradesView(state, snap) {
   const activeSem = (state.academics?.semesters || []).find((s) => s.id === state.academics?.activeSemesterId)
     || state.academics?.semesters?.[0];
   const subjects = activeSem?.subjects || [];
-  const deadlines = snap?.deadlines || {};
-  const finance = snap?.finance || {};
-  const currency = state.settings?.currency || '₱';
   const scale = g.scale || 'pup';
+  const isSummer = Boolean(g.activeIsSummer);
+  const loadStatus = g.loadStatus || 'valid';
 
-  const momentum = Array.isArray(deadlines.momentum7d) ? deadlines.momentum7d : [];
-  const maxMom = Math.max(1, ...momentum.map((m) => Number(m.count || 0)));
   const dist = Array.isArray(g.distribution) ? g.distribution : [];
   const maxDist = Math.max(1, ...dist.map((d) => Number(d.count || 0)));
+  const maxSemUnits = Math.max(6, ...semesters.map((s) => Number(s.units || 0)));
+
+  const trophyTier = cur.gwa != null && scale === 'pup'
+    ? (cur.gwa <= 1.50 ? 3 : (cur.gwa <= 1.75 ? 2 : 1))
+    : 2;
 
   return `
     <div class="yd-page">
       <header class="yd-page-head">
-        <div>
+        <div class="yd-grow">
           <div class="yd-label yd-muted">${esc(g.activeSemesterName || 'GRADES')}</div>
-          <h1 class="yd-title">Grades & Stats</h1>
+          <h1 class="yd-title">Grades & Academic Stats</h1>
         </div>
         <div class="yd-head-actions">
-          <button class="yd-btn yd-btn-ghost yd-btn-sm" data-action="open-pupsis-grades">PUPSIS Paste</button>
-          <button class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-add-subject">${pixelIcon('plus', 14)} Subject</button>
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="open-pupsis-hub" data-mode="grades">
+            ${pixelIcon('sync', 14)} PUPSIS Sync
+          </button>
+          <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-add-subject">
+            ${pixelIcon('plus', 14)} Subject
+          </button>
         </div>
       </header>
 
       ${renderDeskBanner('grades', {
         badgeText: cur.standing || 'ACADEMIC RECORD',
         metricPct: Number(g.programProgressPct || 35),
+        itemCount: subjects.length,
+        accentCount: trophyTier,
+        trendPacked: packTrendForRust(g.trend, scale),
+        timeOverride: state.settings?.timeOverride || 'auto',
       })}
 
       <!-- Semester switcher pills -->
       <div class="yd-term-pills">
         ${semesters.map((s, idx) => `
-          <button class="yd-term-pill ${s.id === activeSem?.id ? 'is-active' : ''}" data-action="select-semester" data-id="${esc(s.id)}">
-            ${idx === 0 ? 'This term' : esc(s.shortLabel)}
+          <button type="button" class="yd-term-pill ${s.id === activeSem?.id ? 'is-active' : ''}" data-action="select-semester" data-id="${esc(s.id)}">
+            ${idx === 0 ? 'This term' : esc(s.shortLabel)}${s.isSummer && !/sum|mid/i.test(s.shortLabel) ? ' · Sum' : ''}
           </button>
         `).join('')}
-        <button class="yd-term-pill is-add" data-action="add-semester">+ Past term</button>
+        <button type="button" class="yd-term-pill is-add" data-action="add-semester">+ Add Term</button>
       </div>
+
+      ${isSummer ? `
+        <div class="yd-summer-banner is-${esc(loadStatus)}">
+          <span class="yd-label">PUP SUMMER / MIDYEAR GUIDE (MIN 2U · MAX 6U)</span>
+          <span class="yd-caption">${esc(g.loadMessage || '')}</span>
+        </div>
+      ` : ''}
 
       <!-- IntPortal-Style GPA Hero + Inverted-Axis Trend Card -->
       <section class="yd-card yd-notch yd-gpa-hero">
         <div class="yd-gpa-hero-left">
           <div class="yd-label yd-muted">${scale === 'pup' ? 'GPA · PUP SCALE' : 'GPA · 4.0 SCALE'}</div>
-          <div class="yd-gpa-big yd-accent-text" data-count-key="grades-gpa">
-            ${renderPixelNum(cur.gwaText || '--', { height: 46 })}
+          <div class="yd-gpa-big yd-accent-text">
+            ${renderPixelNum(cur.gwaText || '--', { height: 44 })}
           </div>
           <div class="yd-stamp-row">
             ${g.isPersonalBest && cur.gwa !== null ? `<span class="yd-tilted-stamp is-accent yd-thunk">PERSONAL BEST</span>` : ''}
             ${cur.allPassed ? `<span class="yd-tilted-stamp is-good">ALL PASSED</span>` : ''}
           </div>
           <div class="yd-caption yd-muted" style="margin-top:8px;">
-            ${cur.postedCount} of ${cur.totalCount} posted · ${cur.gradedUnits} units
+            ${cur.postedCount} of ${cur.totalCount} posted · ${cur.gradedUnits}u${isSummer ? ' (2–6u Summer)' : ''}
           </div>
-          <div class="yd-caption" style="margin-top:4px;color:var(--${esc(cur.tone || 'muted')});font-weight:600;">
+          <div class="yd-caption" style="margin-top:4px;color:var(--${esc(cur.tone || 'muted')});font-weight:700;">
             ${esc(cur.standing || '')}
           </div>
         </div>
@@ -167,9 +199,9 @@ export function renderGradesView(state, snap) {
             ${overall.latin ? `<div class="yd-pill yd-pill-good" style="margin-top:4px;">${esc(overall.latin)}</div>` : ''}
           </div>
           <div>
-            <div class="yd-label yd-muted">UNITS DONE</div>
+            <div class="yd-label yd-muted">UNITS COMPLETED</div>
             <div class="yd-overall-num">${Math.round(overall.gradedUnits || 0)} <span class="yd-muted" style="font-size:15px;">/ ${Math.round(g.programUnits || 150)}</span></div>
-            <div class="yd-progress-track" style="margin-top:6px;width:128px;">
+            <div class="yd-progress-track" style="margin-top:6px;width:136px;">
               <div class="yd-progress-fill" style="width:${Math.min(100, Number(g.programProgressPct || 0))}%"></div>
             </div>
           </div>
@@ -192,13 +224,13 @@ export function renderGradesView(state, snap) {
         </div>
       </section>
 
-      <!-- Subject Grades List with Tilted Pixel Grade Stamps -->
+      <!-- Subject Grades List -->
       <section class="yd-section">
         <div class="yd-section-head">
           <span class="yd-label yd-muted">SUBJECTS (${subjects.length})</span>
           <div class="yd-row-gap">
-            <button class="yd-link-btn yd-muted" data-action="toggle-grade-scale">Scale: ${scale === 'pup' ? 'PUP 1.0–5.0' : 'US 4.0'}</button>
-            ${semesters.length > 1 ? `<button class="yd-link-btn yd-bad-text" data-action="delete-semester" data-id="${esc(activeSem?.id)}">Delete term</button>` : ''}
+            <button type="button" class="yd-link-btn yd-muted" data-action="toggle-grade-scale">Scale: ${scale === 'pup' ? 'PUP 1.0–5.0' : 'US 4.0'}</button>
+            ${semesters.length > 1 ? `<button type="button" class="yd-link-btn yd-bad-text" data-action="delete-semester" data-id="${esc(activeSem?.id)}">Delete term</button>` : ''}
           </div>
         </div>
 
@@ -206,7 +238,7 @@ export function renderGradesView(state, snap) {
           ${subjects.length === 0 ? `
             <div class="yd-card yd-empty-card">
               <div class="yd-hero-title">No subjects in this term yet</div>
-              <div class="yd-caption yd-muted">Add manually or paste directly from PUPSIS Grades.</div>
+              <div class="yd-caption yd-muted">${isSummer ? 'Add 2–6 academic units for Summer / Midyear, or sync from PUPSIS.' : 'Add subjects manually or sync straight from PUPSIS.'}</div>
             </div>
           ` : subjects.map((sub, i) => {
             const tone = sub.excluded ? 'muted' : gradeBadgeTone(sub.grade, scale);
@@ -221,8 +253,8 @@ export function renderGradesView(state, snap) {
                   <div class="yd-class-code">${esc(sub.code)} ${sub.excluded ? '<span class="yd-tag-mini">Excluded</span>' : ''}</div>
                   <div class="yd-class-title">${esc(sub.title)}</div>
                 </div>
-                <span class="yd-caption yd-muted">${esc(sub.units)}u</span>
-                <button class="yd-grade-stamp is-${tone}" data-action="edit-subject" data-id="${esc(sub.id)}" title="Tap to edit grade">
+                <span class="yd-caption yd-muted yd-mono">${esc(sub.units)}u</span>
+                <button type="button" class="yd-grade-stamp is-${tone}" data-action="edit-subject" data-id="${esc(sub.id)}" title="Tap to edit grade">
                   ${esc(gText)}
                 </button>
               </div>
@@ -231,10 +263,10 @@ export function renderGradesView(state, snap) {
         </div>
       </section>
 
-      <!-- Fixed Clean Cross-App Statistics (IntPortal-style minimal cards) -->
+      <!-- Pure Academic Statistics (Finance Snapshot moved to Money/Finance!) -->
       <section class="yd-section">
         <div class="yd-section-head">
-          <span class="yd-label yd-muted">DESK STATISTICS</span>
+          <span class="yd-label yd-muted">ACADEMIC STATISTICS</span>
           <span class="yd-caption yd-muted">Computed in Rust</span>
         </div>
 
@@ -255,34 +287,17 @@ export function renderGradesView(state, snap) {
           </div>
 
           <div class="yd-card">
-            <div class="yd-card-head" style="margin-bottom:8px;">
-              <span class="yd-label yd-muted">7-DAY TASK MOMENTUM</span>
-              <span class="yd-pill yd-pill-good">${deadlines.completionPct || 0}% done</span>
-            </div>
-            <div class="yd-mom-bars">
-              ${momentum.map((m) => {
-                const h = Math.max(8, Math.round((Number(m.count || 0) / maxMom) * 56));
-                return `
-                  <div class="yd-mom-col">
-                    <span class="yd-caption yd-mono">${m.count || ''}</span>
-                    <div class="yd-mom-bar ${m.count > 0 ? 'is-lit' : ''}" style="height:${h}px"></div>
-                    <span class="yd-label yd-muted">${esc(m.day)}</span>
+            <div class="yd-label yd-muted">UNITS & GPA BY TERM</div>
+            <div class="yd-dist-list" style="margin-top:10px;">
+              ${semesters.map((s) => `
+                <div class="yd-dist-row">
+                  <span class="yd-caption yd-ellipsis">${esc(s.shortLabel)}</span>
+                  <div class="yd-dist-track">
+                    <div class="yd-dist-fill is-accent" style="width:${Math.round((Number(s.units || 0) / maxSemUnits) * 100)}%"></div>
                   </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-
-          <div class="yd-card yd-stats-wide">
-            <div class="yd-card-head">
-              <span class="yd-label yd-muted">FINANCE & SAVINGS SNAPSHOT</span>
-              <button class="yd-link-btn yd-accent-text" data-action="nav" data-tab="finance">Open Finance →</button>
-            </div>
-            <div class="yd-fin-stat-row">
-              <div><div class="yd-caption yd-muted">Income</div><div class="yd-stat-val yd-good">${esc(fmtMoney(finance.income || 0, currency))}</div></div>
-              <div><div class="yd-caption yd-muted">Spent</div><div class="yd-stat-val yd-bad">${esc(fmtMoney(finance.expense || 0, currency))}</div></div>
-              <div><div class="yd-caption yd-muted">Savings Rate</div><div class="yd-stat-val yd-accent-text">${Math.round(finance.savingsRate || 0)}%</div></div>
-              <div><div class="yd-caption yd-muted">Net Worth</div><div class="yd-stat-val">${esc(fmtMoney(finance.netWorth || 0, currency))}</div></div>
+                  <span class="yd-caption yd-mono">${s.gwa != null ? Number(s.gwa).toFixed(2) : '--'}</span>
+                </div>
+              `).join('')}
             </div>
           </div>
         </div>

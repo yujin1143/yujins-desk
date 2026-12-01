@@ -17,7 +17,6 @@ execSync('node scripts/build-wasm.mjs', { cwd: ROOT, stdio: 'inherit' });
 
 const ORDERED_MODULES = [
   'src/core/utils.js',
-  'src/core/latex.js',
   'src/core/wasm-data.js',
   'src/core/store.js',
   'src/core/wasm-bridge.js',

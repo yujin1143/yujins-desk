@@ -1,7 +1,11 @@
 /* ==========================================================================
-   YUJIN's Desk v5 — Application Controller (Rust WebAssembly Powered)
-   Zero cats · Zero AI slop · Zero removed clutter.
-   Every core calculation and 60fps pixel-art Desk Scene runs in Rust WASM!
+   YUJIN's Desk v5.1 — Application Controller (Rust WebAssembly Powered)
+   - Interactive live pixel-art desk scenes reflecting your actual section data
+   - Dynamic Time-of-Day lighting (Morning Sunlight, Noon, Sunset, Midnight)
+   - Lively 6-track Web Audio Desk Jukebox with topbar Now-Playing control
+   - Full PUPSIS Integration (Smart Paste Live Preview, Bookmarklet, Hash Bridge)
+   - Summer/Midyear 2-6u rules · Academic & Life Tips · Edit Money Holdings
+   - Zero LaTeX · Zero Cats · Zero native prompt/confirm · Zero click blockers
    ========================================================================== */
 
 import { loadState, saveState, createStarterState, uid, todayISO, SUBJECT_COLORS } from './core/store.js';
@@ -20,7 +24,7 @@ import {
   currentClockInfo,
 } from './core/wasm-bridge.js';
 import { DESK_SECTIONS, pixelIcon } from './core/pixel-art.js';
-import { sound } from './core/sound.js';
+import { sound, MUSIC_TRACKS } from './core/sound.js';
 import { launchPixelConfetti } from './core/confetti.js';
 import {
   probeDesktopBridge,
@@ -31,6 +35,7 @@ import {
 import { smartSync, createPairingCode, parsePairingCode, isSyncConfigured } from './core/sync.js';
 import { esc } from './core/utils.js';
 
+import { resolveTimePhase } from './modules/desk-banner.js';
 import { renderTodayView } from './modules/today.js';
 import { renderScheduleView } from './modules/schedule.js';
 import { renderGradesView } from './modules/grades.js';
@@ -40,6 +45,9 @@ import { renderNotesView } from './modules/notes.js';
 import { renderDeskView } from './modules/desk.js';
 
 const TAB_ORDER = DESK_SECTIONS.map((s) => s.id);
+
+const PUPSIS_BOOKMARKLET =
+  "javascript:(function(){var rows=[];document.querySelectorAll('table tr').forEach(function(tr){var c=[].slice.call(tr.querySelectorAll('td,th')).map(function(e){return e.innerText.replace(/\\s+/g,' ').trim();}).filter(Boolean);if(c.length>=2)rows.push(c.join('\\t'));});if(!rows.length){alert('Open your PUPSIS Grades or Schedule page first!');return;}var tsv=rows.join('\\n');if(navigator.clipboard)navigator.clipboard.writeText(tsv).catch(function(){});prompt('Copied '+rows.length+' PUPSIS rows! Press Ctrl+C if needed, then paste into YUJIN\\'s Desk:',tsv);})();";
 
 export async function mountApp(rootEl) {
   await initRustEngine();
@@ -56,6 +64,7 @@ export async function mountApp(rootEl) {
     schedMode: 'day',
     schedDay: snap?.schedule?.todayName || 'Mon',
     tasksSub: 'priority',
+    tipCategory: 'all',
     batchFilter: 'all',
     finSub: 'cashflow',
     notesSub: 'notes',
@@ -68,16 +77,14 @@ export async function mountApp(rootEl) {
     timerSecs: 25 * 60,
     timerRunning: false,
     timerHandle: null,
-    modal: null, // { type, payload }
+    modal: null,
     quickDraft: null,
-    lastBestGwa: snap?.grades?.bestGwa ?? null,
     syncing: false,
     pulseX: -1,
     pulseY: -1,
     pulseAt: -99,
   };
 
-  // Root shell layout — dedicated non-destructive hosts for toasts & modals outside #yd-view!
   rootEl.innerHTML = `
     <div class="yd-shell" id="yd-shell">
       <div class="yd-ground" aria-hidden="true">
@@ -91,15 +98,18 @@ export async function mountApp(rootEl) {
           <div class="yd-brand-mark">${pixelIcon('today', 22)}</div>
           <div>
             <div class="yd-brand-name">YUJIN's Desk</div>
-            <div class="yd-brand-sub yd-label">RUST DESK v5.0</div>
+            <div class="yd-brand-sub yd-label">RUST DESK v5.1</div>
           </div>
         </div>
         <nav class="yd-side-nav" id="yd-side-nav"></nav>
         <div class="yd-side-foot">
-          <button class="yd-btn yd-btn-ghost yd-btn-sm yd-w-full" data-action="nav" data-tab="desk" data-sub="reminders">
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm yd-w-full" data-action="nav" data-tab="desk" data-sub="motion">
+            ${pixelIcon('sound', 14)} Desk Music
+          </button>
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm yd-w-full" data-action="nav" data-tab="desk" data-sub="reminders">
             ${pixelIcon('bell', 14)} Reminders
           </button>
-          <button class="yd-btn yd-btn-ghost yd-btn-sm yd-w-full" data-action="nav" data-tab="desk" data-sub="themes">
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm yd-w-full" data-action="nav" data-tab="desk" data-sub="themes">
             ${pixelIcon('desk', 14)} Theme Picker
           </button>
         </div>
@@ -107,19 +117,21 @@ export async function mountApp(rootEl) {
 
       <div class="yd-main-wrap">
         <header class="yd-topbar">
-          <div class="yd-top-brand">
+          <div class="yd-top-brand" data-action="nav" data-tab="today" role="button" tabindex="0">
             <span class="yd-accent-text">${pixelIcon('today', 18)}</span>
             <span class="yd-top-title">YUJIN's Desk</span>
           </div>
           <div class="yd-top-actions">
             <span id="yd-timer-chip" class="yd-timer-chip" style="display:none;" data-action="nav" data-tab="tasks" data-sub="tips"></span>
-            <button class="yd-top-btn" data-action="cycle-ambience" title="Toggle cozy desk ambience" aria-label="Toggle sound ambience">
-              ${pixelIcon('sound', 16)}
+            <button type="button" class="yd-music-pill" id="yd-music-pill" data-action="cycle-ambience" title="Click to switch lively desk music">
+              ${pixelIcon('sound', 14)}
+              <span id="yd-music-lbl">Music</span>
+              <span class="yd-eq-bars" id="yd-eq-bars"><i></i><i></i><i></i></span>
             </button>
-            <button class="yd-top-btn" data-action="nav" data-tab="desk" data-sub="reminders" title="Outside Reminders" aria-label="Reminders">
+            <button type="button" class="yd-top-btn" data-action="nav" data-tab="desk" data-sub="reminders" title="Outside Reminders" aria-label="Reminders">
               ${pixelIcon('bell', 16)}
             </button>
-            <button class="yd-top-btn" data-action="nav" data-tab="desk" data-sub="themes" title="Theme Picker" aria-label="Theme Picker">
+            <button type="button" class="yd-top-btn" data-action="nav" data-tab="desk" data-sub="themes" title="Themes & Desk Studio" aria-label="Themes">
               ${pixelIcon('desk', 16)}
             </button>
           </div>
@@ -141,15 +153,17 @@ export async function mountApp(rootEl) {
   const modalHostEl = rootEl.querySelector('#yd-modal-host');
   const toastHostEl = rootEl.querySelector('#yd-toast-host');
   const timerChipEl = rootEl.querySelector('#yd-timer-chip');
+  const musicPillEl = rootEl.querySelector('#yd-music-pill');
+  const musicLblEl = rootEl.querySelector('#yd-music-lbl');
 
   let toastTimer = null;
 
-  function showToast(msg, { actionLabel = '', onAction = null, duration = 3000 } = {}) {
+  function showToast(msg, { actionLabel = '', onAction = null, duration = 2800 } = {}) {
     clearTimeout(toastTimer);
     toastHostEl.innerHTML = `
       <div class="yd-toast yd-notch">
         <span>${esc(msg)}</span>
-        ${actionLabel ? `<button class="yd-toast-btn" id="yd-toast-act">${esc(actionLabel)}</button>` : ''}
+        ${actionLabel ? `<button type="button" class="yd-toast-btn" id="yd-toast-act">${esc(actionLabel)}</button>` : ''}
       </div>
     `;
     if (actionLabel && typeof onAction === 'function') {
@@ -161,6 +175,13 @@ export async function mountApp(rootEl) {
     toastTimer = setTimeout(() => {
       toastHostEl.innerHTML = '';
     }, duration);
+  }
+
+  function updateMusicPill() {
+    const tr = MUSIC_TRACKS.find((x) => x.id === (state.settings?.ambience || 'off')) || MUSIC_TRACKS[0];
+    const playing = tr.id !== 'off';
+    musicLblEl.textContent = playing ? tr.short : 'Music';
+    musicPillEl.classList.toggle('is-playing', playing);
   }
 
   function applyTheme(nextThemeObj) {
@@ -186,7 +207,9 @@ export async function mountApp(rootEl) {
       for (const [k, v] of vars) el.style.setProperty(k, v);
     }
 
+    const tod = resolveTimePhase(state.settings?.timeOverride || 'auto');
     shellEl.dataset.themeMode = activeTheme.isLight ? 'light' : 'dark';
+    shellEl.dataset.tod = tod.id;
     shellEl.dataset.pattern = activeTheme.pattern || 'dots';
     shellEl.dataset.corners = activeTheme.corners || 'pixel';
     shellEl.dataset.cards = activeTheme.cardStyle || 'filled';
@@ -194,7 +217,6 @@ export async function mountApp(rootEl) {
     shellEl.dataset.reduceMotion = state.settings?.reduceMotion ? 'true' : 'false';
     shellEl.dataset.compact = state.settings?.compactMode ? 'true' : 'false';
 
-    // Keep browser theme-color meta synced smoothly
     let meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) {
       meta = document.createElement('meta');
@@ -207,9 +229,11 @@ export async function mountApp(rootEl) {
   function configureSound() {
     sound.configure({
       enabled: Boolean(state.settings?.sfxEnabled),
-      volume: Number(state.settings?.sfxVolume ?? 0.5),
+      volume: Number(state.settings?.sfxVolume ?? 0.52),
+      musicVolume: Number(state.settings?.musicVolume ?? 0.55),
       ambience: state.settings?.ambience || 'off',
     });
+    updateMusicPill();
   }
 
   function persist({ resyncReminders = true, silentSync = true } = {}) {
@@ -219,7 +243,7 @@ export async function mountApp(rootEl) {
       syncScheduledReminders(snap?.reminders, snap?.schedule?.hero, state.reminders, {
         onInAppBanner: (title, body) => {
           sound.bell();
-          showToast(`🔔 ${title} — ${body}`, { duration: 6000 });
+          showToast(`🔔 ${title} — ${body}`, { duration: 5500 });
         },
       });
     }
@@ -244,17 +268,18 @@ export async function mountApp(rootEl) {
   }
 
   function renderNavs() {
+    const dueCount = snap?.deadlines?.activeCount || 0;
     sideNavEl.innerHTML = DESK_SECTIONS.map((s) => `
-      <button class="yd-nav-item ${ui.tab === s.id ? 'is-active' : ''}" data-action="nav" data-tab="${s.id}">
+      <button type="button" class="yd-nav-item ${ui.tab === s.id ? 'is-active' : ''}" data-action="nav" data-tab="${s.id}">
         <span class="yd-nav-ico">${pixelIcon(s.icon, 18)}</span>
         <span class="yd-nav-txt">${esc(s.label)}</span>
+        ${s.id === 'tasks' && dueCount > 0 ? `<span class="yd-nav-badge">${dueCount}</span>` : ''}
       </button>
     `).join('');
 
-    // Mobile dock: 6 core sections + Desk Studio accessible from topbar & 7th icon if wide
     const dockTabs = DESK_SECTIONS.slice(0, 6);
     dockEl.innerHTML = dockTabs.map((s) => `
-      <button class="yd-dock-btn ${ui.tab === s.id ? 'is-active' : ''}" data-action="nav" data-tab="${s.id}">
+      <button type="button" class="yd-dock-btn ${ui.tab === s.id ? 'is-active' : ''}" data-action="nav" data-tab="${s.id}">
         <span class="yd-dock-ico">${pixelIcon(s.icon, 19)}</span>
         <span class="yd-dock-lbl">${esc(s.shortLabel)}</span>
       </button>
@@ -273,10 +298,6 @@ export async function mountApp(rootEl) {
   }
 
   function renderView() {
-    // Preserve subtab scroll position across re-renders
-    const prevSubtabs = viewEl.querySelector('.yd-subtabs');
-    const savedSubScroll = prevSubtabs ? prevSubtabs.scrollLeft : 0;
-
     renderNavs();
     let html = '';
     try {
@@ -285,7 +306,7 @@ export async function mountApp(rootEl) {
       } else if (ui.tab === 'schedule') {
         html = renderScheduleView(state, snap, ui);
       } else if (ui.tab === 'grades') {
-        html = renderGradesView(state, snap, ui);
+        html = renderGradesView(state, snap);
       } else if (ui.tab === 'tasks') {
         html = renderTasksView(state, snap, ui);
       } else if (ui.tab === 'finance') {
@@ -303,7 +324,7 @@ export async function mountApp(rootEl) {
           <div class="yd-card yd-notch">
             <h2 class="yd-hero-title">View Recovery</h2>
             <p class="yd-caption yd-muted" style="margin:6px 0 12px;">Something hiccuped rendering this tab: ${esc(String(err?.message || err))}</p>
-            <button class="yd-btn yd-btn-accent yd-btn-sm" data-action="nav" data-tab="today">Return to Today</button>
+            <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="nav" data-tab="today">Return to Today</button>
           </div>
         </div>
       `;
@@ -311,17 +332,12 @@ export async function mountApp(rootEl) {
 
     viewEl.innerHTML = html;
 
-    // Shared-axis smooth page slide animation on tab change
     const pageEl = viewEl.querySelector('.yd-page');
     if (pageEl && ui.slideDir !== 'none' && !state.settings?.reduceMotion) {
       pageEl.classList.add(ui.slideDir === 'right' ? 'yd-enter-right' : 'yd-enter-left');
     }
     ui.slideDir = 'none';
 
-    const nextSubtabs = viewEl.querySelector('.yd-subtabs');
-    if (nextSubtabs && savedSubScroll > 0) nextSubtabs.scrollLeft = savedSubScroll;
-
-    // Immediately paint one Rust Pixel Desk frame so there's zero blank flash!
     paintDeskFrame();
   }
 
@@ -335,7 +351,15 @@ export async function mountApp(rootEl) {
     const stage = canvas.closest('.yd-desk-stage');
     const sceneId = Number(stage?.dataset.sceneId || 0);
     const metricPct = Number(stage?.dataset.metricPct || 55);
+    const itemCount = Number(stage?.dataset.itemCount || 0);
+    const accentCount = Number(stage?.dataset.accentCount || 0);
+    const trendPacked = Number(stage?.dataset.trendPacked || 0x3C4B5A64);
     const clk = currentClockInfo();
+    const tod = resolveTimePhase(state.settings?.timeOverride || 'auto', clk.hour);
+    const autoLamp = tod.idx >= 2; // Lamp defaults ON in Sunset & Midnight!
+    const lampOn = state.settings?.lampOn === null || state.settings?.lampOn === undefined
+      ? autoLamp
+      : Boolean(state.settings.lampOn);
     const nowSec = (performance.now() - animStart) / 1000;
     const pulseAge = ui.pulseAt >= 0 ? (nowSec - ui.pulseAt) : 99;
 
@@ -345,10 +369,15 @@ export async function mountApp(rootEl) {
       hour: clk.hour,
       minute: clk.minute,
       isLight: Boolean(activeTheme.isLight),
+      timePhase: tod.idx,
+      lampOn,
       accent: activeTheme.accent,
       ground: activeTheme.ground,
       surface: activeTheme.surface,
       metricPct,
+      itemCount,
+      accentCount,
+      trendPacked,
       pulseX: ui.pulseX,
       pulseY: ui.pulseY,
       pulseAge,
@@ -359,7 +388,6 @@ export async function mountApp(rootEl) {
     let lastDraw = 0;
     function frame(now) {
       if (!document.hidden && !state.settings?.reduceMotion) {
-        // ~30-60fps silky smooth crisp pixel scene
         if (now - lastDraw >= 32) {
           lastDraw = now;
           paintDeskFrame();
@@ -374,11 +402,146 @@ export async function mountApp(rootEl) {
     shellEl.dataset.hidden = document.hidden ? 'true' : 'false';
     if (!document.hidden) {
       snap = computeSnapshot(state);
+      applyTheme(state.theme);
       paintDeskFrame();
     }
   });
 
-  // ---- Interactive Spring Modal Sheets (mounted outside #yd-view!) ----
+  // ---- Interactive Desk Hotspot Clicks (Every Desk Reacts To Where You Click!) ----
+  function cycleTimeOfDay() {
+    const phases = ['morning', 'noon', 'sunset', 'midnight'];
+    const resolved = resolveTimePhase(state.settings.timeOverride || 'auto');
+    const next = phases[(phases.indexOf(resolved.id) + 1) % phases.length];
+    state.settings.timeOverride = next;
+    applyTheme(state.theme);
+    persist({ resyncReminders: false });
+    renderView();
+    const tod = resolveTimePhase(next);
+    showToast(`Desk ambient: ${tod.label}`);
+  }
+
+  viewEl.addEventListener('click', (e) => {
+    const canvas = e.target.closest('#yd-desk-canvas');
+    if (!canvas) return;
+    sound.unlockAudio();
+    const rect = canvas.getBoundingClientRect();
+    const px = Math.round(((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width);
+    const py = Math.round(((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height);
+    ui.pulseX = px;
+    ui.pulseY = py;
+    ui.pulseAt = (performance.now() - animStart) / 1000;
+    paintDeskFrame();
+
+    if (ui.tab === 'today') {
+      if (px < 66) {
+        sound.tab();
+        cycleTimeOfDay();
+      } else if (px < 106) {
+        const curLamp = state.settings.lampOn === null ? resolveTimePhase(state.settings.timeOverride).idx >= 2 : Boolean(state.settings.lampOn);
+        state.settings.lampOn = !curLamp;
+        sound.lamp();
+        persist({ resyncReminders: false });
+        paintDeskFrame();
+        showToast(state.settings.lampOn ? 'Desk lamp switched ON' : 'Desk lamp dimmed OFF');
+      } else if (px < 156) {
+        sound.click();
+        openModal('quick-add', { bucket: 'academic' });
+      } else if (px < 188) {
+        startFocusTimer(15);
+      } else {
+        sound.bell();
+        showToast('Fresh mug brew! Take a quick sip.');
+      }
+    } else if (ui.tab === 'schedule') {
+      if (px < 80) {
+        sound.click();
+        openModal('pupsis-hub', { mode: 'sched' });
+      } else if (px < 126) {
+        ui.schedMode = ui.schedMode === 'day' ? 'week' : 'day';
+        sound.tab();
+        renderView();
+      } else {
+        sound.click();
+        openModal('class-sheet', {});
+      }
+    } else if (ui.tab === 'grades') {
+      if (px < 58) {
+        sound.click();
+        openModal('subject-sheet', {});
+      } else if (px < 158) {
+        sound.click();
+        openModal('pupsis-hub', { mode: 'grades' });
+      } else {
+        sound.celebrate();
+        launchPixelConfetti({ reduceMotion: Boolean(state.settings.reduceMotion) });
+        showToast(`Standing: ${snap?.grades?.current?.standing || 'Keep pushing!'}`);
+      }
+    } else if (ui.tab === 'tasks') {
+      if (px < 150) {
+        sound.click();
+        openModal('quick-add', { bucket: 'academic' });
+      } else if (px < 190) {
+        if (ui.timerRunning) {
+          clearInterval(ui.timerHandle);
+          ui.timerRunning = false;
+          updateTimerChip();
+          sound.click();
+          showToast('Paused Focus Timer');
+          renderView();
+        } else {
+          startFocusTimer(25);
+        }
+      } else {
+        sound.stamp();
+        showToast('DONE stamp ready — clear a task below!');
+      }
+    } else if (ui.tab === 'finance') {
+      if (px < 78) {
+        ui.finSub = 'cashflow';
+        sound.click();
+        renderView();
+        viewEl.querySelector('input[name="amount"]')?.focus();
+      } else if (px < 152) {
+        ui.finSub = 'invest';
+        sound.tab();
+        renderView();
+      } else {
+        sound.coin();
+        showToast(`Coin dropped! Savings rate: ${Math.round(snap?.finance?.savingsRate || 0)}%`);
+      }
+    } else if (ui.tab === 'notes') {
+      if (px < 72) {
+        ui.notesSub = ui.notesSub === 'notes' ? 'journal' : 'notes';
+        sound.tab();
+        renderView();
+      } else if (px < 164) {
+        sound.click();
+        openModal('note-sheet', {});
+      } else {
+        const curLamp = state.settings.lampOn === null ? resolveTimePhase(state.settings.timeOverride).idx >= 2 : Boolean(state.settings.lampOn);
+        state.settings.lampOn = !curLamp;
+        sound.lamp();
+        persist({ resyncReminders: false });
+        paintDeskFrame();
+        showToast(state.settings.lampOn ? 'Reading lamp ON' : 'Reading lamp OFF');
+      }
+    } else {
+      if (px < 72) {
+        rollThemeDice();
+      } else if (px < 156) {
+        sound.tab();
+        cycleTimeOfDay();
+      } else {
+        const curLamp = state.settings.lampOn === null ? resolveTimePhase(state.settings.timeOverride).idx >= 2 : Boolean(state.settings.lampOn);
+        state.settings.lampOn = !curLamp;
+        sound.lamp();
+        persist({ resyncReminders: false });
+        renderView();
+      }
+    }
+  });
+
+  // ---- Spring In-App Modal Sheets (Zero stopPropagation, Zero prompt/confirm!) ----
   function openModal(type, payload = {}) {
     ui.modal = { type, payload };
     renderModal();
@@ -405,7 +568,7 @@ export async function mountApp(rootEl) {
       body = `
         <form class="yd-form-stack" data-form="quick-add-due">
           <div class="yd-caption yd-muted">Type naturally — Rust parses date, subject & kind live (e.g. <code>quiz MATH fri</code> or <code>exam COMP bukas</code>)</div>
-          <input class="yd-input yd-input-lg" type="text" name="raw" id="yd-quick-raw" placeholder="What's due? (e.g. quiz MATH 014 fri)" autocomplete="off" autofocus/>
+          <input class="yd-input yd-input-lg" type="text" name="raw" id="yd-quick-raw" placeholder="What's due? (e.g. quiz MATH 014 fri)" autocomplete="off"/>
           <div id="yd-quick-ticket" class="yd-ticket-preview">
             <div class="yd-ticket-stub"><span class="yd-label">DAY ?</span></div>
             <div class="yd-ticket-main">
@@ -428,7 +591,7 @@ export async function mountApp(rootEl) {
           </div>
           <label class="yd-check-label">
             <input type="checkbox" class="yd-pix-check" name="fixed"/>
-            <span>Fixed non-negotiable deadline (boosts auto-priority)</span>
+            <span>Fixed non-negotiable deadline</span>
           </label>
           <div class="yd-modal-foot">
             <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
@@ -487,14 +650,16 @@ export async function mountApp(rootEl) {
     } else if (type === 'subject-sheet') {
       const activeSem = (state.academics?.semesters || []).find((s) => s.id === state.academics?.activeSemesterId)
         || state.academics?.semesters?.[0];
+      const isSummer = activeSem?.termType === 'summer' || /summer|midyear|mid-year/i.test(activeSem?.name || '');
       const sub = payload.id ? (activeSem?.subjects || []).find((s) => s.id === payload.id) : null;
       title = sub ? `Edit ${sub.code}` : 'Add Subject Grade';
       body = `
         <form class="yd-form-stack" data-form="save-subject">
           <input type="hidden" name="id" value="${esc(sub?.id || '')}"/>
+          ${isSummer ? `<div class="yd-caption yd-accent-text">Summer / Midyear term guide: total academic load is 2–6 units.</div>` : ''}
           <div class="yd-form-row">
             <input class="yd-input" type="text" name="code" value="${esc(sub?.code || '')}" placeholder="Code (e.g. MATH 014)" required/>
-            <input class="yd-input" type="number" step="0.5" min="0" max="12" name="units" value="${esc(sub?.units ?? 3)}" placeholder="Units" required/>
+            <input class="yd-input" type="number" step="0.5" min="${isSummer ? 2 : 1}" max="6" name="units" value="${esc(sub?.units ?? 3)}" placeholder="Units" required/>
           </div>
           <input class="yd-input" type="text" name="title" value="${esc(sub?.title || '')}" placeholder="Subject description" required/>
           <div>
@@ -519,20 +684,112 @@ export async function mountApp(rootEl) {
           </div>
         </form>
       `;
-    } else if (type === 'pupsis-grades' || type === 'pupsis-sched') {
-      const isGrades = type === 'pupsis-grades';
-      title = isGrades ? 'Import Grades from PUPSIS' : 'Import Schedule from PUPSIS / COR';
+    } else if (type === 'pupsis-hub') {
+      const mode = payload.mode === 'sched' ? 'sched' : 'grades';
+      title = 'PUPSIS Integration Hub';
       body = `
-        <form class="yd-form-stack" data-form="${type}">
-          <div class="yd-caption yd-muted">
-            ${isGrades
-              ? 'Open PUPSIS Grades → select & copy your grade rows → paste below. Our Rust parser extracts codes, titles, units, and grades automatically!'
-              : 'Copy your PUPSIS Class Schedule / COR lines and paste below. Our Rust parser handles MWF/TTH, times, rooms, and Online/F2F modes!'}
+        <div class="yd-form-stack">
+          <div class="yd-seg-switch" style="margin-bottom:2px;">
+            <button type="button" class="yd-seg-btn ${mode === 'grades' ? 'is-active' : ''}" data-action="pupsis-mode" data-mode="grades">Import Grades</button>
+            <button type="button" class="yd-seg-btn ${mode === 'sched' ? 'is-active' : ''}" data-action="pupsis-mode" data-mode="sched">Import Class Schedule</button>
           </div>
-          <textarea class="yd-textarea yd-mono" name="raw" rows="6" placeholder="${isGrades ? 'COMP 20073\tData Structures and Algorithms\t3.0\t1.25\nMATH 014\tDifferential Calculus\t3.0\t1.50' : 'COMP 006 | Data Structures | MWF 10:30AM-12:00PM | Lab 302'}" required></textarea>
+          <div class="yd-caption yd-muted">
+            <strong>100% Private (zero PUP password stored):</strong> Open <code>sisstudents.pup.edu.ph</code> → select & copy your ${mode === 'grades' ? 'Grades table' : 'Class Schedule / COR rows'} → paste below. Rust previews every row live before importing!
+          </div>
+          <form class="yd-form-stack" data-form="${mode === 'grades' ? 'pupsis-grades' : 'pupsis-sched'}">
+            <textarea class="yd-textarea yd-mono" name="raw" id="yd-pupsis-raw" rows="5" placeholder="${mode === 'grades' ? 'COMP 20073\tData Structures and Algorithms\t3.0\t1.25\nMATH 014\tDifferential Calculus\t3.0\t1.50' : 'COMP 006 | Data Structures | MWF 10:30AM-12:00PM | Lab 302\nMATH 014 | Differential Calculus | TTH 7:30AM-9:00AM | S404'}" required></textarea>
+            <div id="yd-pupsis-preview" class="yd-pupsis-preview yd-caption yd-muted">Paste PUPSIS rows above to see live Rust parse preview...</div>
+            <div class="yd-modal-foot">
+              <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
+              <button type="submit" class="yd-btn yd-btn-accent">Import ${mode === 'grades' ? 'Grades' : 'Schedule'}</button>
+            </div>
+          </form>
+          <div class="yd-share-code-box">
+            <div class="yd-label yd-muted">1-CLICK PUPSIS BOOKMARKLET & EXTENSION</div>
+            <div class="yd-caption yd-muted" style="margin:4px 0 8px;">Copy this safe bookmarklet into Chrome/Edge bookmarks, click it while viewing PUPSIS, then paste here — or load the included <code>pupsis-extension/</code> folder for automatic 1-click import!</div>
+            <div class="yd-row-gap yd-wrap">
+              <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="copy-bookmarklet">Copy PUPSIS Bookmarklet</button>
+              <a class="yd-btn yd-btn-ghost yd-btn-sm" href="https://sisstudents.pup.edu.ph/" target="_blank" rel="noopener" style="text-decoration:none;">Open PUPSIS ↗</a>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (type === 'add-semester') {
+      title = 'Add Semester / Summer Term';
+      body = `
+        <form class="yd-form-stack" data-form="save-semester">
+          <div class="yd-caption yd-muted">Summer / Midyear terms automatically enforce PUP's university guide: <strong>min 2 units, max 6 units</strong>.</div>
+          <select class="yd-select" name="termType">
+            <option value="regular">Regular Semester (1st / 2nd Sem)</option>
+            <option value="summer">Summer / Midyear Term (2–6 units)</option>
+          </select>
+          <input class="yd-input" type="text" name="name" placeholder="e.g. AY 2025-2026 · Summer / Midyear" required/>
           <div class="yd-modal-foot">
             <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
-            <button type="submit" class="yd-btn yd-btn-accent">Parse & Import in Rust</button>
+            <button type="submit" class="yd-btn yd-btn-accent">Add Term</button>
+          </div>
+        </form>
+      `;
+    } else if (type === 'add-tip') {
+      title = 'Add Academic or Life Tip';
+      body = `
+        <form class="yd-form-stack" data-form="save-tip">
+          <select class="yd-select" name="category">
+            <option value="academic">Academic Tip (Study / Exams)</option>
+            <option value="life">Life Tip (Habits / Money / Balance)</option>
+          </select>
+          <input class="yd-input" type="text" name="title" placeholder="Short memorable title" required/>
+          <textarea class="yd-textarea" name="note" rows="3" placeholder="Why it helps or how to apply it..." required></textarea>
+          <input class="yd-input" type="number" min="0" max="90" name="timerMins" placeholder="Optional quick focus timer minutes (e.g. 15 or 25)"/>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
+            <button type="submit" class="yd-btn yd-btn-accent">Save Tip</button>
+          </div>
+        </form>
+      `;
+    } else if (type === 'edit-inv') {
+      const inv = (state.finance?.investments || []).find((i) => i.id === payload.id);
+      if (!inv) { closeModal(); return; }
+      title = `Edit Holding · ${inv.name}`;
+      body = `
+        <form class="yd-form-stack" data-form="update-inv">
+          <input type="hidden" name="id" value="${esc(inv.id)}"/>
+          <input class="yd-input" type="text" name="name" value="${esc(inv.name)}" placeholder="Holding name" required/>
+          <select class="yd-select" name="type">
+            ${['Savings', 'Digital Bank', 'ETF', 'Stocks', 'Crypto', 'Bonds'].map((k) => `<option value="${k}" ${inv.type === k ? 'selected' : ''}>${k}</option>`).join('')}
+          </select>
+          <div class="yd-form-row">
+            <label class="yd-field-compact">
+              <span class="yd-caption yd-muted">Cost basis (${esc(state.settings?.currency || '₱')})</span>
+              <input class="yd-input" type="number" step="1" min="0" name="cost" value="${esc(inv.cost)}" required/>
+            </label>
+            <label class="yd-field-compact">
+              <span class="yd-caption yd-muted">Current value (${esc(state.settings?.currency || '₱')})</span>
+              <input class="yd-input" type="number" step="1" min="0" name="value" value="${esc(inv.value)}" required/>
+            </label>
+          </div>
+          <input class="yd-input" type="text" name="note" value="${esc(inv.note || '')}" placeholder="Optional note"/>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-bad" data-action="delete-inv-modal" data-id="${esc(inv.id)}">Delete</button>
+            <div class="yd-row-gap">
+              <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
+              <button type="submit" class="yd-btn yd-btn-accent">Save Holding</button>
+            </div>
+          </div>
+        </form>
+      `;
+    } else if (type === 'edit-budget') {
+      title = `Edit ${payload.category} Budget`;
+      body = `
+        <form class="yd-form-stack" data-form="update-budget">
+          <input type="hidden" name="category" value="${esc(payload.category)}"/>
+          <label class="yd-field-compact">
+            <span class="yd-caption yd-muted">Monthly budget cap (${esc(state.settings?.currency || '₱')})</span>
+            <input class="yd-input" type="number" step="50" min="100" name="limit" value="${esc(payload.limit || 1500)}" required/>
+          </label>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
+            <button type="submit" class="yd-btn yd-btn-accent">Update Limit</button>
           </div>
         </form>
       `;
@@ -567,24 +824,12 @@ export async function mountApp(rootEl) {
           <input class="yd-input" type="text" name="title" value="${esc(note?.title || '')}" placeholder="Note title" required/>
           <div class="yd-form-row">
             <input class="yd-input" type="text" name="subject" value="${esc(note?.subject || '')}" placeholder="Subject code (optional, e.g. MATH 014)"/>
-            <input class="yd-input" type="text" name="tags" value="${esc((note?.tags || []).join(', '))}" placeholder="Tags (e.g. math, formula, exam)"/>
+            <input class="yd-input" type="text" name="tags" value="${esc((note?.tags || []).join(', '))}" placeholder="Tags (e.g. math, exam, org)"/>
           </div>
-          <textarea class="yd-textarea" name="body" rows="7" placeholder="Write notes, checklists (- [ ] item), or LaTeX math ($x^2 + y^2 = r^2$)..." required>${esc(note?.body || '')}</textarea>
+          <textarea class="yd-textarea" name="body" rows="7" placeholder="Write clean study notes, bullet points, or checklists (- [ ] item)..." required>${esc(note?.body || '')}</textarea>
           <div class="yd-modal-foot">
             <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
             <button type="submit" class="yd-btn yd-btn-accent">Save Note</button>
-          </div>
-        </form>
-      `;
-    } else if (type === 'add-semester') {
-      title = 'Add Past / New Semester';
-      body = `
-        <form class="yd-form-stack" data-form="save-semester">
-          <div class="yd-caption yd-muted">Add a previous or upcoming semester to build your cumulative GPA & trend curve.</div>
-          <input class="yd-input" type="text" name="name" placeholder="e.g. AY 2024-2025 · 2nd Sem" required/>
-          <div class="yd-modal-foot">
-            <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
-            <button type="submit" class="yd-btn yd-btn-accent">Add Semester</button>
           </div>
         </form>
       `;
@@ -668,9 +913,31 @@ export async function mountApp(rootEl) {
         `;
       });
     }
+
+    // Wire live Rust PUPSIS preview inside PUPSIS Hub modal!
+    if (type === 'pupsis-hub') {
+      const mode = payload.mode === 'sched' ? 'sched' : 'grades';
+      const ta = modalHostEl.querySelector('#yd-pupsis-raw');
+      const prev = modalHostEl.querySelector('#yd-pupsis-preview');
+      ta?.focus();
+      ta?.addEventListener('input', () => {
+        const rows = mode === 'grades' ? parsePupsisGrades(ta.value) : parsePupsisSchedule(ta.value);
+        if (!rows.length) {
+          prev.textContent = ta.value.trim()
+            ? 'No PUPSIS rows detected yet — try copying full table rows from PUPSIS.'
+            : 'Paste PUPSIS rows above to see live Rust parse preview...';
+          return;
+        }
+        prev.innerHTML = `<strong class="yd-good">Detected ${rows.length} ${mode === 'grades' ? 'subject(s)' : 'class slot(s)'}:</strong> `
+          + rows.slice(0, 4).map((r) => mode === 'grades'
+            ? `${esc(r.code)} (${esc(r.units)}u · ${esc(r.grade)})`
+            : `${esc(r.code)} (${esc(r.day)} ${esc(r.start || 'TBA')})`).join(' · ')
+          + (rows.length > 4 ? ` +${rows.length - 4} more` : '');
+      });
+    }
   }
 
-  // ---- Tactile Press Handler (`data-press` with auto-cleanup so buttons never stick!) ----
+  // ---- Tactile Press Handler (`data-press`) ----
   let pressedEl = null;
   let pressTimer = null;
   function clearPress() {
@@ -681,7 +948,8 @@ export async function mountApp(rootEl) {
     }
   }
   rootEl.addEventListener('pointerdown', (e) => {
-    const target = e.target.closest('button, .yd-glance-tile, .yd-theme-tile, .yd-class-row');
+    sound.unlockAudio();
+    const target = e.target.closest('button, .yd-glance-tile, .yd-theme-tile, .yd-class-row, .yd-track-card');
     if (!target) return;
     clearPress();
     pressedEl = target;
@@ -692,24 +960,6 @@ export async function mountApp(rootEl) {
   window.addEventListener('pointercancel', clearPress, { passive: true });
   window.addEventListener('scroll', clearPress, { passive: true });
 
-  // ---- Interactive Desk Canvas Click Handler ----
-  viewEl.addEventListener('click', (e) => {
-    const canvas = e.target.closest('#yd-desk-canvas');
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const px = Math.round(((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width);
-    const py = Math.round(((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height);
-    ui.pulseX = px;
-    ui.pulseY = py;
-    ui.pulseAt = (performance.now() - animStart) / 1000;
-    if (ui.tab === 'finance') sound.coin();
-    else if (ui.tab === 'grades') sound.celebrate();
-    else if (ui.tab === 'tasks') sound.stamp();
-    else sound.lamp();
-    paintDeskFrame();
-  });
-
-  // ---- Primary Delegated Action Dispatcher ----
   function navigate(tab, sub = null) {
     if (!TAB_ORDER.includes(tab)) return;
     const prevIdx = TAB_ORDER.indexOf(ui.tab);
@@ -727,6 +977,25 @@ export async function mountApp(rootEl) {
     }
     renderView();
     window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function rollThemeDice() {
+    const patterns = ['dots', 'grid', 'plus', 'checks', 'stars'];
+    const corners = ['pixel', 'round', 'sharp'];
+    const cards = ['filled', 'tinted'];
+    const names = ['Midnight Espresso', 'Amber Rain', 'Velvet Matcha', 'Golden Hour', 'Quiet Neon', 'Paper Lantern'];
+    state.theme.id = 'custom';
+    state.theme.accentHue = Math.floor(Math.random() * 360);
+    state.theme.lightness = Math.random() > 0.3 ? (6 + Math.floor(Math.random() * 14)) : (82 + Math.floor(Math.random() * 12));
+    state.theme.pattern = patterns[Math.floor(Math.random() * patterns.length)];
+    state.theme.corners = corners[Math.floor(Math.random() * corners.length)];
+    state.theme.cardStyle = cards[Math.floor(Math.random() * cards.length)];
+    state.theme.name = names[Math.floor(Math.random() * names.length)];
+    sound.lamp();
+    applyTheme(state.theme);
+    persist({ resyncReminders: false });
+    renderView();
+    showToast(`Rolled "${state.theme.name}" — contrast verified!`);
   }
 
   function triggerStampDone(taskId) {
@@ -754,7 +1023,7 @@ export async function mountApp(rootEl) {
         ui.undoTask = null;
         renderView();
       }, 5000);
-    }, 660);
+    }, 640);
   }
 
   function startFocusTimer(mins) {
@@ -763,7 +1032,7 @@ export async function mountApp(rootEl) {
     ui.timerRunning = true;
     sound.lamp();
     updateTimerChip();
-    showToast(`Focus sprint started: ${mins} minutes!`);
+    showToast(`Focus sprint started: ${mins}m!`);
     ui.timerHandle = setInterval(() => {
       ui.timerSecs -= 1;
       if (ui.timerSecs <= 0) {
@@ -772,7 +1041,7 @@ export async function mountApp(rootEl) {
         ui.timerSecs = 0;
         updateTimerChip();
         sound.celebrate();
-        sendOutsideNotification("Sprint Complete!", "Your YUJIN's Desk focus timer finished. Take a quick breather.", {
+        sendOutsideNotification("Sprint Complete!", "Your YUJIN's Desk focus timer finished.", {
           onInAppBanner: (t, b) => showToast(`🔔 ${t} ${b}`),
         });
         if (ui.tab === 'tasks' && ui.tasksSub === 'tips') renderView();
@@ -801,6 +1070,7 @@ export async function mountApp(rootEl) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  // ---- Primary Delegated Click Dispatcher ----
   rootEl.addEventListener('click', async (e) => {
     if (e.target.classList?.contains('yd-scrim')) {
       closeModal();
@@ -808,6 +1078,7 @@ export async function mountApp(rootEl) {
     }
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
+    sound.unlockAudio();
     const action = btn.dataset.action;
 
     if (action === 'nav') {
@@ -819,6 +1090,21 @@ export async function mountApp(rootEl) {
       const fn = ui.modal?.payload?.onConfirm;
       closeModal();
       if (typeof fn === 'function') fn();
+    } else if (action === 'cycle-tod') {
+      sound.tab();
+      cycleTimeOfDay();
+    } else if (action === 'set-tod') {
+      state.settings.timeOverride = btn.dataset.tod || 'auto';
+      sound.lamp();
+      applyTheme(state.theme);
+      persist({ resyncReminders: false });
+      renderView();
+    } else if (action === 'toggle-lamp') {
+      const cur = state.settings.lampOn;
+      state.settings.lampOn = cur === null ? true : (cur === true ? false : null);
+      sound.lamp();
+      persist({ resyncReminders: false });
+      renderView();
     } else if (action === 'open-quick-add') {
       sound.click();
       openModal('quick-add', { bucket: btn.dataset.bucket || 'academic' });
@@ -861,15 +1147,22 @@ export async function mountApp(rootEl) {
       sound.click();
       persist();
       renderView();
-      showToast('Class removed from schedule');
-    } else if (action === 'open-pupsis-sched') {
+      showToast('Class removed');
+    } else if (action === 'open-pupsis-hub') {
       sound.click();
-      openModal('pupsis-sched', {});
+      openModal('pupsis-hub', { mode: btn.dataset.mode || 'grades' });
+    } else if (action === 'pupsis-mode') {
+      sound.click();
+      openModal('pupsis-hub', { mode: btn.dataset.mode || 'grades' });
+    } else if (action === 'copy-bookmarklet') {
+      try { await navigator.clipboard.writeText(PUPSIS_BOOKMARKLET); } catch (_) {}
+      sound.click();
+      showToast('Copied PUPSIS Bookmarklet! Paste as a bookmark URL in Chrome/Edge.');
     } else if (action === 'export-ics') {
       const ics = exportIcs(state, Number(state.reminders?.classLeadMins || 15));
       downloadTextFile('yujins-desk-schedule.ics', 'text/calendar', ics);
       sound.celebrate();
-      showToast('Exported schedule + deadlines (.ics with reminders)!');
+      showToast('Exported schedule + deadlines (.ics)!');
     } else if (action === 'select-semester') {
       state.academics.activeSemesterId = btn.dataset.id;
       sound.tab();
@@ -917,9 +1210,6 @@ export async function mountApp(rootEl) {
       persist({ resyncReminders: false });
       renderView();
       showToast('Subject deleted');
-    } else if (action === 'open-pupsis-grades') {
-      sound.click();
-      openModal('pupsis-grades', {});
     } else if (action === 'toggle-grade-scale') {
       state.settings.gradeScale = state.settings.gradeScale === 'pup' ? 'us4' : 'pup';
       sound.click();
@@ -929,6 +1219,19 @@ export async function mountApp(rootEl) {
       ui.tasksSub = btn.dataset.sub;
       sound.tab();
       renderView();
+    } else if (action === 'tip-cat') {
+      ui.tipCategory = btn.dataset.cat;
+      sound.click();
+      renderView();
+    } else if (action === 'open-add-tip') {
+      sound.click();
+      openModal('add-tip', {});
+    } else if (action === 'delete-tip') {
+      state.academics.tips = (state.academics.tips || []).filter((t) => t.id !== btn.dataset.id);
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast('Tip removed');
     } else if (action === 'batch-filter') {
       ui.batchFilter = btn.dataset.tag;
       sound.click();
@@ -956,13 +1259,21 @@ export async function mountApp(rootEl) {
       ui.finSub = btn.dataset.sub;
       sound.tab();
       renderView();
-    } else if (action === 'delete-tx') {
-      state.finance.transactions = (state.finance.transactions || []).filter((t) => t.id !== btn.dataset.id);
+    } else if (action === 'edit-inv') {
+      sound.click();
+      openModal('edit-inv', { id: btn.dataset.id });
+    } else if (action === 'delete-inv' || action === 'delete-inv-modal') {
+      state.finance.investments = (state.finance.investments || []).filter((i) => i.id !== btn.dataset.id);
+      if (action === 'delete-inv-modal') closeModal();
       sound.click();
       persist({ resyncReminders: false });
       renderView();
-    } else if (action === 'delete-inv') {
-      state.finance.investments = (state.finance.investments || []).filter((i) => i.id !== btn.dataset.id);
+      showToast('Holding removed');
+    } else if (action === 'edit-budget') {
+      sound.click();
+      openModal('edit-budget', { category: btn.dataset.cat, limit: Number(btn.dataset.limit || 1500) });
+    } else if (action === 'delete-tx') {
+      state.finance.transactions = (state.finance.transactions || []).filter((t) => t.id !== btn.dataset.id);
       sound.click();
       persist({ resyncReminders: false });
       renderView();
@@ -991,7 +1302,7 @@ export async function mountApp(rootEl) {
         .join('\n---\n\n');
       downloadTextFile('yujins-desk-notes.md', 'text/markdown', md);
       sound.click();
-      showToast('Exported all notes as Markdown (.md)!');
+      showToast('Exported notes (.md)!');
     } else if (action === 'delete-journal') {
       state.notes.journal = (state.notes.journal || []).filter((j) => j.id !== btn.dataset.id);
       sound.click();
@@ -1015,7 +1326,7 @@ export async function mountApp(rootEl) {
       applyTheme(state.theme);
       persist({ resyncReminders: false });
       renderView();
-      showToast(`Switched room to ${activeTheme.name}`);
+      showToast(`Room: ${activeTheme.name}`);
     } else if (action === 'theme-opt') {
       state.theme[btn.dataset.field] = btn.dataset.val;
       sound.click();
@@ -1023,39 +1334,41 @@ export async function mountApp(rootEl) {
       persist({ resyncReminders: false });
       renderView();
     } else if (action === 'theme-dice') {
-      const patterns = ['dots', 'grid', 'plus', 'checks', 'stars'];
-      const corners = ['pixel', 'round', 'sharp'];
-      const cards = ['filled', 'tinted'];
-      const names = ['Midnight Espresso', 'Amber Rain', 'Velvet Matcha', 'Golden Hour', 'Quiet Neon', 'Paper Lantern'];
-      state.theme.id = 'custom';
-      state.theme.accentHue = Math.floor(Math.random() * 360);
-      state.theme.lightness = Math.random() > 0.3 ? (6 + Math.floor(Math.random() * 14)) : (82 + Math.floor(Math.random() * 12));
-      state.theme.pattern = patterns[Math.floor(Math.random() * patterns.length)];
-      state.theme.corners = corners[Math.floor(Math.random() * corners.length)];
-      state.theme.cardStyle = cards[Math.floor(Math.random() * cards.length)];
-      state.theme.name = names[Math.floor(Math.random() * names.length)];
-      sound.lamp();
-      applyTheme(state.theme);
-      persist({ resyncReminders: false });
-      renderView();
-      showToast(`Rolled "${state.theme.name}" — WCAG contrast verified!`);
+      rollThemeDice();
     } else if (action === 'copy-theme-code') {
       const code = encodeThemeCode(state.theme);
       try { await navigator.clipboard.writeText(code); } catch (_) {}
       sound.click();
       showToast('Copied YJD1 theme code!');
+    } else if (action === 'pick-track') {
+      state.settings.ambience = btn.dataset.track || 'off';
+      configureSound();
+      persist({ resyncReminders: false });
+      renderView();
+      const tr = sound.getTrack();
+      showToast(tr.id === 'off' ? 'Desk music paused' : `Now playing: ${tr.label}`);
+    } else if (action === 'cycle-ambience') {
+      const ids = MUSIC_TRACKS.map((t) => t.id);
+      const curIdx = ids.indexOf(state.settings.ambience || 'off');
+      const next = ids[(curIdx + 1) % ids.length];
+      state.settings.ambience = next;
+      configureSound();
+      persist({ resyncReminders: false });
+      if (ui.tab === 'desk' && ui.deskSub === 'motion') renderView();
+      const tr = sound.getTrack();
+      showToast(tr.id === 'off' ? 'Desk music paused' : `Now playing: ${tr.label}`);
     } else if (action === 'req-notif-perm') {
       const perm = await requestOutsidePermission();
       sound.bell();
       persist({ resyncReminders: true });
       renderView();
-      showToast(perm === 'granted' ? 'Outside-the-app notifications enabled!' : `Notification permission: ${perm}`);
+      showToast(perm === 'granted' ? 'Outside notifications enabled!' : `Notification permission: ${perm}`);
     } else if (action === 'test-notification') {
       sound.bell();
       const res = await sendOutsideNotification(
         "YUJIN's Desk Reminder",
-        snap?.reminders?.nextSummary || 'Your outside-the-app notifications are working smoothly!',
-        { onInAppBanner: (t, b) => showToast(`🔔 ${t} — ${b}`, { duration: 5000 }) },
+        snap?.reminders?.nextSummary || 'Your outside-the-app notifications are active!',
+        { onInAppBanner: (t, b) => showToast(`🔔 ${t} — ${b}`, { duration: 4800 }) },
       );
       showToast(`Sent via ${res.channel}`);
     } else if (action === 'delete-custom-rem') {
@@ -1063,14 +1376,6 @@ export async function mountApp(rootEl) {
       sound.click();
       persist({ resyncReminders: true });
       renderView();
-    } else if (action === 'cycle-ambience') {
-      const modes = ['off', 'jazz', 'rainjazz', 'lofi', 'rain', 'brown'];
-      const curIdx = modes.indexOf(state.settings.ambience || 'off');
-      const next = modes[(curIdx + 1) % modes.length];
-      state.settings.ambience = next;
-      configureSound();
-      persist({ resyncReminders: false });
-      showToast(`Desk ambience: ${next === 'off' ? 'Off' : next}`);
     } else if (action === 'sync-now') {
       if (!isSyncConfigured(state)) {
         showToast('Enter a GitHub token or Supabase keys first.');
@@ -1113,13 +1418,13 @@ export async function mountApp(rootEl) {
           configureSound();
           persist();
           renderView();
-          showToast('Reset to clean starter desk!');
+          showToast('Reset to starter desk!');
         },
       });
     }
   });
 
-  // ---- Input / Change Handlers (Sliders, Toggles, Search, Checkboxes, File Restore) ----
+  // ---- Input & Change Listeners ----
   rootEl.addEventListener('input', (e) => {
     const el = e.target;
     const action = el.dataset?.action;
@@ -1136,11 +1441,16 @@ export async function mountApp(rootEl) {
       state.theme[el.dataset.field] = Number(el.value);
       applyTheme(state.theme);
       paintDeskFrame();
-      // Update readout in place without rebuilding the slider while dragging!
       const lbl = el.closest('.yd-slider-field')?.querySelector('.yd-mono');
       if (lbl) lbl.textContent = el.dataset.field === 'accentHue' ? `${el.value}°` : `${el.value}%`;
       const codeOut = viewEl.querySelector('#yd-share-code-out');
       if (codeOut) codeOut.value = encodeThemeCode(state.theme);
+    } else if (action === 'vol-slider') {
+      const val = Number(el.value) / 100;
+      state.settings[el.dataset.field] = val;
+      configureSound();
+      const lbl = el.closest('.yd-slider-field')?.querySelector('.yd-mono');
+      if (lbl) lbl.textContent = `${el.value}%`;
     }
   });
 
@@ -1149,7 +1459,7 @@ export async function mountApp(rootEl) {
     const action = el.dataset?.action;
     if (!action) return;
 
-    if (action === 'theme-slider') {
+    if (action === 'theme-slider' || action === 'vol-slider') {
       persist({ resyncReminders: false });
     } else if (action === 'toggle-hide-vacant') {
       state.settings.hideVacant = el.checked;
@@ -1205,11 +1515,6 @@ export async function mountApp(rootEl) {
       sound.click();
       persist({ resyncReminders: false });
       renderView();
-    } else if (action === 'setting-select') {
-      state.settings[el.dataset.field] = el.value;
-      configureSound();
-      persist({ resyncReminders: false });
-      showToast(`Ambience set to ${el.value}`);
     } else if (action === 'import-backup') {
       const file = el.files?.[0];
       if (!file) return;
@@ -1259,7 +1564,7 @@ export async function mountApp(rootEl) {
       sound.stamp();
       persist();
       renderView();
-      showToast(`Added "${title}" to your desk!`);
+      showToast(`Added "${title}"!`);
     } else if (kind === 'save-class') {
       const id = String(fd.get('id') || '').trim();
       const mode = String(fd.get('mode') || 'F2F');
@@ -1287,21 +1592,33 @@ export async function mountApp(rootEl) {
       sound.click();
       persist();
       renderView();
-      showToast(`Saved ${entry.code} (${entry.day})`);
+      showToast(`Saved ${entry.code}`);
     } else if (kind === 'save-subject') {
       const sem = (state.academics.semesters || []).find((s) => s.id === state.academics.activeSemesterId)
         || state.academics.semesters[0];
       if (!sem) return;
+      const isSummer = sem.termType === 'summer' || /summer|midyear|mid-year/i.test(sem.name || '');
       const id = String(fd.get('id') || '').trim();
+      const units = Number(fd.get('units') || 3);
+      const excluded = fd.get('excluded') === 'on';
+      if (isSummer && !excluded) {
+        const otherUnits = (sem.subjects || [])
+          .filter((x) => x.id !== id && !x.excluded)
+          .reduce((a, x) => a + (Number(x.units) || 0), 0);
+        if (otherUnits + units > 6) {
+          showToast(`Summer/Midyear cap is 6 units max (currently ${otherUnits}u + ${units}u = ${otherUnits + units}u).`);
+          return;
+        }
+      }
       const rawGrade = String(fd.get('grade') || '').trim();
       const numGrade = rawGrade !== '' && Number.isFinite(Number(rawGrade)) ? Number(rawGrade) : rawGrade;
       const entry = {
         id: id || uid('sub'),
         code: String(fd.get('code') || '').trim().toUpperCase(),
         title: String(fd.get('title') || '').trim(),
-        units: Number(fd.get('units') || 3),
+        units,
         grade: numGrade,
-        excluded: fd.get('excluded') === 'on',
+        excluded,
       };
       if (id) {
         const idx = sem.subjects.findIndex((x) => x.id === id);
@@ -1329,27 +1646,25 @@ export async function mountApp(rootEl) {
       sound.click();
       persist({ resyncReminders: false });
       renderView();
-      showToast('Updated target GPA & program units');
+      showToast('Updated target GPA & units');
     } else if (kind === 'pupsis-grades') {
       const parsed = parsePupsisGrades(String(fd.get('raw') || ''));
       const sem = (state.academics.semesters || []).find((s) => s.id === state.academics.activeSemesterId)
         || state.academics.semesters[0];
       if (!parsed.length) {
-        showToast('Could not detect grade rows. Check pasted format.');
+        showToast('Could not detect grade rows. Copy full PUPSIS rows.');
         return;
       }
-      for (const s of parsed) {
-        sem.subjects.push({ id: uid('sub'), ...s });
-      }
+      for (const s of parsed) sem.subjects.push({ id: uid('sub'), ...s });
       closeModal();
       sound.celebrate();
       persist({ resyncReminders: false });
       renderView();
-      showToast(`Imported ${parsed.length} subjects via Rust parser!`);
+      showToast(`Imported ${parsed.length} PUPSIS subjects!`);
     } else if (kind === 'pupsis-sched') {
       const parsed = parsePupsisSchedule(String(fd.get('raw') || ''));
       if (!parsed.length) {
-        showToast('Could not detect class rows. Check pasted text.');
+        showToast('Could not detect class rows. Copy full PUPSIS schedule rows.');
         return;
       }
       parsed.forEach((c, idx) => {
@@ -1364,7 +1679,40 @@ export async function mountApp(rootEl) {
       sound.celebrate();
       persist();
       renderView();
-      showToast(`Imported ${parsed.length} class slots via Rust parser!`);
+      showToast(`Imported ${parsed.length} PUPSIS class slots!`);
+    } else if (kind === 'save-semester') {
+      const name = String(fd.get('name') || '').trim();
+      const termType = String(fd.get('termType') || 'regular');
+      if (!name) return;
+      const id = uid('sem');
+      state.academics.semesters.push({ id, name, termType, subjects: [] });
+      state.academics.activeSemesterId = id;
+      closeModal();
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(termType === 'summer' ? `Added Summer term "${name}" (2–6u guide)` : `Added "${name}"`);
+    } else if (kind === 'save-tip') {
+      const category = String(fd.get('category') || 'academic') === 'life' ? 'life' : 'academic';
+      const title = String(fd.get('title') || '').trim();
+      const note = String(fd.get('note') || '').trim();
+      const timerMins = Number(fd.get('timerMins') || 0);
+      if (!title) return;
+      const sameCatCount = (state.academics.tips || []).filter((t) => (t.category || 'academic') === category).length;
+      state.academics.tips.unshift({
+        id: uid('tip'),
+        num: sameCatCount + 1,
+        category,
+        title,
+        note,
+        action: timerMins > 0 ? { label: `Start ${timerMins}m Sprint`, timer: timerMins } : null,
+        custom: true,
+      });
+      closeModal();
+      sound.stamp();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(`Added ${category === 'life' ? 'Life Tip' : 'Academic Tip'}!`);
     } else if (kind === 'save-app') {
       const docsRaw = String(fd.get('docs') || '').trim();
       const docs = docsRaw
@@ -1385,7 +1733,19 @@ export async function mountApp(rootEl) {
       sound.stamp();
       persist();
       renderView();
-      showToast('Added application to tracker!');
+      showToast('Added application!');
+    } else if (kind === 'save-doc') {
+      const appId = String(fd.get('appId') || '');
+      const name = String(fd.get('name') || '').trim();
+      const app = (state.academics.applications || []).find((a) => a.id === appId);
+      if (app && name) {
+        app.docs = [...(app.docs || []), { name, done: false }];
+        closeModal();
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast(`Added document "${name}"`);
+      }
     } else if (kind === 'add-tx') {
       const amount = Number(fd.get('amount') || 0);
       if (amount <= 0) return;
@@ -1400,7 +1760,7 @@ export async function mountApp(rootEl) {
       sound.coin();
       persist({ resyncReminders: false });
       renderView();
-      showToast('Recorded ledger entry!');
+      showToast('Recorded entry!');
     } else if (kind === 'add-inv') {
       state.finance.investments.push({
         id: uid('inv'),
@@ -1408,11 +1768,37 @@ export async function mountApp(rootEl) {
         type: String(fd.get('type') || 'Savings'),
         cost: Number(fd.get('cost') || 0),
         value: Number(fd.get('value') || 0),
+        note: String(fd.get('note') || '').trim(),
       });
       sound.coin();
       persist({ resyncReminders: false });
       renderView();
       showToast('Added holding to vault!');
+    } else if (kind === 'update-inv') {
+      const id = String(fd.get('id') || '');
+      const inv = (state.finance.investments || []).find((i) => i.id === id);
+      if (inv) {
+        inv.name = String(fd.get('name') || inv.name).trim();
+        inv.type = String(fd.get('type') || inv.type);
+        inv.cost = Number(fd.get('cost') || 0);
+        inv.value = Number(fd.get('value') || 0);
+        inv.note = String(fd.get('note') || '').trim();
+      }
+      closeModal();
+      sound.coin();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast('Updated holding!');
+    } else if (kind === 'update-budget') {
+      const cat = String(fd.get('category') || '');
+      const limit = Math.max(100, Number(fd.get('limit') || 1500));
+      const b = (state.finance.budgets || []).find((x) => x.category === cat);
+      if (b) b.limit = limit;
+      closeModal();
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(`Updated ${cat} budget limit!`);
     } else if (kind === 'save-note') {
       const id = String(fd.get('id') || '').trim();
       const tags = String(fd.get('tags') || '')
@@ -1450,7 +1836,7 @@ export async function mountApp(rootEl) {
       sound.stamp();
       persist({ resyncReminders: false });
       renderView();
-      showToast('Saved daily journal entry!');
+      showToast('Saved journal entry!');
     } else if (kind === 'add-custom-rem') {
       state.reminders.custom.unshift({
         id: uid('rem'),
@@ -1463,7 +1849,7 @@ export async function mountApp(rootEl) {
       sound.bell();
       persist({ resyncReminders: true });
       renderView();
-      showToast('Scheduled reminder outside the app!');
+      showToast('Reminder scheduled!');
     } else if (kind === 'import-theme-code') {
       const raw = String(fd.get('code') || '').trim();
       const decoded = decodeThemeCode(raw);
@@ -1476,7 +1862,21 @@ export async function mountApp(rootEl) {
       applyTheme(state.theme);
       persist({ resyncReminders: false });
       renderView();
-      showToast(`Applied shared theme "${decoded.name}"!`);
+      showToast(`Applied "${decoded.name}"!`);
+    } else if (kind === 'save-pairing') {
+      const raw = String(fd.get('raw') || '').trim();
+      if (!raw) return;
+      try {
+        const decoded = parsePairingCode(raw);
+        state.sync = { ...state.sync, ...decoded };
+        closeModal();
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast('Pairing code loaded! Tap Sync Now.');
+      } catch (err) {
+        showToast(`Invalid pairing code: ${err?.message || err}`);
+      }
     } else if (kind === 'save-sync') {
       state.sync.provider = String(fd.get('provider') || 'github');
       state.sync.deviceName = String(fd.get('deviceName') || state.sync.deviceName || 'Desk');
@@ -1504,47 +1904,38 @@ export async function mountApp(rootEl) {
       } else {
         showToast('Saved sync settings');
       }
-    } else if (kind === 'save-semester') {
-      const name = String(fd.get('name') || '').trim();
-      if (!name) return;
-      const id = uid('sem');
-      state.academics.semesters.push({ id, name, subjects: [] });
-      state.academics.activeSemesterId = id;
-      closeModal();
-      sound.click();
-      persist({ resyncReminders: false });
-      renderView();
-      showToast(`Added semester "${name}"`);
-    } else if (kind === 'save-doc') {
-      const appId = String(fd.get('appId') || '');
-      const name = String(fd.get('name') || '').trim();
-      const app = (state.academics.applications || []).find((a) => a.id === appId);
-      if (app && name) {
-        app.docs = [...(app.docs || []), { name, done: false }];
-        closeModal();
-        sound.click();
-        persist({ resyncReminders: false });
-        renderView();
-        showToast(`Added document "${name}"`);
-      }
-    } else if (kind === 'save-pairing') {
-      const raw = String(fd.get('raw') || '').trim();
-      if (!raw) return;
-      try {
-        const decoded = parsePairingCode(raw);
-        state.sync = { ...state.sync, ...decoded };
-        closeModal();
-        sound.click();
-        persist({ resyncReminders: false });
-        renderView();
-        showToast('Pairing code loaded! Tap Sync Now to pull your desk.');
-      } catch (err) {
-        showToast(`Invalid pairing code: ${err?.message || err}`);
-      }
     }
   });
 
-  // Escape closes modals smoothly; Ctrl+K opens Quick Add
+  // Auto-import payload sent from our PUPSIS Chrome/Edge Extension via URL hash!
+  function checkPupsisHashImport() {
+    const hash = window.location?.hash || '';
+    if (hash.startsWith('#pupsis-grades=')) {
+      const raw = decodeURIComponent(hash.slice('#pupsis-grades='.length));
+      const parsed = parsePupsisGrades(raw);
+      if (parsed.length) {
+        const sem = state.academics.semesters[0];
+        for (const s of parsed) sem.subjects.push({ id: uid('sub'), ...s });
+        persist({ resyncReminders: false });
+        ui.tab = 'grades';
+        showToast(`Auto-imported ${parsed.length} PUPSIS grades!`);
+      }
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    } else if (hash.startsWith('#pupsis-sched=')) {
+      const raw = decodeURIComponent(hash.slice('#pupsis-sched='.length));
+      const parsed = parsePupsisSchedule(raw);
+      if (parsed.length) {
+        parsed.forEach((c, idx) => {
+          state.academics.schedule.push({ id: uid('cls'), ...c, color: SUBJECT_COLORS[idx % SUBJECT_COLORS.length], cancelledToday: false });
+        });
+        persist();
+        ui.tab = 'schedule';
+        showToast(`Auto-imported ${parsed.length} PUPSIS classes!`);
+      }
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }
+
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && ui.modal) closeModal();
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -1553,27 +1944,24 @@ export async function mountApp(rootEl) {
     }
   });
 
-  // Refresh live countdowns every 30s cleanly without breaking active typing
   setInterval(() => {
     if (document.hidden || ui.modal) return;
     if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
     snap = computeSnapshot(state);
-    if (ui.tab === 'today' || ui.tab === 'schedule') {
-      renderView();
-    }
+    applyTheme(state.theme);
+    if (ui.tab === 'today' || ui.tab === 'schedule') renderView();
   }, 30_000);
 
-  // Boot!
+  checkPupsisHashImport();
   applyTheme(state.theme);
   configureSound();
   renderView();
   startDeskLoop();
 
-  // Sync reminders on boot
   syncScheduledReminders(snap?.reminders, snap?.schedule?.hero, state.reminders, {
     onInAppBanner: (t, b) => {
       sound.bell();
-      showToast(`🔔 ${t} — ${b}`, { duration: 6000 });
+      showToast(`🔔 ${t} — ${b}`, { duration: 5500 });
     },
   });
 

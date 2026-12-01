@@ -17,7 +17,16 @@ pub struct Subject {
 pub struct Semester {
     pub id: String,
     pub name: String,
+    pub term_type: String, // "regular" | "summer"
     pub subjects: Vec<Subject>,
+}
+
+pub fn is_summer_term(name: &str, term_type: &str) -> bool {
+    if term_type.eq_ignore_ascii_case("summer") || term_type.eq_ignore_ascii_case("midyear") {
+        return true;
+    }
+    let low = name.to_lowercase();
+    low.contains("summer") || low.contains("midyear") || low.contains("mid-year")
 }
 
 #[derive(Debug, Clone)]
@@ -325,9 +334,17 @@ pub fn parse_semesters_from_json(root: &JsonValue) -> (Vec<Semester>, String, bo
                     });
                 }
             }
+            let name = sem_v.str_or("name", "Semester");
+            let raw_tt = sem_v.str_or("termType", "");
+            let term_type = if is_summer_term(&name, &raw_tt) {
+                "summer".to_string()
+            } else {
+                "regular".to_string()
+            };
             semesters.push(Semester {
                 id: sem_v.str_or("id", ""),
-                name: sem_v.str_or("name", "Semester"),
+                name,
+                term_type,
                 subjects,
             });
         }
@@ -354,21 +371,56 @@ pub fn compute_grades_report(root: &JsonValue) -> JsonValue {
         .find(|s| s.id == active_id)
         .or_else(|| semesters.first());
 
-    let mut term_summaries: Vec<(String, String, GwaSummary)> = Vec::new();
+    let mut term_summaries: Vec<(String, String, bool, GwaSummary)> = Vec::new();
     for sem in &semesters {
-        let sum = compute_gwa(&sem.subjects, exclude_nstp, exclude_pe, &scale);
-        term_summaries.push((sem.id.clone(), sem.name.clone(), sum));
+        let is_sum = is_summer_term(&sem.name, &sem.term_type);
+        let mut sum = compute_gwa(&sem.subjects, exclude_nstp, exclude_pe, &scale);
+        if is_sum && scale == "pup" {
+            let total_acad = sum.graded_units + sum.pending_units;
+            if total_acad > 6.0 {
+                sum.standing = format!("Summer / Midyear ({:.0}u — exceeds 6u max)", total_acad);
+                sum.tone = "bad".to_string();
+            } else if total_acad < 2.0 {
+                sum.standing = format!("Summer / Midyear ({:.0}u — min 2u required)", total_acad);
+                sum.tone = "warn".to_string();
+            } else if let Some(val) = sum.gwa {
+                if val <= 1.75 && !sum.has_fail_or_inc {
+                    sum.standing = format!("Summer Honors Pace ({:.0}u · 2–6u)", total_acad);
+                    sum.tone = "good".to_string();
+                } else if val <= 3.00 && !sum.has_fail_or_inc {
+                    sum.standing = format!("Summer Good Standing ({:.0}u · 2–6u)", total_acad);
+                    sum.tone = "good".to_string();
+                }
+            }
+        }
+        term_summaries.push((sem.id.clone(), sem.name.clone(), is_sum, sum));
     }
 
     // Best term GWA across all semesters (lower is better for PUP, higher for 4.0)
     let best_gwa = term_summaries
         .iter()
-        .filter_map(|(_, _, s)| s.gwa)
+        .filter_map(|(_, _, _, s)| s.gwa)
         .reduce(|a, b| if scale == "pup" { a.min(b) } else { a.max(b) });
 
+    let active_is_summer = active_sem
+        .map(|s| is_summer_term(&s.name, &s.term_type))
+        .unwrap_or(false);
     let active_summary = active_sem
-        .map(|s| compute_gwa(&s.subjects, exclude_nstp, exclude_pe, &scale))
+        .and_then(|sem| term_summaries.iter().find(|(id, _, _, _)| id == &sem.id).map(|(_, _, _, s)| s.clone()))
         .unwrap_or_else(|| compute_gwa(&[], exclude_nstp, exclude_pe, &scale));
+
+    let active_acad_units = active_summary.graded_units + active_summary.pending_units;
+    let (load_status, load_message, min_units, max_units) = if active_is_summer {
+        if active_acad_units < 2.0 {
+            ("under", format!("Summer/Midyear requires 2–6 units (currently {:.0}u)", active_acad_units), 2.0, 6.0)
+        } else if active_acad_units > 6.0 {
+            ("over", format!("Exceeds PUP Summer/Midyear 6-unit maximum ({:.0}u / 6u)", active_acad_units), 2.0, 6.0)
+        } else {
+            ("valid", format!("Valid PUP Summer/Midyear load ({:.0}u of 2–6u)", active_acad_units), 2.0, 6.0)
+        }
+    } else {
+        ("valid", format!("Regular semester ({:.0} academic units)", active_acad_units), 15.0, 24.0)
+    };
 
     let is_personal_best = match (active_summary.gwa, best_gwa) {
         (Some(cur), Some(best)) => (cur - best).abs() < 0.0005 && term_summaries.len() >= 1,
@@ -381,12 +433,13 @@ pub fn compute_grades_report(root: &JsonValue) -> JsonValue {
 
     // Build chronological trend (oldest -> newest; UI stores newest first so reverse!)
     let mut trend = Vec::new();
-    for (id, name, sum) in term_summaries.iter().rev() {
+    for (id, name, is_sum, sum) in term_summaries.iter().rev() {
         if let Some(g) = sum.gwa {
             trend.push(JsonValue::obj(vec![
                 ("id", JsonValue::s(id.clone())),
                 ("label", JsonValue::s(short_term_label(name))),
                 ("fullName", JsonValue::s(name.clone())),
+                ("isSummer", JsonValue::b(*is_sum)),
                 ("gwa", JsonValue::n((g * 100.0).round() / 100.0)),
                 ("units", JsonValue::n(sum.graded_units)),
             ]));
@@ -454,6 +507,11 @@ pub fn compute_grades_report(root: &JsonValue) -> JsonValue {
         ("scale", JsonValue::s(scale)),
         ("activeSemesterId", JsonValue::s(active_sem.map(|s| s.id.as_str()).unwrap_or(""))),
         ("activeSemesterName", JsonValue::s(active_sem.map(|s| s.name.as_str()).unwrap_or("This term"))),
+        ("activeIsSummer", JsonValue::b(active_is_summer)),
+        ("minUnits", JsonValue::n(min_units)),
+        ("maxUnits", JsonValue::n(max_units)),
+        ("loadStatus", JsonValue::s(load_status)),
+        ("loadMessage", JsonValue::s(load_message)),
         ("current", summary_to_json(&active_summary)),
         ("overall", summary_to_json(&overall)),
         ("isPersonalBest", JsonValue::b(is_personal_best)),
@@ -484,11 +542,12 @@ pub fn compute_grades_report(root: &JsonValue) -> JsonValue {
             JsonValue::Array(
                 term_summaries
                     .into_iter()
-                    .map(|(id, name, s)| {
+                    .map(|(id, name, is_sum, s)| {
                         JsonValue::obj(vec![
                             ("id", JsonValue::s(id)),
                             ("name", JsonValue::s(name.clone())),
                             ("shortLabel", JsonValue::s(short_term_label(&name))),
+                            ("isSummer", JsonValue::b(is_sum)),
                             ("gwa", s.gwa.map(|g| JsonValue::n((g * 100.0).round() / 100.0)).unwrap_or(JsonValue::Null)),
                             ("units", JsonValue::n(s.graded_units)),
                             ("posted", JsonValue::i(s.posted_count as i64)),
@@ -848,5 +907,45 @@ mod tests {
         assert_eq!(items[0].str_or("code", ""), "COMP 20073");
         assert!((items[0].f64_or("grade", 0.0) - 1.25).abs() < 1e-6);
         assert_eq!(items[1].str_or("code", ""), "MATH 014");
+    }
+
+    #[test]
+    fn summer_term_enforces_two_to_six_unit_guide() {
+        let ok_state = crate::json::parse(r#"{
+            "academics": {
+                "activeSemesterId": "sum1",
+                "semesters": [{
+                    "id": "sum1",
+                    "name": "AY 2025-2026 · Summer / Midyear",
+                    "termType": "summer",
+                    "subjects": [
+                        {"id":"1","code":"GEED 008","title":"Ethics","units":3,"grade":1.25},
+                        {"id":"2","code":"GEED 009","title":"Rizal","units":3,"grade":1.50}
+                    ]
+                }]
+            }
+        }"#).unwrap();
+        let rep = compute_grades_report(&ok_state);
+        assert!(rep.bool_or("activeIsSummer", false));
+        assert_eq!(rep.str_or("loadStatus", ""), "valid");
+        assert_eq!(rep.f64_or("minUnits", 0.0), 2.0);
+        assert_eq!(rep.f64_or("maxUnits", 0.0), 6.0);
+
+        let over_state = crate::json::parse(r#"{
+            "academics": {
+                "activeSemesterId": "sum2",
+                "semesters": [{
+                    "id": "sum2",
+                    "name": "Summer 2026",
+                    "termType": "summer",
+                    "subjects": [
+                        {"id":"1","code":"SUB 1","title":"A","units":3,"grade":1.25},
+                        {"id":"2","code":"SUB 2","title":"B","units":3,"grade":1.25},
+                        {"id":"3","code":"SUB 3","title":"C","units":3,"grade":1.25}
+                    ]
+                }]
+            }
+        }"#).unwrap();
+        assert_eq!(compute_grades_report(&over_state).str_or("loadStatus", ""), "over");
     }
 }

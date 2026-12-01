@@ -1,7 +1,6 @@
 /* ==========================================================================
-   YUJIN's Desk v5 — Local-First State Store & Lossless Migration
-   Automatically migrates any existing v4 user data while cleanly removing
-   deprecated AI, cat, Body & Mind, flashcards, and decision helper fields.
+   YUJIN's Desk v5.1 — Local-First State Store & Lossless Migration
+   Zero LaTeX · Zero Cats · Academic + Life Tips · Summer/Midyear 2-6u Ready
    ========================================================================== */
 
 export const STORAGE_KEY = 'yujins_desk_v5';
@@ -32,24 +31,29 @@ export function detectDeviceName() {
   return 'Web Browser';
 }
 
-// Preserves the student's 16 Academic Tips (updated cleanly without removed AI/Health/Flashcard tabs)
 export const DEFAULT_TIPS = [
-  { id: 'tip_1',  num: 1,  title: 'Get enough of sleep 💤', note: 'Your brain consolidates formulas and reading while you sleep. Cramming on 3 hours wipes out recall.', action: null, pinned: true },
-  { id: 'tip_2',  num: 2,  title: 'Practice Tests', note: 'Simulate exam pressure early — close your notes and solve past problems under a hard timer.', action: { label: 'Start 25m Sprint', timer: 25 } },
-  { id: 'tip_3',  num: 3,  title: 'An extra learning resource.', note: 'If the prof’s slides don’t click, grab 1 solid YouTube playlist, textbook, or reviewer instead of rereading the same slide.', action: { label: 'Save Resource Note', tab: 'notes' } },
-  { id: 'tip_4',  num: 4,  title: 'Spaced Repetition', note: 'Revisit tough concepts at expanding gaps (1d → 3d → 7d → 14d) instead of cramming once.', action: null, pinned: true },
-  { id: 'tip_5',  num: 5,  title: 'Active Recall', note: 'Close the page and write out definitions or derivations from blank memory before checking.', action: { label: 'Open Study Notes', tab: 'notes' } },
-  { id: 'tip_6',  num: 6,  title: 'Always prepare for an exam (weeks prior)', note: 'Auto-priority markers start nudging you 14 days before any Exam task so you never panic-cram.', action: { label: 'Check Priority Queue', tab: 'tasks', sub: 'priority' } },
-  { id: 'tip_7',  num: 7,  title: "Parkinson's Law", note: 'Work expands to fill the time you give it. Shrink a 3-hour study block into a tight 25-minute sprint.', action: { label: 'Start 25m Limit', timer: 25 } },
-  { id: 'tip_8',  num: 8,  title: 'Sunk Cost Fallacy', note: 'Spent 2 hours making pretty notes that aren’t helping? Drop it and switch to solving problems. Don’t defend wasted time.', action: null },
-  { id: 'tip_9',  num: 9,  title: "Don't think about the hours", note: 'Track finished outputs ("5 calc problems", "1 lab done") instead of staring at how long you sat at your desk.', action: null },
-  { id: 'tip_10', num: 10, title: 'Teach it out loud', note: 'Explain a topic in simple words on paper or out loud. Any gap in your explanation shows exactly what to review.', action: { label: 'Write Summary Note', tab: 'notes' } },
-  { id: 'tip_11', num: 11, title: 'Give yourself a time limit', note: 'Set a hard stop before starting a task. Even 15 focused minutes beats 2 hours of half-scrolling.', action: { label: 'Start 15m Sprint', timer: 15 } },
-  { id: 'tip_12', num: 12, title: 'Tag notes', note: 'Use simple #tags (#math, #formula, #org, #exam) so you can find any reviewer in 2 seconds.', action: { label: 'Open Tagged Notes', tab: 'notes' } },
-  { id: 'tip_13', num: 13, title: 'Batching (group similar tasks, and start with easiest tasks)', note: 'Knock out small emails, org replies, or doc uploads in one batch starting from the easiest to build momentum.', action: { label: 'Open Split & Batch', tab: 'tasks', sub: 'split' } },
-  { id: 'tip_14', num: 14, title: 'Do fixed tasks first', note: 'Lock in non-negotiable deadlines and fixed classes first — mark tasks as Fixed to boost their priority marker.', action: { label: 'View Priority Queue', tab: 'tasks', sub: 'priority' } },
-  { id: 'tip_15', num: 15, title: 'Fix your documents early', note: 'COR, COG, resume, endorsement letters, and IDs take days to process. Track doc readiness inside Applications.', action: { label: 'Check Applications', tab: 'tasks', sub: 'apps' } },
-  { id: 'tip_16', num: 16, title: 'make a daily journal.', note: '3 honest lines a night clears mental clutter and helps you spot patterns in focus and energy.', action: { label: "Write Today's Journal", tab: 'notes', sub: 'journal' } },
+  // Academic Tips (all 16 student study rules preserved!)
+  { id: 'tip_1',  num: 1,  category: 'academic', title: 'Get enough sleep', note: 'Your brain consolidates formulas and reading while you sleep. Cramming on 3 hours wipes out recall.', action: null, pinned: true },
+  { id: 'tip_2',  num: 2,  category: 'academic', title: 'Practice tests', note: 'Simulate exam pressure early — close your notes and solve past problems under a hard timer.', action: { label: 'Start 25m Sprint', timer: 25 } },
+  { id: 'tip_3',  num: 3,  category: 'academic', title: 'An extra learning resource', note: 'If the prof’s slides don’t click, grab 1 solid YouTube playlist, textbook, or reviewer instead of rereading the same slide.', action: { label: 'Save Note', tab: 'notes' } },
+  { id: 'tip_4',  num: 4,  category: 'academic', title: 'Spaced repetition', note: 'Revisit tough concepts at expanding gaps (1d → 3d → 7d → 14d) instead of cramming once.', action: null, pinned: true },
+  { id: 'tip_5',  num: 5,  category: 'academic', title: 'Active recall', note: 'Close the page and write out definitions or derivations from blank memory before checking.', action: { label: 'Open Notes', tab: 'notes' } },
+  { id: 'tip_6',  num: 6,  category: 'academic', title: 'Always prepare for an exam weeks prior', note: 'Auto-priority markers start nudging you 14 days before any Exam task so you never panic-cram.', action: { label: 'Priority Queue', tab: 'tasks', sub: 'priority' } },
+  { id: 'tip_7',  num: 7,  category: 'academic', title: "Parkinson's Law", note: 'Work expands to fill the time you give it. Shrink a 3-hour study block into a tight 25-minute sprint.', action: { label: 'Start 25m Limit', timer: 25 } },
+  { id: 'tip_8',  num: 8,  category: 'academic', title: 'Sunk Cost Fallacy', note: 'Spent 2 hours making pretty notes that aren’t helping? Drop it and switch to solving problems.', action: null },
+  { id: 'tip_9',  num: 9,  category: 'academic', title: "Don't think about the hours", note: 'Track finished outputs ("5 calc problems", "1 lab done") instead of staring at the clock.', action: null },
+  { id: 'tip_10', num: 10, category: 'academic', title: 'Teach it out loud', note: 'Explain a topic in simple words on paper or out loud. Any gap shows exactly what to review.', action: { label: 'Write Summary', tab: 'notes' } },
+  { id: 'tip_11', num: 11, category: 'academic', title: 'Give yourself a time limit', note: 'Set a hard stop before starting a task. Even 15 focused minutes beats 2 hours of half-scrolling.', action: { label: 'Start 15m Sprint', timer: 15 } },
+  { id: 'tip_12', num: 12, category: 'academic', title: 'Tag notes', note: 'Use simple #tags (#math, #exam, #org) so you can find any reviewer in 2 seconds.', action: { label: 'Tagged Notes', tab: 'notes' } },
+  { id: 'tip_13', num: 13, category: 'academic', title: 'Batching (start with easiest tasks)', note: 'Knock out small emails, org replies, or doc uploads in one batch starting from the easiest.', action: { label: 'Split & Batch', tab: 'tasks', sub: 'split' } },
+  { id: 'tip_14', num: 14, category: 'academic', title: 'Do fixed tasks first', note: 'Lock in non-negotiable deadlines and fixed classes first — mark tasks as Fixed to boost priority.', action: { label: 'Priority Queue', tab: 'tasks', sub: 'priority' } },
+  { id: 'tip_15', num: 15, category: 'academic', title: 'Fix your documents early', note: 'COR, COG, resume, endorsement letters, and IDs take days to process. Track them in Applications.', action: { label: 'Applications', tab: 'tasks', sub: 'apps' } },
+  { id: 'tip_16', num: 16, category: 'academic', title: 'Make a daily journal', note: '3 honest lines a night clears mental clutter and helps you spot patterns in focus and energy.', action: { label: "Today's Journal", tab: 'notes', sub: 'journal' } },
+  // Starter Life Tips
+  { id: 'life_1', num: 1, category: 'life', title: 'Pay yourself first', note: 'Move your savings share into MP2 or a separate digital bank the same day allowance or freelance pay arrives.', action: { label: 'Open Money', tab: 'finance' }, pinned: true },
+  { id: 'life_2', num: 2, category: 'life', title: 'Sunday 15-minute desk reset', note: 'Clear loose tabs, review next week’s schedule, check upcoming bills, and pack your bag before Monday hits.', action: { label: 'Week Schedule', tab: 'schedule' } },
+  { id: 'life_3', num: 3, category: 'life', title: '2-minute rule for tiny chores', note: 'If replying to a message, washing your mug, or logging an expense takes under 2 minutes, do it immediately.', action: null },
+  { id: 'life_4', num: 4, category: 'life', title: 'Build a commute & energy buffer', note: 'Leave 15 minutes early for F2F classes and carry water — arriving calm changes the whole morning.', action: null },
 ];
 
 export const SUBJECT_COLORS = [
@@ -63,26 +67,29 @@ export function createStarterState() {
     settings: {
       currency: '₱',
       sfxEnabled: true,
-      sfxVolume: 0.5,
-      ambience: 'off', // 'off' | 'jazz' | 'rainjazz' | 'lofi' | 'rain' | 'brown'
-      gradeScale: 'pup', // 'pup' (1.00-5.00) | 'us4' (4.00)
+      sfxVolume: 0.52,
+      musicVolume: 0.55,
+      ambience: 'off', // 'off' | 'lofi' | 'jazz' | 'bossa' | 'piano' | 'rainjazz' | 'arcade'
+      gradeScale: 'pup',
       excludeNstp: true,
       excludePe: false,
       reduceMotion: false,
       compactMode: false,
       hideVacant: false,
       deskOwner: 'YUJIN',
+      timeOverride: 'auto', // 'auto' | 'morning' | 'noon' | 'sunset' | 'midnight'
+      lampOn: null,         // null = automatic based on time of day
     },
     theme: {
-      id: 'midnight', // midnight | maroon | matcha | espresso | slate | sakura | oat | morning | custom
+      id: 'midnight',
       name: 'Midnight Desk',
       accentHue: 38,
       lightness: 10,
-      pattern: 'dots',     // dots | grid | plus | checks | stars | none
-      corners: 'pixel',    // pixel | round | sharp
-      cardStyle: 'filled', // filled | tinted | outline
-      glow: 'full',        // full | calm | still
-      savedThemes: [],     // [{ id, name, code, accentHue, lightness, pattern, corners, cardStyle, glow }]
+      pattern: 'dots',
+      corners: 'pixel',
+      cardStyle: 'filled',
+      glow: 'full',
+      savedThemes: [],
     },
     reminders: {
       enabled: true,
@@ -127,6 +134,7 @@ export function createStarterState() {
         {
           id: 'sem_cur',
           name: 'AY 2026-2027 · 1st Sem',
+          termType: 'regular',
           subjects: [
             { id: 'sub_1', code: 'MATH 014', title: 'Differential Calculus', units: 3, grade: 1.50, excluded: false },
             { id: 'sub_2', code: 'COMP 006', title: 'Data Structures & Algorithms', units: 3, grade: 1.25, excluded: false },
@@ -138,8 +146,18 @@ export function createStarterState() {
           ],
         },
         {
+          id: 'sem_sum',
+          name: 'AY 2025-2026 · Summer / Midyear',
+          termType: 'summer',
+          subjects: [
+            { id: 'sub_s1', code: 'GEED 008', title: 'Ethics', units: 3, grade: 1.25, excluded: false },
+            { id: 'sub_s2', code: 'GEED 009', title: 'Life and Works of Rizal', units: 3, grade: 1.50, excluded: false },
+          ],
+        },
+        {
           id: 'sem_prev',
           name: 'AY 2025-2026 · 2nd Sem',
+          termType: 'regular',
           subjects: [
             { id: 'sub_p1', code: 'MATH 013', title: 'College Algebra & Trig', units: 3, grade: 1.50, excluded: false },
             { id: 'sub_p2', code: 'COMP 002', title: 'Computer Programming 1', units: 3, grade: 1.25, excluded: false },
@@ -147,17 +165,6 @@ export function createStarterState() {
             { id: 'sub_p4', code: 'GEED 005', title: 'Purposive Communication', units: 3, grade: 1.75, excluded: false },
             { id: 'sub_p5', code: 'PATHFIT 1', title: 'Movement Competency Training', units: 2, grade: 1.25, excluded: false },
             { id: 'sub_p6', code: 'CWTS 001', title: 'Civic Welfare Training Service 1', units: 3, grade: 1.25, excluded: true },
-          ],
-        },
-        {
-          id: 'sem_prev2',
-          name: 'AY 2025-2026 · 1st Sem',
-          subjects: [
-            { id: 'sub_p21', code: 'COMP 001', title: 'Introduction to Computing', units: 3, grade: 1.50, excluded: false },
-            { id: 'sub_p22', code: 'MATH 011', title: 'Discrete Structures 1', units: 3, grade: 1.75, excluded: false },
-            { id: 'sub_p23', code: 'GEED 003', title: 'The Contemporary World', units: 3, grade: 1.50, excluded: false },
-            { id: 'sub_p24', code: 'GEED 007', title: 'Science, Technology & Society', units: 3, grade: 1.25, excluded: false },
-            { id: 'sub_p25', code: 'GEED 010', title: 'Filipinolohiya at Pambansang Kaunlaran', units: 3, grade: 1.50, excluded: false },
           ],
         },
       ],
@@ -206,7 +213,7 @@ export function createStarterState() {
           deadline: todayISO(14),
           minGwa: 2.00,
           link: '',
-          notes: 'Showcase YUJIN’s Desk Rust + WASM architecture!',
+          notes: 'Highlight YUJIN’s Desk Rust + WASM architecture!',
           docs: [
             { name: '1-Page Updated Resume', done: true },
             { name: 'GitHub Portfolio Links', done: false },
@@ -257,20 +264,20 @@ export function createStarterState() {
       items: [
         {
           id: 'n_1',
-          title: 'MATH 014 — Derivative Cheat Sheet',
+          title: 'MATH 014 — Derivative Rules Reviewer',
           subject: 'MATH 014',
-          tags: ['math', 'formula', 'exam'],
+          tags: ['math', 'exam'],
           pinned: true,
-          body: '- Product rule: $\\frac{d}{dx}[f(x)g(x)] = f\'(x)g(x) + f(x)g\'(x)$\n- Quotient rule: $\\frac{d}{dx}\\left[\\frac{f(x)}{g(x)}\\right] = \\frac{f\'(x)g(x) - f(x)g\'(x)}{[g(x)]^2}$\n- Chain rule: $$\\frac{d}{dx}[f(g(x))] = f\'(g(x)) \\cdot g\'(x)$$\n- [ ] Drill 5 timed past-exam items before Friday',
+          body: '- Product Rule: (f * g)\' = f\'g + fg\'\n- Quotient Rule: (f / g)\' = (f\'g - fg\') / g^2\n- Chain Rule: outer derivative times inner derivative\n- Extra resource: Prof Leonard & Organic Chemistry Tutor\n- [ ] Drill 5 timed past-exam items before Friday',
           updatedAt: todayISO(-1),
         },
         {
           id: 'n_2',
-          title: 'COMP 006 — Data Structures Big-O Quick Table',
+          title: 'COMP 006 — Data Structures Complexity Notes',
           subject: 'COMP 006',
           tags: ['coding', 'exam'],
           pinned: false,
-          body: '- Binary Search (sorted array): $O(\\log n)$\n- Hash Table Lookup (avg): $O(1)$\n- Merge Sort (worst): $O(n \\log n)$\n- [x] Implement linked list insert & reverse\n- [ ] Write unit tests before Lab submission',
+          body: '- Binary Search (sorted array): O(log n)\n- Hash Table Lookup (average): O(1)\n- Merge Sort (worst case): O(n log n)\n- [x] Implement linked list insert & reverse\n- [ ] Write unit tests before Lab submission',
           updatedAt: todayISO(0),
         },
       ],
@@ -291,13 +298,9 @@ export function createStarterState() {
 export function loadState() {
   try {
     const rawV5 = localStorage.getItem(STORAGE_KEY);
-    if (rawV5) {
-      return hydrateState(JSON.parse(rawV5));
-    }
+    if (rawV5) return hydrateState(JSON.parse(rawV5));
     const rawLegacy = localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (rawLegacy) {
-      return hydrateState(JSON.parse(rawLegacy));
-    }
+    if (rawLegacy) return hydrateState(JSON.parse(rawLegacy));
   } catch (_) {}
   return createStarterState();
 }
@@ -306,12 +309,31 @@ export function hydrateState(parsed) {
   const base = createStarterState();
   if (!parsed || typeof parsed !== 'object') return base;
 
+  // Preserve both default tips and any user-added custom Academic/Life tips!
+  const incomingTips = Array.isArray(parsed.academics?.tips) ? parsed.academics.tips : [];
+  const defaultMap = new Map(DEFAULT_TIPS.map((t) => [t.id, t]));
+  const mergedTips = DEFAULT_TIPS.map((def) => {
+    const old = incomingTips.find((x) => x.id === def.id);
+    return { ...def, pinned: old ? Boolean(old.pinned) : Boolean(def.pinned) };
+  });
+  for (const t of incomingTips) {
+    if (t && t.id && !defaultMap.has(t.id)) {
+      mergedTips.push({
+        id: t.id,
+        num: t.num || mergedTips.length + 1,
+        category: t.category === 'life' ? 'life' : 'academic',
+        title: String(t.title || 'Tip'),
+        note: String(t.note || ''),
+        action: t.action || null,
+        pinned: Boolean(t.pinned),
+        custom: true,
+      });
+    }
+  }
+
   const merged = {
     version: 5,
-    settings: {
-      ...base.settings,
-      ...(parsed.settings || {}),
-    },
+    settings: { ...base.settings, ...(parsed.settings || {}) },
     theme: {
       ...base.theme,
       ...(parsed.theme || {}),
@@ -322,34 +344,25 @@ export function hydrateState(parsed) {
       ...(parsed.reminders || {}),
       custom: Array.isArray(parsed.reminders?.custom) ? parsed.reminders.custom : base.reminders.custom,
     },
-    sync: {
-      ...base.sync,
-      ...(parsed.sync || {}),
-    },
-    meta: {
-      ...base.meta,
-      ...(parsed.meta || {}),
-    },
+    sync: { ...base.sync, ...(parsed.sync || {}) },
+    meta: { ...base.meta, ...(parsed.meta || {}) },
     doneHistory: Array.isArray(parsed.doneHistory) ? parsed.doneHistory : base.doneHistory,
     academics: {
       activeSemesterId: parsed.academics?.activeSemesterId || base.academics.activeSemesterId,
       targetGwa: Number(parsed.academics?.targetGwa) || base.academics.targetGwa,
       programUnits: Number(parsed.academics?.programUnits) || base.academics.programUnits,
       semesters: Array.isArray(parsed.academics?.semesters) && parsed.academics.semesters.length
-        ? parsed.academics.semesters
+        ? parsed.academics.semesters.map((s) => ({
+            ...s,
+            termType: s.termType || (/summer|midyear|mid-year/i.test(s.name || '') ? 'summer' : 'regular'),
+          }))
         : base.academics.semesters,
       schedule: Array.isArray(parsed.academics?.schedule)
-        ? parsed.academics.schedule.map((c, idx) => ({
-            ...c,
-            color: c.color || SUBJECT_COLORS[idx % SUBJECT_COLORS.length],
-          }))
+        ? parsed.academics.schedule.map((c, idx) => ({ ...c, color: c.color || SUBJECT_COLORS[idx % SUBJECT_COLORS.length] }))
         : base.academics.schedule,
       tasks: Array.isArray(parsed.academics?.tasks) ? parsed.academics.tasks : base.academics.tasks,
       applications: Array.isArray(parsed.academics?.applications) ? parsed.academics.applications : base.academics.applications,
-      tips: DEFAULT_TIPS.map((t) => {
-        const old = Array.isArray(parsed.academics?.tips) ? parsed.academics.tips.find((x) => x.id === t.id) : null;
-        return { ...t, pinned: old ? Boolean(old.pinned) : Boolean(t.pinned) };
-      }),
+      tips: mergedTips,
     },
     finance: {
       transactions: Array.isArray(parsed.finance?.transactions) ? parsed.finance.transactions : base.finance.transactions,
@@ -362,7 +375,6 @@ export function hydrateState(parsed) {
     },
   };
 
-  // Strip any removed legacy keys from settings
   delete merged.settings.aiProvider;
   delete merged.settings.aiApiKey;
   delete merged.settings.aiModel;

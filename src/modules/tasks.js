@@ -1,10 +1,6 @@
 /* ==========================================================================
-   YUJIN's Desk v5 — Tasks (Corkboard & Priority Workbench)
-   Subtabs:
-     1. Priority Queue (Rust auto-priority markers + Stamp-Alone Done)
-     2. Academic vs Work/Org Split (separate buckets + batch filter)
-     3. Applications Tracker (Internships, Scholarships, OJTs + Doc checklists)
-     4. Academic Tips Bank (All 16 student study tips + Focus Sprint timer)
+   YUJIN's Desk v5.1 — Tasks (Corkboard Workbench + Academic & Life Tips)
+   Clean non-redundant badges · Add custom Academic & Life Tips · 7-day momentum
    ========================================================================== */
 
 import { esc } from '../core/utils.js';
@@ -13,9 +9,11 @@ import { renderDeskBanner } from './desk-banner.js';
 
 function renderTaskRow(t, ui, { showBucket = true } = {}) {
   const isStamping = ui.stampingTaskId === t.id;
+  // Avoid redundant label when marker & dueWord say the same thing (e.g. "TOMORROW" + "Tomorrow")
+  const showDueWord = t.dueWord && t.dueWord.toUpperCase() !== String(t.marker || '').toUpperCase();
   return `
     <div class="yd-due-row ${isStamping ? 'is-stamping' : ''}" data-due-id="${esc(t.id)}">
-      <button class="yd-done-box" data-action="stamp-done" data-id="${esc(t.id)}" aria-label="Mark ${esc(t.title)} done">
+      <button type="button" class="yd-done-box" data-action="stamp-done" data-id="${esc(t.id)}" aria-label="Mark ${esc(t.title)} done">
         <span class="yd-checkbox ${isStamping ? 'is-checked' : ''}">${isStamping ? pixelIcon('check', 12) : ''}</span>
         <span class="yd-label">Done</span>
       </button>
@@ -23,15 +21,13 @@ function renderTaskRow(t, ui, { showBucket = true } = {}) {
         <div class="yd-due-title">${esc(t.title)}</div>
         <div class="yd-due-meta">
           <span class="yd-pill yd-pill-${esc(t.tone || 'muted')}">${esc(t.marker || 'TASK')}</span>
-          <span class="yd-tone-${esc(t.tone || 'muted')}">${esc(t.dueWord || '')}</span>
-          ${t.context ? ` · <span>${esc(t.context)}</span>` : ''}
-          ${showBucket ? ` · <span class="yd-tag-mini">${t.bucket === 'org' ? 'Org/Work' : 'Academic'}</span>` : ''}
-          ${t.effortMins ? ` · <span>${t.effortMins}m</span>` : ''}
+          ${showDueWord ? `<span class="yd-tone-${esc(t.tone || 'muted')}">${esc(t.dueWord)}</span>` : ''}
+          ${t.context ? `<span class="yd-tag-mini">${esc(t.context)}</span>` : ''}
+          ${showBucket ? `<span class="yd-tag-mini">${t.bucket === 'org' ? 'Org/Work' : 'Academic'}</span>` : ''}
+          ${t.effortMins ? `<span class="yd-caption yd-muted">${t.effortMins}m</span>` : ''}
         </div>
       </div>
-      <div class="yd-row-gap">
-        <button class="yd-icon-btn" data-action="delete-task" data-id="${esc(t.id)}" title="Delete task" aria-label="Delete task">×</button>
-      </div>
+      <button type="button" class="yd-icon-btn" data-action="delete-task" data-id="${esc(t.id)}" title="Delete task" aria-label="Delete task">×</button>
       <span class="yd-stamp-inline ${isStamping ? 'is-visible' : ''}">DONE</span>
     </div>
   `;
@@ -41,10 +37,15 @@ export function renderTasksView(state, snap, ui) {
   const sub = ui.tasksSub || 'priority';
   const deadlines = snap?.deadlines || {};
   const ranked = (deadlines.ranked || []).filter((r) => r.source === 'task');
+  const urgentCount = ranked.filter((r) => r.overdue || r.daysLeft <= 1).length;
   const apps = state.academics?.applications || [];
-  const tips = state.academics?.tips || [];
+  const allTips = state.academics?.tips || [];
+  const tipCat = ui.tipCategory || 'all';
   const overallGwa = snap?.grades?.overall?.gwa;
   const batchFilter = ui.batchFilter || 'all';
+
+  const momentum = Array.isArray(deadlines.momentum7d) ? deadlines.momentum7d : [];
+  const maxMom = Math.max(1, ...momentum.map((m) => Number(m.count || 0)));
 
   let contentHtml = '';
 
@@ -52,11 +53,11 @@ export function renderTasksView(state, snap, ui) {
     contentHtml = `
       <div class="yd-card yd-notch">
         <div class="yd-card-head">
-          <div>
+          <div class="yd-grow">
             <div class="yd-label yd-muted">AUTOMATED PRIORITY QUEUE</div>
-            <div class="yd-caption yd-muted">Scored in Rust: overdue, fixed deadlines, 14-day exam prep, and quick wins</div>
+            <div class="yd-caption yd-muted">Ranked by overdue, fixed deadlines, 14-day exam prep & quick wins</div>
           </div>
-          <button class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-quick-add">${pixelIcon('plus', 13)} Add Task</button>
+          <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-quick-add">${pixelIcon('plus', 13)} Add Task</button>
         </div>
         ${ranked.length === 0 ? `
           <div class="yd-empty-inline"><span class="yd-good-dot">${pixelIcon('check', 15)}</span><span>Everything cleared!</span></div>
@@ -64,10 +65,29 @@ export function renderTasksView(state, snap, ui) {
         ${ui.undoTask ? `
           <div class="yd-undo-strip">
             <span>Marked <strong>${esc(ui.undoTask.title)}</strong> done</span>
-            <button class="yd-btn yd-btn-accent yd-btn-xs" data-action="undo-done">Undo</button>
+            <button type="button" class="yd-btn yd-btn-accent yd-btn-xs" data-action="undo-done">Undo</button>
           </div>
         ` : ''}
       </div>
+
+      <section class="yd-card yd-notch" style="margin-top:14px;">
+        <div class="yd-card-head" style="margin-bottom:8px;">
+          <span class="yd-label yd-muted">7-DAY COMPLETION MOMENTUM</span>
+          <span class="yd-pill yd-pill-good">${deadlines.completionPct || 0}% done</span>
+        </div>
+        <div class="yd-mom-bars">
+          ${momentum.map((m) => {
+            const h = Math.max(8, Math.round((Number(m.count || 0) / maxMom) * 56));
+            return `
+              <div class="yd-mom-col">
+                <span class="yd-caption yd-mono">${m.count || ''}</span>
+                <div class="yd-mom-bar ${m.count > 0 ? 'is-lit' : ''}" style="height:${h}px"></div>
+                <span class="yd-label yd-muted">${esc(m.day)}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
     `;
   } else if (sub === 'split') {
     const tags = [...new Set(ranked.map((t) => t.batchTag).filter(Boolean))];
@@ -77,16 +97,16 @@ export function renderTasksView(state, snap, ui) {
 
     contentHtml = `
       <div class="yd-chip-strip">
-        <button class="yd-chip ${batchFilter === 'all' ? 'is-active' : ''}" data-action="batch-filter" data-tag="all">All batches</button>
+        <button type="button" class="yd-chip ${batchFilter === 'all' ? 'is-active' : ''}" data-action="batch-filter" data-tag="all">All batches</button>
         ${tags.map((tg) => `
-          <button class="yd-chip ${batchFilter === tg ? 'is-active' : ''}" data-action="batch-filter" data-tag="${esc(tg)}">#${esc(tg)}</button>
+          <button type="button" class="yd-chip ${batchFilter === tg ? 'is-active' : ''}" data-action="batch-filter" data-tag="${esc(tg)}">#${esc(tg)}</button>
         `).join('')}
       </div>
       <div class="yd-split-grid">
         <section class="yd-card yd-notch">
           <div class="yd-card-head">
             <span class="yd-label yd-accent-text">ACADEMIC (${acadList.length})</span>
-            <button class="yd-link-btn yd-accent-text" data-action="open-quick-add" data-bucket="academic">+ Add</button>
+            <button type="button" class="yd-link-btn yd-accent-text" data-action="open-quick-add" data-bucket="academic">+ Add</button>
           </div>
           <div class="yd-due-list">
             ${acadList.length ? acadList.map((t) => renderTaskRow(t, ui, { showBucket: false })).join('') : '<div class="yd-caption yd-muted">No open academic tasks.</div>'}
@@ -95,7 +115,7 @@ export function renderTasksView(state, snap, ui) {
         <section class="yd-card yd-notch">
           <div class="yd-card-head">
             <span class="yd-label yd-good">WORK & STUDENT ORG (${orgList.length})</span>
-            <button class="yd-link-btn yd-good" data-action="open-quick-add" data-bucket="org">+ Add</button>
+            <button type="button" class="yd-link-btn yd-good" data-action="open-quick-add" data-bucket="org">+ Add</button>
           </div>
           <div class="yd-due-list">
             ${orgList.length ? orgList.map((t) => renderTaskRow(t, ui, { showBucket: false })).join('') : '<div class="yd-caption yd-muted">No open org/work tasks.</div>'}
@@ -107,7 +127,7 @@ export function renderTasksView(state, snap, ui) {
     contentHtml = `
       <div class="yd-toolbar-row">
         <div class="yd-caption yd-muted">Track internships, scholarships, OJTs & document readiness early.</div>
-        <button class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-add-app">${pixelIcon('plus', 13)} New Application</button>
+        <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-add-app">${pixelIcon('plus', 13)} New Application</button>
       </div>
       <div class="yd-apps-grid">
         ${apps.map((app) => {
@@ -118,7 +138,7 @@ export function renderTasksView(state, snap, ui) {
           return `
             <article class="yd-card yd-notch yd-app-card">
               <div class="yd-card-head">
-                <div>
+                <div class="yd-grow">
                   <span class="yd-pill yd-pill-accent">${esc(app.category || 'Application')}</span>
                   <div class="yd-hero-title" style="margin-top:6px;">${esc(app.title)}</div>
                   <div class="yd-caption yd-muted">${esc(app.org || '')} · Due ${esc(app.deadline || 'TBA')}</div>
@@ -147,8 +167,8 @@ export function renderTasksView(state, snap, ui) {
                 `).join('')}
               </div>
               <div class="yd-card-foot">
-                <button class="yd-link-btn yd-muted" data-action="add-app-doc" data-id="${esc(app.id)}">+ Add doc</button>
-                <button class="yd-link-btn yd-bad-text" data-action="delete-app" data-id="${esc(app.id)}">Remove</button>
+                <button type="button" class="yd-link-btn yd-muted" data-action="add-app-doc" data-id="${esc(app.id)}">+ Add doc</button>
+                <button type="button" class="yd-link-btn yd-bad-text" data-action="delete-app" data-id="${esc(app.id)}">Remove</button>
               </div>
             </article>
           `;
@@ -156,64 +176,92 @@ export function renderTasksView(state, snap, ui) {
       </div>
     `;
   } else {
-    // 16 Academic Tips Bank + Built-in Focus Sprint Timer
+    // Academic Tips + Life Tips Bank + Focus Sprint Timer
     const timerSecs = ui.timerSecs || 0;
     const mins = Math.floor(timerSecs / 60);
     const secs = timerSecs % 60;
+    const acadCount = allTips.filter((t) => (t.category || 'academic') === 'academic').length;
+    const lifeCount = allTips.filter((t) => t.category === 'life').length;
+    const shownTips = tipCat === 'all'
+      ? allTips
+      : allTips.filter((t) => (t.category || 'academic') === tipCat);
+
     contentHtml = `
       <div class="yd-card yd-notch yd-timer-card">
         <div class="yd-card-head">
-          <div>
+          <div class="yd-grow">
             <div class="yd-label yd-accent-text">FOCUS SPRINT TIMER (PARKINSON'S LAW)</div>
             <div class="yd-caption yd-muted">Give yourself a hard time limit — start small and build momentum.</div>
           </div>
           <div class="yd-timer-readout yd-mono">${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}</div>
         </div>
-        <div class="yd-row-gap" style="margin-top:10px;flex-wrap:wrap;">
-          <button class="yd-btn yd-btn-accent yd-btn-sm" data-action="start-timer" data-mins="15">15m Sprint</button>
-          <button class="yd-btn yd-btn-ghost yd-btn-sm" data-action="start-timer" data-mins="25">25m Pomodoro</button>
-          <button class="yd-btn yd-btn-ghost yd-btn-sm" data-action="start-timer" data-mins="45">45m Deep Block</button>
-          ${ui.timerRunning ? `<button class="yd-btn yd-btn-ghost yd-btn-sm" data-action="stop-timer">Stop</button>` : ''}
+        <div class="yd-row-gap yd-wrap" style="margin-top:10px;">
+          <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="start-timer" data-mins="15">15m Sprint</button>
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="start-timer" data-mins="25">25m Pomodoro</button>
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="start-timer" data-mins="45">45m Deep Block</button>
+          ${ui.timerRunning ? `<button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="stop-timer">Stop</button>` : ''}
         </div>
       </div>
 
+      <div class="yd-toolbar-row">
+        <div class="yd-chip-strip" style="margin-bottom:0;">
+          <button type="button" class="yd-chip ${tipCat === 'all' ? 'is-active' : ''}" data-action="tip-cat" data-cat="all">All (${allTips.length})</button>
+          <button type="button" class="yd-chip ${tipCat === 'academic' ? 'is-active' : ''}" data-action="tip-cat" data-cat="academic">Academic (${acadCount})</button>
+          <button type="button" class="yd-chip ${tipCat === 'life' ? 'is-active' : ''}" data-action="tip-cat" data-cat="life">Life Tips (${lifeCount})</button>
+        </div>
+        <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-add-tip">${pixelIcon('plus', 13)} Add Tip</button>
+      </div>
+
       <div class="yd-tips-grid">
-        ${tips.map((tip) => `
-          <div class="yd-card yd-tip-card">
-            <div class="yd-card-head">
-              <span class="yd-pill yd-pill-accent">#${tip.num}</span>
-              ${tip.action ? (tip.action.timer
-                ? `<button class="yd-link-btn yd-accent-text" data-action="start-timer" data-mins="${tip.action.timer}">${esc(tip.action.label)} →</button>`
-                : `<button class="yd-link-btn yd-accent-text" data-action="nav" data-tab="${esc(tip.action.tab)}" ${tip.action.sub ? `data-sub="${esc(tip.action.sub)}"` : ''}>${esc(tip.action.label)} →</button>`) : ''}
+        ${shownTips.map((tip) => {
+          const isLife = tip.category === 'life';
+          return `
+            <div class="yd-card yd-tip-card">
+              <div class="yd-card-head">
+                <div class="yd-row-gap">
+                  <span class="yd-pill ${isLife ? 'yd-pill-good' : 'yd-pill-accent'}">${isLife ? 'LIFE' : 'ACAD'} #${tip.num}</span>
+                </div>
+                <div class="yd-row-gap">
+                  ${tip.action ? (tip.action.timer
+                    ? `<button type="button" class="yd-link-btn yd-accent-text" data-action="start-timer" data-mins="${tip.action.timer}">${esc(tip.action.label)} →</button>`
+                    : `<button type="button" class="yd-link-btn yd-accent-text" data-action="nav" data-tab="${esc(tip.action.tab)}" ${tip.action.sub ? `data-sub="${esc(tip.action.sub)}"` : ''}>${esc(tip.action.label)} →</button>`) : ''}
+                  ${tip.custom ? `<button type="button" class="yd-icon-btn" data-action="delete-tip" data-id="${esc(tip.id)}" aria-label="Delete tip">×</button>` : ''}
+                </div>
+              </div>
+              <div class="yd-hero-title" style="font-size:15px;margin:8px 0 4px;">${esc(tip.title)}</div>
+              <div class="yd-caption yd-muted">${esc(tip.note)}</div>
             </div>
-            <div class="yd-hero-title" style="font-size:15px;margin:6px 0 4px;">${esc(tip.title)}</div>
-            <div class="yd-caption yd-muted">${esc(tip.note)}</div>
-          </div>
-        `).join('')}
+          `;
+        }).join('')}
       </div>
     `;
   }
 
+  const timerDispMins = ui.timerRunning ? Math.max(1, Math.ceil((ui.timerSecs || 0) / 60)) : 25;
+
   return `
     <div class="yd-page">
       <header class="yd-page-head">
-        <div>
-          <h1 class="yd-title">Tasks & Workbench</h1>
+        <div class="yd-grow">
+          <h1 class="yd-title">Tasks & Tips</h1>
           <div class="yd-caption yd-muted">${deadlines.acadOpen || 0} academic · ${deadlines.orgOpen || 0} org/work · ${apps.length} applications</div>
         </div>
-        <button class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-quick-add">${pixelIcon('plus', 14)} Quick Add</button>
+        <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-quick-add">${pixelIcon('plus', 14)} Quick Add</button>
       </header>
 
       ${renderDeskBanner('tasks', {
-        badgeText: `${deadlines.completionPct || 0}% COMPLETE`,
-        metricPct: deadlines.completionPct || 50,
+        badgeText: `${ranked.length} PINNED · ${deadlines.completionPct || 0}%`,
+        metricPct: timerDispMins,
+        itemCount: ranked.length,
+        accentCount: urgentCount,
+        timeOverride: state.settings?.timeOverride || 'auto',
       })}
 
       <div class="yd-subtabs" role="tablist">
-        <button class="yd-subtab ${sub === 'priority' ? 'is-active' : ''}" data-action="tasks-sub" data-sub="priority">Priority Queue</button>
-        <button class="yd-subtab ${sub === 'split' ? 'is-active' : ''}" data-action="tasks-sub" data-sub="split">Acad vs Org/Work</button>
-        <button class="yd-subtab ${sub === 'apps' ? 'is-active' : ''}" data-action="tasks-sub" data-sub="apps">Applications (${apps.length})</button>
-        <button class="yd-subtab ${sub === 'tips' ? 'is-active' : ''}" data-action="tasks-sub" data-sub="tips">16 Study Tips</button>
+        <button type="button" class="yd-subtab ${sub === 'priority' ? 'is-active' : ''}" data-action="tasks-sub" data-sub="priority">Priority</button>
+        <button type="button" class="yd-subtab ${sub === 'split' ? 'is-active' : ''}" data-action="tasks-sub" data-sub="split">Acad vs Org</button>
+        <button type="button" class="yd-subtab ${sub === 'apps' ? 'is-active' : ''}" data-action="tasks-sub" data-sub="apps">Apps (${apps.length})</button>
+        <button type="button" class="yd-subtab ${sub === 'tips' ? 'is-active' : ''}" data-action="tasks-sub" data-sub="tips">Tips (${allTips.length})</button>
       </div>
 
       ${contentHtml}

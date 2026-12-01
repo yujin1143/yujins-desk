@@ -1,12 +1,6 @@
 /* ==========================================================================
-   YUJIN's Desk v5 — Schedule (IntPortal Pixel Week + Day View + 4-Week Heatmap)
-   Features:
-     - 60fps Rust Pixel Wall Planner & Clock Shelf Banner
-     - 7x4 Four-Week Deadline Pixel Heatmap in header
-     - Smooth Day / Week Switch + Hide Vacant Classes toggle
-     - Free-gap bands + live gliding now-line
-     - Stepped pixel class blocks with ONLINE / VACANT / MOVED stamps
-     - Class Detail Sheet + PUPSIS COR Importer + `.ics` Export with VALARM
+   YUJIN's Desk v5.1 — Schedule (Pixel Week + Day View + PUPSIS Sync)
+   Live Wall Planner desk scene reflects your actual class count!
    ========================================================================== */
 
 import { esc } from '../core/utils.js';
@@ -42,15 +36,15 @@ export function renderScheduleView(state, snap, ui) {
   const heatmap = Array.isArray(sched.heatmap) ? sched.heatmap : [];
   const todayName = sched.todayName || 'Mon';
   const nowMins = Number(sched.nowMins || 0);
-  const mode = ui.schedMode || 'day'; // 'day' | 'week'
+  const mode = ui.schedMode || 'day';
   const selectedDay = ui.schedDay || todayName;
   const hideVacant = Boolean(state.settings?.hideVacant);
   const classes = (state.academics?.schedule || []).filter((c) => !hideVacant || (!c.cancelledToday && c.mode !== 'Vacant'));
+  const selectedCount = classes.filter((c) => c.day === selectedDay).length;
 
-  // Build 7x4 pixel heatmap
   const heatmapHtml = `
     <div class="yd-heatmap-wrap" title="Due over the next 4 weeks">
-      <div class="yd-label yd-muted" style="text-align:right;margin-bottom:4px;">DUE, NEXT 4 WEEKS</div>
+      <div class="yd-label yd-muted" style="text-align:right;margin-bottom:4px;">4-WEEK DUE MAP</div>
       <div class="yd-heatmap-grid">
         ${heatmap.map((cell) => {
           const cls = [
@@ -65,13 +59,11 @@ export function renderScheduleView(state, snap, ui) {
     </div>
   `;
 
-  // Count deadlines per weekday for this week (pin dots on day strip)
   const weekDuePins = {};
   heatmap.slice(0, 7).forEach((cell, i) => {
     if (cell.count > 0) weekDuePins[DAYS[i]] = cell.overdue ? 'bad' : 'accent';
   });
 
-  // Day view content
   let bodyHtml = '';
   if (mode === 'day') {
     const dayClasses = classes
@@ -95,7 +87,7 @@ export function renderScheduleView(state, snap, ui) {
       const isDone = !isVacant && selectedDay === todayName && nowMins >= c.en;
       const stateCls = isVacant ? 'vacant' : (isNow ? 'now' : (isDone ? 'done' : 'upcoming'));
       rows.push(`
-        <button class="yd-class-row is-${stateCls}" data-action="open-class-sheet" data-id="${esc(c.id)}">
+        <button type="button" class="yd-class-row is-${stateCls}" data-action="open-class-sheet" data-id="${esc(c.id)}">
           <div class="yd-class-times">
             <div class="yd-time-start">${esc(c.start ? fmt12(c.st) : 'TBA')}</div>
             <div class="yd-time-end">${esc(c.end ? fmt12(c.en) : '')}</div>
@@ -119,12 +111,12 @@ export function renderScheduleView(state, snap, ui) {
       <div class="yd-day-strip" role="tablist">
         ${DAYS.map((d) => {
           const active = d === selectedDay;
-          const hasClasses = classes.some((c) => c.day === d);
+          const cnt = classes.filter((c) => c.day === d).length;
           const pin = weekDuePins[d];
           return `
-            <button class="yd-day-pill ${active ? 'is-active' : ''} ${d === todayName ? 'is-today' : ''}" data-action="sched-day" data-day="${d}">
+            <button type="button" class="yd-day-pill ${active ? 'is-active' : ''} ${d === todayName ? 'is-today' : ''}" data-action="sched-day" data-day="${d}">
               <span class="yd-label">${d.toUpperCase()}</span>
-              <span class="yd-day-count">${hasClasses ? classes.filter((c) => c.day === d).length : '·'}</span>
+              <span class="yd-day-count">${cnt || '·'}</span>
               ${pin ? `<span class="yd-due-pin is-${pin}"></span>` : ''}
             </button>
           `;
@@ -134,13 +126,12 @@ export function renderScheduleView(state, snap, ui) {
         ${rows.length ? rows.join('') : `
           <div class="yd-card yd-empty-card">
             <div class="yd-hero-title">No classes on ${esc(selectedDay)}</div>
-            <div class="yd-caption yd-muted">Rest up, catch up on deep work, or add a class below.</div>
+            <div class="yd-caption yd-muted">Rest up, focus on deep work, or add a class above.</div>
           </div>
         `}
       </div>
     `;
   } else {
-    // Pixel Week Grid (7:00 AM to 8:00 PM)
     const START_H = 7;
     const END_H = 20;
     const TOTAL_MINS = (END_H - START_H) * 60;
@@ -157,7 +148,7 @@ export function renderScheduleView(state, snap, ui) {
         <div class="yd-week-headers" style="grid-template-columns: 44px repeat(${displayDays.length}, minmax(0, 1fr));">
           <div></div>
           ${displayDays.map((d) => `
-            <button class="yd-wk-head ${d === todayName ? 'is-today' : ''}" data-action="sched-day-jump" data-day="${d}">
+            <button type="button" class="yd-wk-head ${d === todayName ? 'is-today' : ''}" data-action="sched-day-jump" data-day="${d}">
               <span class="yd-label">${d.toUpperCase()}</span>
               ${weekDuePins[d] ? `<span class="yd-due-pin is-${weekDuePins[d]}"></span>` : ''}
             </button>
@@ -183,17 +174,17 @@ export function renderScheduleView(state, snap, ui) {
                   const en = parseMins(c.end);
                   if (st === null) return '';
                   const top = Math.max(0, Math.round((st - START_H * 60) * PX_PER_MIN));
-                  const h = Math.max(30, Math.round(((en ?? st + 90) - st) * PX_PER_MIN) - 2);
+                  const h = Math.max(32, Math.round(((en ?? st + 90) - st) * PX_PER_MIN) - 2);
                   const isVacant = c.cancelledToday || c.mode === 'Vacant';
                   const isDone = !isVacant && d === todayName && nowMins >= (en ?? st + 90);
                   const isLive = !isVacant && d === todayName && nowMins >= st && nowMins < (en ?? st + 90);
                   return `
-                    <button class="yd-wk-block ${isVacant ? 'is-vacant' : ''} ${isDone ? 'is-done' : ''} ${isLive ? 'is-live' : ''}"
+                    <button type="button" class="yd-wk-block ${isVacant ? 'is-vacant' : ''} ${isDone ? 'is-done' : ''} ${isLive ? 'is-live' : ''}"
                             style="top:${top}px; height:${h}px; --blk-color:${esc(c.color || 'var(--accent)')};"
                             data-action="open-class-sheet" data-id="${esc(c.id)}">
                       ${isVacant ? '<span class="yd-blk-stamp">VACANT</span>' : (c.mode !== 'F2F' ? `<span class="yd-blk-stamp">${esc(c.mode.toUpperCase())}</span>` : '')}
                       <span class="yd-blk-code">${esc(c.code)}</span>
-                      <span class="yd-blk-title">${esc(c.title)}</span>
+                      ${h >= 46 ? `<span class="yd-blk-title">${esc(c.title)}</span>` : ''}
                     </button>
                   `;
                 }).join('')}
@@ -205,38 +196,40 @@ export function renderScheduleView(state, snap, ui) {
     `;
   }
 
-  // TBA / Flexible Classes
   const tbaClasses = classes.filter((c) => c.day === 'TBA' || !c.start);
 
   return `
     <div class="yd-page">
       <header class="yd-page-head">
-        <div>
+        <div class="yd-grow">
           <h1 class="yd-title">Schedule</h1>
-          <div class="yd-caption yd-muted">${sched.totalWeeklyClasses || 0} active classes · Tap any block to edit</div>
+          <div class="yd-caption yd-muted">${sched.totalWeeklyClasses || 0} weekly classes · Tap any block to edit</div>
         </div>
         ${heatmapHtml}
       </header>
 
       ${renderDeskBanner('schedule', {
-        badgeText: `${selectedDay.toUpperCase()} · ${mode === 'week' ? 'PIXEL WEEK' : 'DAY VIEW'}`,
+        badgeText: `${selectedDay.toUpperCase()} · ${selectedCount} CLASS${selectedCount === 1 ? '' : 'ES'}`,
         metricPct: 72,
+        itemCount: sched.totalWeeklyClasses || 0,
+        accentCount: selectedCount,
+        timeOverride: state.settings?.timeOverride || 'auto',
       })}
 
       <div class="yd-seg-switch">
-        <button class="yd-seg-btn ${mode === 'day' ? 'is-active' : ''}" data-action="sched-mode" data-mode="day">Day</button>
-        <button class="yd-seg-btn ${mode === 'week' ? 'is-active' : ''}" data-action="sched-mode" data-mode="week">Week</button>
+        <button type="button" class="yd-seg-btn ${mode === 'day' ? 'is-active' : ''}" data-action="sched-mode" data-mode="day">Day</button>
+        <button type="button" class="yd-seg-btn ${mode === 'week' ? 'is-active' : ''}" data-action="sched-mode" data-mode="week">Week</button>
       </div>
 
       <div class="yd-toolbar-row">
         <label class="yd-check-label">
           <input type="checkbox" class="yd-pix-check" data-action="toggle-hide-vacant" ${hideVacant ? 'checked' : ''}/>
-          <span>Hide vacant classes</span>
+          <span>Hide vacant</span>
         </label>
-        <div class="yd-row-gap">
-          <button class="yd-btn yd-btn-ghost yd-btn-sm" data-action="open-add-class">${pixelIcon('plus', 14)} Add Class</button>
-          <button class="yd-btn yd-btn-ghost yd-btn-sm" data-action="open-pupsis-sched">PUPSIS Paste</button>
-          <button class="yd-btn yd-btn-accent yd-btn-sm" data-action="export-ics">Export .ics</button>
+        <div class="yd-row-gap yd-wrap">
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="open-add-class">${pixelIcon('plus', 14)} Add Class</button>
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="open-pupsis-hub" data-mode="sched">${pixelIcon('sync', 14)} PUPSIS Sync</button>
+          <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="export-ics">Export .ics</button>
         </div>
       </div>
 
@@ -247,7 +240,7 @@ export function renderScheduleView(state, snap, ui) {
           <div class="yd-label yd-muted" style="margin-bottom:8px;">FLEXIBLE / TBA SCHEDULE</div>
           <div class="yd-timeline">
             ${tbaClasses.map((c) => `
-              <button class="yd-class-row" data-action="open-class-sheet" data-id="${esc(c.id)}">
+              <button type="button" class="yd-class-row" data-action="open-class-sheet" data-id="${esc(c.id)}">
                 <div class="yd-class-times"><div class="yd-time-start">TBA</div></div>
                 <div class="yd-class-bar" style="background:${esc(c.color || 'var(--accent)')}"></div>
                 <div class="yd-class-info">

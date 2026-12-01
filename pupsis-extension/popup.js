@@ -1,13 +1,14 @@
 const urlInput = document.getElementById('url');
 const statusEl = document.getElementById('status');
 
-chrome.storage.sync.get(['mingmingUrl'], (res) => {
-  if (res.mingmingUrl) urlInput.value = res.mingmingUrl;
+chrome.storage.sync.get(['yujinDeskUrl', 'mingmingUrl'], (res) => {
+  const saved = res.yujinDeskUrl || res.mingmingUrl;
+  if (saved) urlInput.value = saved;
 });
 
 document.getElementById('save').addEventListener('click', () => {
-  const mingmingUrl = urlInput.value.trim();
-  chrome.storage.sync.set({ mingmingUrl }, () => {
-    statusEl.textContent = mingmingUrl ? 'Saved! Open PUPSIS and click Send.' : 'Cleared (clipboard-only mode).';
+  const yujinDeskUrl = urlInput.value.trim();
+  chrome.storage.sync.set({ yujinDeskUrl, mingmingUrl: yujinDeskUrl }, () => {
+    statusEl.textContent = yujinDeskUrl ? 'Saved! Open PUPSIS and click Send.' : 'Cleared (clipboard-only mode).';
   });
 });

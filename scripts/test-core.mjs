@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Comprehensive verification test suite for YUJIN's Desk v5.0 (Rust WASM + All 7 Desk Views)
+ * Comprehensive verification test suite for YUJIN's Desk v5.1 (Rust WASM + All 7 Desk Views)
  */
 import assert from 'node:assert/strict';
 import { createStarterState, hydrateState } from '../src/core/store.js';
@@ -17,6 +17,8 @@ import {
   decodeThemeCode,
 } from '../src/core/wasm-bridge.js';
 import { DESK_SECTIONS, renderPixelNum, pixelIcon } from '../src/core/pixel-art.js';
+import { MUSIC_TRACKS } from '../src/core/sound.js';
+import { TIME_PHASES, resolveTimePhase } from '../src/modules/desk-banner.js';
 import { renderTodayView } from '../src/modules/today.js';
 import { renderScheduleView } from '../src/modules/schedule.js';
 import { renderGradesView } from '../src/modules/grades.js';
@@ -35,7 +37,7 @@ assert.equal(snap.ok, true);
 assert.equal(snap.engine, 'rust-core-5.0');
 assert.ok(snap.grades.current.gwa > 1.0 && snap.grades.current.gwa < 1.6);
 assert.equal(snap.grades.isPersonalBest, true);
-assert.equal(snap.grades.trend.length, 3);
+assert.ok(snap.grades.trend.length >= 3);
 assert.equal(snap.schedule.hero.status, 'in_session');
 assert.equal(snap.schedule.heatmap.length, 28);
 assert.ok(snap.deadlines.ranked.length >= 5);
@@ -43,23 +45,48 @@ assert.ok(snap.finance.netWorth > 0);
 assert.ok(snap.reminders.upcoming.length >= 1);
 console.log('✓ 2. Full Rust snapshot verified (Grades, Trend, Schedule, Heatmap, Deadlines, Finance, Reminders)');
 
-// 3. Natural language quick deadline parser
+// 3. PUP Summer / Midyear term 2u-6u guide validation
+const summerState = structuredClone(state);
+const summerSem = summerState.academics.semesters.find((s) => s.termType === 'summer' || /summer|midyear/i.test(s.name));
+assert.ok(summerSem, 'Starter state should include a Summer / Midyear term');
+summerState.academics.activeSemesterId = summerSem.id;
+const summerSnapValid = computeSnapshot(summerState, { todayIso: '2026-11-30', wdIdx: 0, nowMins: 8 * 60 });
+assert.equal(summerSnapValid.grades.activeIsSummer, true);
+assert.equal(summerSnapValid.grades.minUnits, 2);
+assert.equal(summerSnapValid.grades.maxUnits, 6);
+assert.equal(summerSnapValid.grades.loadStatus, 'valid');
+
+// Test under-load (< 2u) and over-load (> 6u)
+summerSem.subjects = [{ id: 's-u1', code: 'PE 001', title: 'Mini', units: 1, grade: 1.25 }];
+const summerSnapUnder = computeSnapshot(summerState, { todayIso: '2026-11-30', wdIdx: 0, nowMins: 8 * 60 });
+assert.equal(summerSnapUnder.grades.loadStatus, 'under');
+
+summerSem.subjects = [
+  { id: 's-o1', code: 'COMP 101', title: 'Course A', units: 3, grade: 1.25 },
+  { id: 's-o2', code: 'COMP 102', title: 'Course B', units: 3, grade: 1.50 },
+  { id: 's-o3', code: 'GEED 103', title: 'Course C', units: 2, grade: 1.25 },
+];
+const summerSnapOver = computeSnapshot(summerState, { todayIso: '2026-11-30', wdIdx: 0, nowMins: 8 * 60 });
+assert.equal(summerSnapOver.grades.loadStatus, 'over');
+console.log('✓ 3. PUP Summer / Midyear 2u–6u unit guide (under / valid / over) verified in Rust WASM');
+
+// 4. Natural language quick deadline parser
 const q = parseQuickDeadline('quiz MATH 014 fri', ['MATH 014', 'COMP 006']);
 assert.equal(q.kind, 'Quiz');
 assert.equal(q.subject, 'MATH 014');
 assert.ok(q.dueDate.length === 10);
-console.log('✓ 3. Live natural-language deadline parser verified in Rust WASM');
+console.log('✓ 4. Live natural-language deadline parser verified in Rust WASM');
 
-// 4. PUPSIS Grades & Schedule parsers + ICS export
+// 5. PUPSIS Grades & Schedule parsers + ICS export
 const parsedGrades = parsePupsisGrades('COMP 20073\tData Structures\t3.0\t1.25\nMATH 014 Calculus 3 1.50');
 assert.equal(parsedGrades.length, 2);
 const parsedSched = parsePupsisSchedule('COMP 006 | DSA | MWF 10:30AM-12:00PM | Lab 302');
 assert.equal(parsedSched.length, 3);
 const ics = exportIcs(state, 15);
 assert.ok(ics.includes('BEGIN:VCALENDAR') && ics.includes('TRIGGER:-PT15M'));
-console.log('✓ 4. PUPSIS Grades/Schedule Rust parsers & ICS VALARM export verified');
+console.log('✓ 5. PUPSIS Grades/Schedule Rust parsers & ICS VALARM export verified');
 
-// 5. Theme Picker presets, WCAG contrast clamping & YJD1 share code
+// 6. Theme Picker presets, WCAG contrast clamping & YJD1 share code
 const presets = listThemePresets();
 assert.equal(presets.length, 8);
 for (const p of presets) {
@@ -73,47 +100,84 @@ const code = encodeThemeCode({ name: 'Study Gold', accentHue: 42, lightness: 12,
 assert.ok(code.startsWith('YJD1.'));
 const decoded = decodeThemeCode(code);
 assert.equal(decoded.name, 'Study Gold');
-console.log('✓ 5. All 8 Desk Rooms + WCAG contrast clamp + YJD1 share code verified');
+console.log('✓ 6. All 8 Desk Rooms + WCAG contrast clamp + YJD1 share code verified');
 
-// 6. Lossless v4 -> v5 migration strips deprecated cat/AI/health/flashcard fields cleanly
+// 7. Lossless v4 -> v5 migration strips deprecated cat/AI/health/flashcard fields & preserves custom tips
 const migrated = hydrateState({
   settings: { aiApiKey: 'secret', pawSfx: true, gradeScale: 'pup' },
   cat: { name: 'Mingming' },
-  academics: { semesters: state.academics.semesters },
+  academics: {
+    semesters: state.academics.semesters,
+    tips: [{ id: 'custom-tip-1', category: 'life', title: 'Stretch Every Hour', note: 'Walk 2 minutes between sprints.', custom: true }],
+  },
 });
 assert.equal(migrated.version, 5);
 assert.equal(migrated.cat, undefined);
 assert.equal(migrated.settings.aiApiKey, undefined);
 assert.equal(migrated.settings.pawSfx, undefined);
-console.log('✓ 6. Lossless v4→v5 migration cleanly removes deprecated cat/AI fields');
+assert.ok(migrated.academics.tips.some((t) => t.id === 'custom-tip-1' && t.category === 'life'), 'Custom life tip must survive hydration');
+console.log('✓ 7. Lossless migration removes legacy cat/AI fields while preserving custom tips');
 
-// 7. Render EVERY single view + subtab and verify zero removed features appear
-const ui = { schedMode: 'day', schedDay: 'Mon', tasksSub: 'priority', finSub: 'cashflow', notesSub: 'notes', deskSub: 'themes' };
+// 8. Time-of-Day ambience & 6-track Music Jukebox
+assert.equal(TIME_PHASES.length, 4);
+assert.equal(resolveTimePhase('morning').id, 'morning');
+assert.equal(resolveTimePhase('noon').id, 'noon');
+assert.equal(resolveTimePhase('sunset').id, 'sunset');
+assert.equal(resolveTimePhase('midnight').id, 'midnight');
+assert.ok(MUSIC_TRACKS.length >= 6, 'Must have at least 6 lively music tracks');
+console.log(`✓ 8. Time-of-Day ambience (4 phases) & ${MUSIC_TRACKS.length}-track Desk Jukebox verified`);
+
+// 9. Render EVERY single view + subtab and enforce v5.1 layout/feature contracts
+const ui = { schedMode: 'day', schedDay: 'Mon', tasksSub: 'priority', tipsCat: 'all', finSub: 'cashflow', notesSub: 'notes', deskSub: 'themes' };
+const gradesHtml = renderGradesView(state, snap);
+const summerGradesHtml = renderGradesView(summerState, summerSnapValid);
+const tasksTipsHtml = renderTasksView(state, snap, { ...ui, tasksSub: 'tips' });
+const financeCashHtml = renderFinanceView(state, snap, { ...ui, finSub: 'cashflow' });
+const financeInvHtml = renderFinanceView(state, snap, { ...ui, finSub: 'invest' });
+const notesHtml = renderNotesView(state, snap, { ...ui, notesSub: 'notes' });
+const deskMotionHtml = renderDeskView(state, snap, { ...ui, deskSub: 'motion' }, { presets, activeTheme: presets[0], shareCode: code });
+
+assert.ok(!/FINANCE\s*(&amp;|&)\s*SAVINGS SNAPSHOT/i.test(gradesHtml), 'Finance Snapshot must NOT appear in Grades');
+assert.ok(/PUPSIS Sync/i.test(gradesHtml), 'Grades must expose PUPSIS Sync');
+assert.ok(/2u–6u|2u-6u|Summer|Midyear/i.test(summerGradesHtml), 'Summer Grades view must render 2u–6u guide banner');
+
+assert.ok(/FINANCE\s*(&amp;|&)\s*SAVINGS SNAPSHOT/i.test(financeCashHtml), 'Finance Snapshot must live in Finance');
+assert.ok(/data-action="edit-inv"/i.test(financeInvHtml), 'Finance Holdings must include Edit button');
+assert.ok(/data-action="edit-budget"/i.test(financeCashHtml), 'Finance must allow editing budget cap');
+
+assert.ok(/data-action="open-add-tip"/i.test(tasksTipsHtml), 'Tasks Tips must include + Add Tip button');
+assert.ok(/Life Tips/i.test(tasksTipsHtml) && /Academic/i.test(tasksTipsHtml), 'Tasks Tips must support Academic & Life tips');
+
+assert.ok(!/LaTeX|\\frac|\\int/i.test(notesHtml), 'Notes must have zero LaTeX syntax or references');
+assert.ok(/Cozy Jazz Trio/i.test(deskMotionHtml) && /Sunny Bossa/i.test(deskMotionHtml), 'Desk Studio must render lively multi-track jukebox');
+assert.ok(/Morning Sunlight/i.test(deskMotionHtml) && /Midnight/i.test(deskMotionHtml), 'Desk Studio must render Time-of-Day lighting picker');
+
 const renders = [
   renderTodayView(state, snap, ui),
   renderScheduleView(state, snap, { ...ui, schedMode: 'day' }),
   renderScheduleView(state, snap, { ...ui, schedMode: 'week' }),
-  renderGradesView(state, snap),
+  gradesHtml,
+  summerGradesHtml,
   renderTasksView(state, snap, { ...ui, tasksSub: 'priority' }),
   renderTasksView(state, snap, { ...ui, tasksSub: 'split' }),
   renderTasksView(state, snap, { ...ui, tasksSub: 'apps' }),
-  renderTasksView(state, snap, { ...ui, tasksSub: 'tips' }),
-  renderFinanceView(state, snap, { ...ui, finSub: 'cashflow' }),
-  renderFinanceView(state, snap, { ...ui, finSub: 'invest' }),
-  renderNotesView(state, snap, { ...ui, notesSub: 'notes' }),
+  tasksTipsHtml,
+  financeCashHtml,
+  financeInvHtml,
+  notesHtml,
   renderNotesView(state, snap, { ...ui, notesSub: 'journal' }),
   renderDeskView(state, snap, { ...ui, deskSub: 'themes' }, { presets, activeTheme: presets[0], shareCode: code }),
   renderDeskView(state, snap, { ...ui, deskSub: 'reminders' }, { presets, activeTheme: presets[0], shareCode: code }),
-  renderDeskView(state, snap, { ...ui, deskSub: 'motion' }, { presets, activeTheme: presets[0], shareCode: code }),
+  deskMotionHtml,
   renderDeskView(state, snap, { ...ui, deskSub: 'sync' }, { presets, activeTheme: presets[0], shareCode: code }),
 ];
 
 for (const [idx, html] of renders.entries()) {
   assert.ok(html.length > 400, `Render #${idx} unexpectedly short`);
-  assert.ok(!/Mingming|Body & Mind|Personal Trainer|Flashcards|Decision Helper|Ask AI/i.test(html), `Removed feature leaked in render #${idx}`);
+  assert.ok(!/Mingming|Body & Mind|Personal Trainer|Flashcards|Decision Helper|Ask AI|LaTeX/i.test(html), `Removed feature leaked in render #${idx}`);
 }
 assert.equal(DESK_SECTIONS.length, 7);
-assert.ok(renderPixelNum('1.28').includes('<svg'));
+assert.ok(renderPixelNum('₱42,500').includes('<svg'));
 assert.ok(pixelIcon('today').includes('<svg'));
-console.log(`✓ 7. All ${renders.length} views & subtabs rendered cleanly with ZERO removed features`);
-console.log('\nALL V5.0 RUST WASM + FULL-VIEW TESTS PASSED! ✓');
+console.log(`✓ 9. All ${renders.length} views & subtabs verified with ZERO removed/LaTeX leaks`);
+console.log('\nALL V5.1 RUST WASM + FULL-VIEW TESTS PASSED! ✓');

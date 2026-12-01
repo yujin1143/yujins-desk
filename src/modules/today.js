@@ -1,11 +1,6 @@
 /* ==========================================================================
-   YUJIN's Desk v5 — Today (Desk Hub)
-   IntPortal-inspired clean daily flow:
-     1. Live 60fps Rust Pixel Study Desk Banner
-     2. Up Next / In Session Hero with crisp SVG Pixel Numerals
-     3. Unified Due Card (Stamp-Alone Done + 5s Undo + Quick +Add Ticket)
-     4. Today's Classes with Free-Gap Bands
-     5. GPA & Cashflow At-a-Glance Strip
+   YUJIN's Desk v5.1 — Today (Study Desk Hub)
+   Clean spacing, zero text overlaps, live data-reflecting Rust Study Desk.
    ========================================================================== */
 
 import { esc, fmtMoney } from '../core/utils.js';
@@ -32,24 +27,24 @@ export function renderTodayView(state, snap, ui) {
   const doneTodayList = (state.doneHistory || []).slice(0, 4);
   const totalSegmentCount = Math.min(8, dueSoon.length + doneTodayList.length);
   const filledSegments = Math.min(totalSegmentCount, doneTodayList.length);
+  const urgentCount = ranked.filter((d) => d.overdue || d.daysLeft <= 1).length;
 
   const syncLine = state.sync?.lastSynced
     ? `Synced ${state.sync.lastSynced}`
     : (reminders.count > 0 ? `Next alert: ${reminders.nextSummary}` : 'Offline-first · Rust WASM');
 
-  // Build Hero Card (Up Next / In Session)
   let heroHtml = '';
   if (hero.status === 'none') {
     heroHtml = `
       <div class="yd-card yd-notch yd-hero-card">
-        <div class="yd-hero-top">
-          <div>
+        <div class="yd-card-head">
+          <div class="yd-grow">
             <div class="yd-label yd-muted">DESK STATUS</div>
             <div class="yd-hero-title">All clear on today's schedule</div>
-            <div class="yd-caption yd-muted">Add classes in Schedule or import your PUPSIS COR.</div>
+            <div class="yd-caption yd-muted">Add classes in Schedule or sync directly from PUPSIS.</div>
           </div>
-          <button class="yd-btn yd-btn-accent" data-action="nav" data-tab="schedule">
-            ${pixelIcon('schedule', 15)} Open Schedule
+          <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="nav" data-tab="schedule">
+            ${pixelIcon('schedule', 14)} Schedule
           </button>
         </div>
       </div>
@@ -65,14 +60,12 @@ export function renderTodayView(state, snap, ui) {
             <div class="yd-hero-code">${esc(hero.code)}</div>
             <div class="yd-hero-title">${esc(hero.title)}</div>
             <div class="yd-hero-meta">
-              ${esc(hero.timeRange || '')}
-              ${hero.room ? ` · ${esc(hero.room)}` : ''}
-              ${hero.prof ? ` · ${esc(hero.prof)}` : ''}
+              ${esc(hero.timeRange || '')}${hero.room ? ` · ${esc(hero.room)}` : ''}${hero.prof ? ` · ${esc(hero.prof)}` : ''}
             </div>
           </div>
           <div class="yd-hero-right">
-            <div class="yd-hero-num" data-count-key="today-hero">
-              ${renderPixelNum(isLive ? hero.countdownLabel : (hero.heroNum || '--'), { height: 34 })}
+            <div class="yd-hero-num">
+              ${renderPixelNum(isLive ? hero.countdownLabel : (hero.heroNum || '--'), { height: 32 })}
             </div>
             <div class="yd-label yd-muted" style="text-align:right;margin-top:4px;">
               ${isLive ? 'LEFT' : esc(hero.dayTag || 'TODAY')}
@@ -93,7 +86,6 @@ export function renderTodayView(state, snap, ui) {
     `;
   }
 
-  // Build Unified Due Card with Stamp-Alone Done rows
   const segmentsHtml = totalSegmentCount > 1
     ? `<div class="yd-seg-bar" aria-label="${filledSegments} of ${totalSegmentCount} done">${
         Array.from({ length: totalSegmentCount }, (_, i) => `<span class="yd-seg ${i < filledSegments ? 'is-filled' : ''}"></span>`).join('')
@@ -111,11 +103,11 @@ export function renderTodayView(state, snap, ui) {
         return `
           <div class="yd-due-row ${isStamping ? 'is-stamping' : ''}" data-due-id="${esc(item.id)}">
             ${isApp
-              ? `<button class="yd-done-box" data-action="nav" data-tab="tasks" data-sub="apps" aria-label="Open application">
+              ? `<button type="button" class="yd-done-box" data-action="nav" data-tab="tasks" data-sub="apps" aria-label="Open application">
                    <span class="yd-checkbox"></span>
                    <span class="yd-label">App</span>
                  </button>`
-              : `<button class="yd-done-box" data-action="stamp-done" data-id="${esc(item.id)}" aria-label="Mark ${esc(item.title)} done">
+              : `<button type="button" class="yd-done-box" data-action="stamp-done" data-id="${esc(item.id)}" aria-label="Mark ${esc(item.title)} done">
                    <span class="yd-checkbox ${isStamping ? 'is-checked' : ''}">${isStamping ? pixelIcon('check', 12) : ''}</span>
                    <span class="yd-label">Done</span>
                  </button>`
@@ -123,9 +115,9 @@ export function renderTodayView(state, snap, ui) {
             <div class="yd-due-body">
               <div class="yd-due-title">${esc(item.title)}</div>
               <div class="yd-due-meta">
-                <span class="yd-tone-${esc(item.tone)}">${esc(item.dueWord)}</span>
-                ${item.context ? ` · <span>${esc(item.context)}</span>` : ''}
-                ${item.bucket === 'org' ? ' · <span class="yd-tag-mini">Org/Work</span>' : ''}
+                <span class="yd-pill yd-pill-${esc(item.tone || 'muted')}">${esc(item.dueWord)}</span>
+                ${item.context ? `<span class="yd-tag-mini">${esc(item.context)}</span>` : ''}
+                ${item.bucket === 'org' ? '<span class="yd-tag-mini">Org/Work</span>' : ''}
               </div>
             </div>
             <span class="yd-stamp-inline ${isStamping ? 'is-visible' : ''}">DONE</span>
@@ -133,7 +125,6 @@ export function renderTodayView(state, snap, ui) {
         `;
       }).join('');
 
-  // Build Today's Classes + Free Gap Bands
   const timelineHtml = timeline.length === 0
     ? `<div class="yd-card yd-muted yd-caption" style="padding:16px;">No classes scheduled for ${esc(sched.todayName || 'today')}. ${
         sched.tomorrowFirst
@@ -149,7 +140,7 @@ export function renderTodayView(state, snap, ui) {
           `;
         }
         return `
-          <button class="yd-class-row is-${esc(row.state)}" data-action="open-class-sheet" data-id="${esc(row.id)}">
+          <button type="button" class="yd-class-row is-${esc(row.state)}" data-action="open-class-sheet" data-id="${esc(row.id)}">
             <div class="yd-class-times">
               <div class="yd-time-start">${esc(row.startLabel)}</div>
               <div class="yd-time-end">${esc(row.endLabel)}</div>
@@ -171,12 +162,12 @@ export function renderTodayView(state, snap, ui) {
   return `
     <div class="yd-page">
       <header class="yd-page-head">
-        <div>
+        <div class="yd-grow">
           <h1 class="yd-title">${esc(formatHeaderDate())}</h1>
           <div class="yd-caption yd-muted">${esc(syncLine)}</div>
         </div>
         <div class="yd-head-actions">
-          <button class="yd-btn yd-btn-ghost yd-btn-sm" data-action="open-quick-add">
+          <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-quick-add">
             ${pixelIcon('plus', 14)} Quick Due
           </button>
         </div>
@@ -185,18 +176,21 @@ export function renderTodayView(state, snap, ui) {
       ${renderDeskBanner('today', {
         badgeText: `${deadlines.activeCount || 0} DUE · GPA ${grades.current?.gwaText || '--'}`,
         metricPct: deadlines.completionPct || 50,
+        itemCount: deadlines.activeCount || 0,
+        accentCount: urgentCount,
+        timeOverride: state.settings?.timeOverride || 'auto',
       })}
 
       ${heroHtml}
 
       <section class="yd-card yd-notch yd-due-card">
         <div class="yd-card-head">
-          <div class="yd-label yd-muted">DUE</div>
+          <div class="yd-label yd-muted">DUE SOON</div>
           <div class="yd-row-gap">
-            <button class="yd-link-btn yd-accent-text" data-action="open-quick-add">
+            <button type="button" class="yd-link-btn yd-accent-text" data-action="open-quick-add">
               ${pixelIcon('plus', 13)} Add
             </button>
-            <button class="yd-link-btn yd-muted" data-action="nav" data-tab="tasks">All tasks →</button>
+            <button type="button" class="yd-link-btn yd-muted" data-action="nav" data-tab="tasks">All tasks →</button>
           </div>
         </div>
         ${segmentsHtml}
@@ -204,12 +198,12 @@ export function renderTodayView(state, snap, ui) {
         ${ui.undoTask ? `
           <div class="yd-undo-strip">
             <span>Marked <strong>${esc(ui.undoTask.title)}</strong> done</span>
-            <button class="yd-btn yd-btn-accent yd-btn-xs" data-action="undo-done">Undo</button>
+            <button type="button" class="yd-btn yd-btn-accent yd-btn-xs" data-action="undo-done">Undo</button>
           </div>
         ` : (doneTodayList.length > 0 ? `
           <div class="yd-done-week-foot">
-            <span class="yd-label yd-muted">DONE THIS WEEK · ${doneTodayList.length}</span>
-            <span class="yd-caption yd-muted">${esc(doneTodayList[0].title)}</span>
+            <span class="yd-label yd-muted">DONE RECENTLY · ${doneTodayList.length}</span>
+            <span class="yd-caption yd-muted yd-ellipsis">${esc(doneTodayList[0].title)}</span>
           </div>
         ` : '')}
       </section>
@@ -217,21 +211,21 @@ export function renderTodayView(state, snap, ui) {
       <section class="yd-section">
         <div class="yd-section-head">
           <span class="yd-label yd-muted">TODAY'S CLASSES</span>
-          <button class="yd-link-btn yd-muted" data-action="nav" data-tab="schedule">Week view →</button>
+          <button type="button" class="yd-link-btn yd-muted" data-action="nav" data-tab="schedule">Week view →</button>
         </div>
         <div class="yd-timeline">${timelineHtml}</div>
       </section>
 
       <section class="yd-glance-grid">
-        <button class="yd-card yd-glance-tile" data-action="nav" data-tab="grades">
+        <button type="button" class="yd-card yd-glance-tile" data-action="nav" data-tab="grades">
           <div class="yd-label yd-muted">THIS TERM GPA</div>
           <div class="yd-glance-val yd-accent-text">${renderPixelNum(grades.current?.gwaText || '--', { height: 28 })}</div>
           <div class="yd-caption yd-muted">${esc(grades.current?.standing || 'Add grades')}</div>
         </button>
-        <button class="yd-card yd-glance-tile" data-action="nav" data-tab="finance">
+        <button type="button" class="yd-card yd-glance-tile" data-action="nav" data-tab="finance">
           <div class="yd-label yd-muted">MONTHLY NET</div>
-          <div class="yd-glance-val yd-good">${esc(fmtMoney(finance.netCashflow || 0, cur))}</div>
-          <div class="yd-caption yd-muted">${Math.round(finance.savingsRate || 0)}% savings rate · Net worth ${esc(fmtMoney(finance.netWorth || 0, cur))}</div>
+          <div class="yd-glance-val yd-good yd-money">${esc(fmtMoney(finance.netCashflow || 0, cur))}</div>
+          <div class="yd-caption yd-muted">${Math.round(finance.savingsRate || 0)}% savings · Net worth ${esc(fmtMoney(finance.netWorth || 0, cur))}</div>
         </button>
       </section>
     </div>

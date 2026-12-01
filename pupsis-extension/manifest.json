@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "YUJIN's Desk — PUPSIS Bridge",
-  "version": "1.1.0",
-  "description": "Safely copy or send your PUPSIS Grades & Class Schedule tables straight into YUJIN's Desk in 1 click. Zero passwords stored.",
+  "version": "1.2.0",
+  "description": "Safely copy or send your PUPSIS Grades & Class Schedule tables straight into YUJIN's Desk v5.1 in 1 click. Zero passwords stored.",
   "permissions": ["storage"],
   "action": {
     "default_popup": "popup.html",
