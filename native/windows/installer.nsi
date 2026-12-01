@@ -2,7 +2,7 @@
 
 !define APP_NAME "YUJIN's Desk"
 !define APP_EXE "YUJINs-Desk.exe"
-!define APP_VERSION "5.1.0"
+!define APP_VERSION "5.1.1"
 !define APP_PUBLISHER "YUJIN"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\YUJINsDesk"
 
@@ -18,7 +18,7 @@ Unicode true
 !define MUI_UNICON "yujins-desk.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Welcome to ${APP_NAME} v${APP_VERSION}"
-!define MUI_WELCOMEPAGE_TEXT "Fast, offline-first Rust installation for YUJIN's Desk (v${APP_VERSION}) — PUPSIS GPA & trend stats, Pixel Week schedule, unified deadlines, outside-the-app Windows notifications, themes, finance vault, and tagged notes.$\r$\n$\r$\nNo admin password required. Your data stays private on your PC."
+!define MUI_WELCOMEPAGE_TEXT "Fast, offline-first Rust installation for YUJIN's Desk (v${APP_VERSION}) — PUP GPA & Summer 2-6u guide, Pixel Week schedule, unified deadlines, outside-the-app Windows notifications, themes, finance vault, and clean notes.$\r$\n$\r$\nNo admin password required. Your data stays private on your PC."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "Launch ${APP_NAME} now"
 

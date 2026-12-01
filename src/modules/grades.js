@@ -3,7 +3,6 @@
    - Summer/Midyear PUP University Guide (Min 2u, Max 6u) enforced & surfaced
    - Finance Snapshot moved out to Money/Finance for 100% consistency!
    - Honor Shelf CRT monitor plots your ACTUAL live GPA trend in Rust WASM!
-   - Full PUPSIS Integration Hub (Smart Paste + Bookmarklet + Extension)
    ========================================================================== */
 
 import { esc } from '../core/utils.js';
@@ -25,16 +24,26 @@ function packTrendForRust(trend, scale = 'pup') {
   return (((vals[0] & 0xFF) << 24) | ((vals[1] & 0xFF) << 16) | ((vals[2] & 0xFF) << 8) | (vals[3] & 0xFF)) >>> 0;
 }
 
+function formatTrendAxisLabel(raw, totalPts) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const low = s.toLowerCase();
+  if (low.startsWith('current')) return totalPts >= 5 ? 'Now' : 'Current';
+  const maxChars = totalPts >= 5 ? 6 : 7;
+  if (s.length <= maxChars) return s;
+  return `${s.slice(0, maxChars - 1).trimEnd()}…`;
+}
+
 function renderInvertedTrendSvg(trend, scale = 'pup') {
   if (!Array.isArray(trend) || trend.length === 0) {
     return `<div class="yd-caption yd-muted" style="padding:18px 0;">Add grades across terms to plot your GPA trend.</div>`;
   }
-  const W = 264;
-  const H = 96;
-  const padL = 36;
-  const padR = 16;
-  const padT = 18;
-  const padB = 24;
+  const W = 300;
+  const H = 104;
+  const padL = 34;
+  const padR = 14;
+  const padT = 20;
+  const padB = 26;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
@@ -53,8 +62,48 @@ function renderInvertedTrendSvg(trend, scale = 'pup') {
   };
 
   const guides = isPup ? [1.0, 1.5, 2.0] : [4.0, 3.5, 3.0];
-  const pts = trend.map((pt, i) => ({ x: xFor(i), y: yFor(pt.gwa), ...pt }));
+  const pts = trend.map((pt, i) => ({
+    x: xFor(i),
+    y: yFor(pt.gwa),
+    axisLabel: formatTrendAxisLabel(pt.label, trend.length),
+    ...pt,
+  }));
   const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+
+  // Collision-proof x-axis label visibility: compute exact conservative bounding boxes
+  // so no two labels can ever touch or overlap regardless of semester count or name length!
+  const charW = 5.6;
+  const minGap = 8;
+  const boxFor = (i) => {
+    const p = pts[i];
+    const w = Math.max(18, p.axisLabel.length * charW);
+    if (i === 0) return { anchor: 'start', left: p.x, right: p.x + w };
+    if (i === pts.length - 1) return { anchor: 'end', left: p.x - w, right: p.x };
+    return { anchor: 'middle', left: p.x - w / 2, right: p.x + w / 2 };
+  };
+
+  const visibleAxis = new Array(pts.length).fill(false);
+  if (pts.length > 0) {
+    visibleAxis[0] = true;
+    const firstBox = boxFor(0);
+    const lastIdx = pts.length - 1;
+    let lastLeftEdge = Infinity;
+    if (lastIdx > 0) {
+      const lastBox = boxFor(lastIdx);
+      if (lastBox.left >= firstBox.right + minGap) {
+        visibleAxis[lastIdx] = true;
+        lastLeftEdge = lastBox.left;
+      }
+    }
+    let prevRight = firstBox.right;
+    for (let i = 1; i < lastIdx; i++) {
+      const b = boxFor(i);
+      if (b.left >= prevRight + minGap && b.right + minGap <= lastLeftEdge) {
+        visibleAxis[i] = true;
+        prevRight = b.right;
+      }
+    }
+  }
 
   return `
     <svg class="yd-trend-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="GPA trend across semesters">
@@ -70,11 +119,12 @@ function renderInvertedTrendSvg(trend, scale = 'pup') {
         const isLast = i === pts.length - 1;
         const anchor = i === 0 ? 'start' : (isLast ? 'end' : 'middle');
         const valX = i === 0 ? p.x + 2 : (isLast ? p.x - 2 : p.x);
+        const valY = Math.max(11, p.y - 8);
         return `
           <g class="yd-trend-pt ${isLast ? 'is-last' : ''}">
             <rect x="${p.x - 3.5}" y="${p.y - 3.5}" width="7" height="7" class="${isLast ? 'yd-pt-filled' : 'yd-pt-hollow'}"/>
-            <text x="${p.x}" y="${H - 5}" text-anchor="${anchor}" class="yd-trend-lbl">${esc(p.label)}</text>
-            ${(isLast || i === 0) ? `<text x="${valX}" y="${p.y - 8}" text-anchor="${anchor}" class="yd-trend-val">${Number(p.gwa).toFixed(2)}</text>` : ''}
+            ${visibleAxis[i] ? `<text x="${p.x}" y="${H - 6}" text-anchor="${anchor}" class="yd-trend-lbl">${esc(p.axisLabel)}</text>` : ''}
+            ${(isLast || i === 0) ? `<text x="${valX}" y="${valY}" text-anchor="${anchor}" class="yd-trend-val">${Number(p.gwa).toFixed(2)}</text>` : ''}
           </g>
         `;
       }).join('')}
@@ -125,9 +175,6 @@ export function renderGradesView(state, snap) {
           <h1 class="yd-title">Grades & Academic Stats</h1>
         </div>
         <div class="yd-head-actions">
-          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="open-pupsis-hub" data-mode="grades">
-            ${pixelIcon('sync', 14)} PUPSIS Sync
-          </button>
           <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-add-subject">
             ${pixelIcon('plus', 14)} Subject
           </button>
@@ -238,7 +285,7 @@ export function renderGradesView(state, snap) {
           ${subjects.length === 0 ? `
             <div class="yd-card yd-empty-card">
               <div class="yd-hero-title">No subjects in this term yet</div>
-              <div class="yd-caption yd-muted">${isSummer ? 'Add 2–6 academic units for Summer / Midyear, or sync from PUPSIS.' : 'Add subjects manually or sync straight from PUPSIS.'}</div>
+              <div class="yd-caption yd-muted">${isSummer ? 'Add 2–6 academic units for Summer / Midyear using + Subject above.' : 'Add subjects using + Subject above.'}</div>
             </div>
           ` : subjects.map((sub, i) => {
             const tone = sub.excluded ? 'muted' : gradeBadgeTone(sub.grade, scale);

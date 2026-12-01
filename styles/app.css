@@ -920,8 +920,8 @@ svg { pointer-events: none; flex-shrink: 0; }
 @keyframes yd-draw-line { to { stroke-dashoffset: 0; } }
 .yd-pt-hollow { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
 .yd-pt-filled { fill: var(--accent); stroke: var(--accent); stroke-width: 2; }
-.yd-trend-lbl { fill: var(--muted); font-size: 9.5px; font-family: var(--font-mono); }
-.yd-trend-val { fill: var(--ink); font-size: 10px; font-family: var(--font-mono); font-weight: 700; }
+.yd-trend-lbl { fill: var(--muted); font-size: 8.5px; font-family: var(--font-mono); letter-spacing: -0.02em; }
+.yd-trend-val { fill: var(--ink); font-size: 9.5px; font-family: var(--font-mono); font-weight: 700; }
 
 .yd-overall-card { margin-bottom: 14px; }
 .yd-overall-top { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -1026,14 +1026,6 @@ svg { pointer-events: none; flex-shrink: 0; }
 .yd-studio-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
 .yd-share-code-box { padding-top: 12px; border-top: 1px solid var(--border); }
 .yd-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); flex-wrap: wrap; }
-
-.yd-pupsis-preview {
-  padding: 9px 11px;
-  border-radius: 7px;
-  background: var(--surface-2);
-  border: 1px dashed var(--border);
-  line-height: 1.4;
-}
 
 /* ---- Spring Modal Sheets & Non-Destructive Toasts ---- */
 .yd-modal-host:empty { display: none; }

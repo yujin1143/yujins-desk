@@ -121,20 +121,6 @@ pub extern "C" fn parse_quick_deadline(
     write_out(out)
 }
 
-/// Parses pasted PUPSIS grades text into structured subjects JSON array.
-#[no_mangle]
-pub extern "C" fn parse_pupsis_grades(ptr: *const u8, len: usize) -> usize {
-    let raw = read_str(ptr, len);
-    write_out(yujin_core::grades::parse_pupsis_grades(&raw).stringify())
-}
-
-/// Parses pasted PUPSIS COR / class schedule text into structured class slots JSON array.
-#[no_mangle]
-pub extern "C" fn parse_pupsis_schedule(ptr: *const u8, len: usize) -> usize {
-    let raw = read_str(ptr, len);
-    write_out(yujin_core::schedule::parse_pupsis_schedule(&raw).stringify())
-}
-
 /// Exports schedule + active deadlines to an RFC-5545 `.ics` string with VALARM reminders.
 #[no_mangle]
 pub extern "C" fn export_ics(

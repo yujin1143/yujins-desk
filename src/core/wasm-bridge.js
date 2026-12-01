@@ -125,14 +125,6 @@ export function parseQuickDeadline(text, knownCodes = []) {
   );
 }
 
-export function parsePupsisGrades(rawText) {
-  return callStrToJson('parse_pupsis_grades', String(rawText || '')) || [];
-}
-
-export function parsePupsisSchedule(rawText) {
-  return callStrToJson('parse_pupsis_schedule', String(rawText || '')) || [];
-}
-
 export function exportIcs(state, leadMins = 15) {
   const clk = currentClockInfo();
   const stArg = writeUtf8(JSON.stringify(state));

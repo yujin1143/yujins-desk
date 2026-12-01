@@ -8,8 +8,6 @@ import {
   initRustEngine,
   computeSnapshot,
   parseQuickDeadline,
-  parsePupsisGrades,
-  parsePupsisSchedule,
   exportIcs,
   resolveTheme,
   listThemePresets,
@@ -45,7 +43,7 @@ assert.ok(snap.finance.netWorth > 0);
 assert.ok(snap.reminders.upcoming.length >= 1);
 console.log('✓ 2. Full Rust snapshot verified (Grades, Trend, Schedule, Heatmap, Deadlines, Finance, Reminders)');
 
-// 3. PUP Summer / Midyear term 2u-6u guide validation
+// 3. PUP Summer / Midyear term 2u-6u guide validation & clean Current Semester label
 const summerState = structuredClone(state);
 const summerSem = summerState.academics.semesters.find((s) => s.termType === 'summer' || /summer|midyear/i.test(s.name));
 assert.ok(summerSem, 'Starter state should include a Summer / Midyear term');
@@ -55,6 +53,12 @@ assert.equal(summerSnapValid.grades.activeIsSummer, true);
 assert.equal(summerSnapValid.grades.minUnits, 2);
 assert.equal(summerSnapValid.grades.maxUnits, 6);
 assert.equal(summerSnapValid.grades.loadStatus, 'valid');
+
+// Verify "Current Semester" shortens cleanly to "Current" (never "Current Seme")
+const curLabelState = structuredClone(state);
+curLabelState.academics.semesters[0].name = 'Current Semester';
+const curLabelSnap = computeSnapshot(curLabelState, { todayIso: '2026-11-30', wdIdx: 0, nowMins: 8 * 60 });
+assert.equal(curLabelSnap.grades.semesters[0].shortLabel, 'Current');
 
 // Test under-load (< 2u) and over-load (> 6u)
 summerSem.subjects = [{ id: 's-u1', code: 'PE 001', title: 'Mini', units: 1, grade: 1.25 }];
@@ -68,7 +72,7 @@ summerSem.subjects = [
 ];
 const summerSnapOver = computeSnapshot(summerState, { todayIso: '2026-11-30', wdIdx: 0, nowMins: 8 * 60 });
 assert.equal(summerSnapOver.grades.loadStatus, 'over');
-console.log('✓ 3. PUP Summer / Midyear 2u–6u unit guide (under / valid / over) verified in Rust WASM');
+console.log('✓ 3. PUP Summer / Midyear 2u–6u guide & compact short term labels verified in Rust WASM');
 
 // 4. Natural language quick deadline parser
 const q = parseQuickDeadline('quiz MATH 014 fri', ['MATH 014', 'COMP 006']);
@@ -77,14 +81,10 @@ assert.equal(q.subject, 'MATH 014');
 assert.ok(q.dueDate.length === 10);
 console.log('✓ 4. Live natural-language deadline parser verified in Rust WASM');
 
-// 5. PUPSIS Grades & Schedule parsers + ICS export
-const parsedGrades = parsePupsisGrades('COMP 20073\tData Structures\t3.0\t1.25\nMATH 014 Calculus 3 1.50');
-assert.equal(parsedGrades.length, 2);
-const parsedSched = parsePupsisSchedule('COMP 006 | DSA | MWF 10:30AM-12:00PM | Lab 302');
-assert.equal(parsedSched.length, 3);
+// 5. ICS calendar export with VALARM reminders
 const ics = exportIcs(state, 15);
 assert.ok(ics.includes('BEGIN:VCALENDAR') && ics.includes('TRIGGER:-PT15M'));
-console.log('✓ 5. PUPSIS Grades/Schedule Rust parsers & ICS VALARM export verified');
+console.log('✓ 5. ICS VALARM export verified in Rust WASM');
 
 // 6. Theme Picker presets, WCAG contrast clamping & YJD1 share code
 const presets = listThemePresets();
@@ -127,7 +127,7 @@ assert.equal(resolveTimePhase('midnight').id, 'midnight');
 assert.ok(MUSIC_TRACKS.length >= 6, 'Must have at least 6 lively music tracks');
 console.log(`✓ 8. Time-of-Day ambience (4 phases) & ${MUSIC_TRACKS.length}-track Desk Jukebox verified`);
 
-// 9. Render EVERY single view + subtab and enforce v5.1 layout/feature contracts
+// 9. Render EVERY single view + subtab and enforce v5.1.1 layout/feature contracts
 const ui = { schedMode: 'day', schedDay: 'Mon', tasksSub: 'priority', tipsCat: 'all', finSub: 'cashflow', notesSub: 'notes', deskSub: 'themes' };
 const gradesHtml = renderGradesView(state, snap);
 const summerGradesHtml = renderGradesView(summerState, summerSnapValid);
@@ -138,7 +138,7 @@ const notesHtml = renderNotesView(state, snap, { ...ui, notesSub: 'notes' });
 const deskMotionHtml = renderDeskView(state, snap, { ...ui, deskSub: 'motion' }, { presets, activeTheme: presets[0], shareCode: code });
 
 assert.ok(!/FINANCE\s*(&amp;|&)\s*SAVINGS SNAPSHOT/i.test(gradesHtml), 'Finance Snapshot must NOT appear in Grades');
-assert.ok(/PUPSIS Sync/i.test(gradesHtml), 'Grades must expose PUPSIS Sync');
+assert.ok(!/PUPSIS Sync|open-pupsis-hub/i.test(gradesHtml), 'PUPSIS Sync must be removed from Grades');
 assert.ok(/2u–6u|2u-6u|Summer|Midyear/i.test(summerGradesHtml), 'Summer Grades view must render 2u–6u guide banner');
 
 assert.ok(/FINANCE\s*(&amp;|&)\s*SAVINGS SNAPSHOT/i.test(financeCashHtml), 'Finance Snapshot must live in Finance');
@@ -174,10 +174,10 @@ const renders = [
 
 for (const [idx, html] of renders.entries()) {
   assert.ok(html.length > 400, `Render #${idx} unexpectedly short`);
-  assert.ok(!/Mingming|Body & Mind|Personal Trainer|Flashcards|Decision Helper|Ask AI|LaTeX/i.test(html), `Removed feature leaked in render #${idx}`);
+  assert.ok(!/Mingming|Body & Mind|Personal Trainer|Flashcards|Decision Helper|Ask AI|LaTeX|PUPSIS Sync|open-pupsis-hub/i.test(html), `Removed feature leaked in render #${idx}`);
 }
 assert.equal(DESK_SECTIONS.length, 7);
 assert.ok(renderPixelNum('₱42,500').includes('<svg'));
 assert.ok(pixelIcon('today').includes('<svg'));
-console.log(`✓ 9. All ${renders.length} views & subtabs verified with ZERO removed/LaTeX leaks`);
-console.log('\nALL V5.1 RUST WASM + FULL-VIEW TESTS PASSED! ✓');
+console.log(`✓ 9. All ${renders.length} views & subtabs verified with ZERO removed/LaTeX/PUPSIS-Sync leaks`);
+console.log('\nALL V5.1.1 RUST WASM + FULL-VIEW TESTS PASSED! ✓');

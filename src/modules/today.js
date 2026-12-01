@@ -41,7 +41,7 @@ export function renderTodayView(state, snap, ui) {
           <div class="yd-grow">
             <div class="yd-label yd-muted">DESK STATUS</div>
             <div class="yd-hero-title">All clear on today's schedule</div>
-            <div class="yd-caption yd-muted">Add classes in Schedule or sync directly from PUPSIS.</div>
+            <div class="yd-caption yd-muted">Add classes in Schedule to see your live countdown and timeline.</div>
           </div>
           <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="nav" data-tab="schedule">
             ${pixelIcon('schedule', 14)} Schedule

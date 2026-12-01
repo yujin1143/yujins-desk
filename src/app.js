@@ -3,7 +3,6 @@
    - Interactive live pixel-art desk scenes reflecting your actual section data
    - Dynamic Time-of-Day lighting (Morning Sunlight, Noon, Sunset, Midnight)
    - Lively 6-track Web Audio Desk Jukebox with topbar Now-Playing control
-   - Full PUPSIS Integration (Smart Paste Live Preview, Bookmarklet, Hash Bridge)
    - Summer/Midyear 2-6u rules · Academic & Life Tips · Edit Money Holdings
    - Zero LaTeX · Zero Cats · Zero native prompt/confirm · Zero click blockers
    ========================================================================== */
@@ -13,8 +12,6 @@ import {
   initRustEngine,
   computeSnapshot,
   parseQuickDeadline,
-  parsePupsisGrades,
-  parsePupsisSchedule,
   exportIcs,
   resolveTheme,
   listThemePresets,
@@ -45,9 +42,6 @@ import { renderNotesView } from './modules/notes.js';
 import { renderDeskView } from './modules/desk.js';
 
 const TAB_ORDER = DESK_SECTIONS.map((s) => s.id);
-
-const PUPSIS_BOOKMARKLET =
-  "javascript:(function(){var rows=[];document.querySelectorAll('table tr').forEach(function(tr){var c=[].slice.call(tr.querySelectorAll('td,th')).map(function(e){return e.innerText.replace(/\\s+/g,' ').trim();}).filter(Boolean);if(c.length>=2)rows.push(c.join('\\t'));});if(!rows.length){alert('Open your PUPSIS Grades or Schedule page first!');return;}var tsv=rows.join('\\n');if(navigator.clipboard)navigator.clipboard.writeText(tsv).catch(function(){});prompt('Copied '+rows.length+' PUPSIS rows! Press Ctrl+C if needed, then paste into YUJIN\\'s Desk:',tsv);})();";
 
 export async function mountApp(rootEl) {
   await initRustEngine();
@@ -455,7 +449,7 @@ export async function mountApp(rootEl) {
     } else if (ui.tab === 'schedule') {
       if (px < 80) {
         sound.click();
-        openModal('pupsis-hub', { mode: 'sched' });
+        openModal('class-sheet', {});
       } else if (px < 126) {
         ui.schedMode = ui.schedMode === 'day' ? 'week' : 'day';
         sound.tab();
@@ -465,12 +459,9 @@ export async function mountApp(rootEl) {
         openModal('class-sheet', {});
       }
     } else if (ui.tab === 'grades') {
-      if (px < 58) {
+      if (px < 158) {
         sound.click();
         openModal('subject-sheet', {});
-      } else if (px < 158) {
-        sound.click();
-        openModal('pupsis-hub', { mode: 'grades' });
       } else {
         sound.celebrate();
         launchPixelConfetti({ reduceMotion: Boolean(state.settings.reduceMotion) });
@@ -684,36 +675,6 @@ export async function mountApp(rootEl) {
           </div>
         </form>
       `;
-    } else if (type === 'pupsis-hub') {
-      const mode = payload.mode === 'sched' ? 'sched' : 'grades';
-      title = 'PUPSIS Integration Hub';
-      body = `
-        <div class="yd-form-stack">
-          <div class="yd-seg-switch" style="margin-bottom:2px;">
-            <button type="button" class="yd-seg-btn ${mode === 'grades' ? 'is-active' : ''}" data-action="pupsis-mode" data-mode="grades">Import Grades</button>
-            <button type="button" class="yd-seg-btn ${mode === 'sched' ? 'is-active' : ''}" data-action="pupsis-mode" data-mode="sched">Import Class Schedule</button>
-          </div>
-          <div class="yd-caption yd-muted">
-            <strong>100% Private (zero PUP password stored):</strong> Open <code>sisstudents.pup.edu.ph</code> → select & copy your ${mode === 'grades' ? 'Grades table' : 'Class Schedule / COR rows'} → paste below. Rust previews every row live before importing!
-          </div>
-          <form class="yd-form-stack" data-form="${mode === 'grades' ? 'pupsis-grades' : 'pupsis-sched'}">
-            <textarea class="yd-textarea yd-mono" name="raw" id="yd-pupsis-raw" rows="5" placeholder="${mode === 'grades' ? 'COMP 20073\tData Structures and Algorithms\t3.0\t1.25\nMATH 014\tDifferential Calculus\t3.0\t1.50' : 'COMP 006 | Data Structures | MWF 10:30AM-12:00PM | Lab 302\nMATH 014 | Differential Calculus | TTH 7:30AM-9:00AM | S404'}" required></textarea>
-            <div id="yd-pupsis-preview" class="yd-pupsis-preview yd-caption yd-muted">Paste PUPSIS rows above to see live Rust parse preview...</div>
-            <div class="yd-modal-foot">
-              <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
-              <button type="submit" class="yd-btn yd-btn-accent">Import ${mode === 'grades' ? 'Grades' : 'Schedule'}</button>
-            </div>
-          </form>
-          <div class="yd-share-code-box">
-            <div class="yd-label yd-muted">1-CLICK PUPSIS BOOKMARKLET & EXTENSION</div>
-            <div class="yd-caption yd-muted" style="margin:4px 0 8px;">Copy this safe bookmarklet into Chrome/Edge bookmarks, click it while viewing PUPSIS, then paste here — or load the included <code>pupsis-extension/</code> folder for automatic 1-click import!</div>
-            <div class="yd-row-gap yd-wrap">
-              <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="copy-bookmarklet">Copy PUPSIS Bookmarklet</button>
-              <a class="yd-btn yd-btn-ghost yd-btn-sm" href="https://sisstudents.pup.edu.ph/" target="_blank" rel="noopener" style="text-decoration:none;">Open PUPSIS ↗</a>
-            </div>
-          </div>
-        </div>
-      `;
     } else if (type === 'add-semester') {
       title = 'Add Semester / Summer Term';
       body = `
@@ -911,28 +872,6 @@ export async function mountApp(rootEl) {
             <div class="yd-caption yd-muted">${esc(parsed.subject || (parsed.bucket === 'org' ? 'Org / Work' : 'General'))} · ${esc(parsed.kind || 'Assignment')}</div>
           </div>
         `;
-      });
-    }
-
-    // Wire live Rust PUPSIS preview inside PUPSIS Hub modal!
-    if (type === 'pupsis-hub') {
-      const mode = payload.mode === 'sched' ? 'sched' : 'grades';
-      const ta = modalHostEl.querySelector('#yd-pupsis-raw');
-      const prev = modalHostEl.querySelector('#yd-pupsis-preview');
-      ta?.focus();
-      ta?.addEventListener('input', () => {
-        const rows = mode === 'grades' ? parsePupsisGrades(ta.value) : parsePupsisSchedule(ta.value);
-        if (!rows.length) {
-          prev.textContent = ta.value.trim()
-            ? 'No PUPSIS rows detected yet — try copying full table rows from PUPSIS.'
-            : 'Paste PUPSIS rows above to see live Rust parse preview...';
-          return;
-        }
-        prev.innerHTML = `<strong class="yd-good">Detected ${rows.length} ${mode === 'grades' ? 'subject(s)' : 'class slot(s)'}:</strong> `
-          + rows.slice(0, 4).map((r) => mode === 'grades'
-            ? `${esc(r.code)} (${esc(r.units)}u · ${esc(r.grade)})`
-            : `${esc(r.code)} (${esc(r.day)} ${esc(r.start || 'TBA')})`).join(' · ')
-          + (rows.length > 4 ? ` +${rows.length - 4} more` : '');
       });
     }
   }
@@ -1148,16 +1087,6 @@ export async function mountApp(rootEl) {
       persist();
       renderView();
       showToast('Class removed');
-    } else if (action === 'open-pupsis-hub') {
-      sound.click();
-      openModal('pupsis-hub', { mode: btn.dataset.mode || 'grades' });
-    } else if (action === 'pupsis-mode') {
-      sound.click();
-      openModal('pupsis-hub', { mode: btn.dataset.mode || 'grades' });
-    } else if (action === 'copy-bookmarklet') {
-      try { await navigator.clipboard.writeText(PUPSIS_BOOKMARKLET); } catch (_) {}
-      sound.click();
-      showToast('Copied PUPSIS Bookmarklet! Paste as a bookmark URL in Chrome/Edge.');
     } else if (action === 'export-ics') {
       const ics = exportIcs(state, Number(state.reminders?.classLeadMins || 15));
       downloadTextFile('yujins-desk-schedule.ics', 'text/calendar', ics);
@@ -1647,39 +1576,6 @@ export async function mountApp(rootEl) {
       persist({ resyncReminders: false });
       renderView();
       showToast('Updated target GPA & units');
-    } else if (kind === 'pupsis-grades') {
-      const parsed = parsePupsisGrades(String(fd.get('raw') || ''));
-      const sem = (state.academics.semesters || []).find((s) => s.id === state.academics.activeSemesterId)
-        || state.academics.semesters[0];
-      if (!parsed.length) {
-        showToast('Could not detect grade rows. Copy full PUPSIS rows.');
-        return;
-      }
-      for (const s of parsed) sem.subjects.push({ id: uid('sub'), ...s });
-      closeModal();
-      sound.celebrate();
-      persist({ resyncReminders: false });
-      renderView();
-      showToast(`Imported ${parsed.length} PUPSIS subjects!`);
-    } else if (kind === 'pupsis-sched') {
-      const parsed = parsePupsisSchedule(String(fd.get('raw') || ''));
-      if (!parsed.length) {
-        showToast('Could not detect class rows. Copy full PUPSIS schedule rows.');
-        return;
-      }
-      parsed.forEach((c, idx) => {
-        state.academics.schedule.push({
-          id: uid('cls'),
-          ...c,
-          color: SUBJECT_COLORS[idx % SUBJECT_COLORS.length],
-          cancelledToday: false,
-        });
-      });
-      closeModal();
-      sound.celebrate();
-      persist();
-      renderView();
-      showToast(`Imported ${parsed.length} PUPSIS class slots!`);
     } else if (kind === 'save-semester') {
       const name = String(fd.get('name') || '').trim();
       const termType = String(fd.get('termType') || 'regular');
@@ -1907,35 +1803,6 @@ export async function mountApp(rootEl) {
     }
   });
 
-  // Auto-import payload sent from our PUPSIS Chrome/Edge Extension via URL hash!
-  function checkPupsisHashImport() {
-    const hash = window.location?.hash || '';
-    if (hash.startsWith('#pupsis-grades=')) {
-      const raw = decodeURIComponent(hash.slice('#pupsis-grades='.length));
-      const parsed = parsePupsisGrades(raw);
-      if (parsed.length) {
-        const sem = state.academics.semesters[0];
-        for (const s of parsed) sem.subjects.push({ id: uid('sub'), ...s });
-        persist({ resyncReminders: false });
-        ui.tab = 'grades';
-        showToast(`Auto-imported ${parsed.length} PUPSIS grades!`);
-      }
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-    } else if (hash.startsWith('#pupsis-sched=')) {
-      const raw = decodeURIComponent(hash.slice('#pupsis-sched='.length));
-      const parsed = parsePupsisSchedule(raw);
-      if (parsed.length) {
-        parsed.forEach((c, idx) => {
-          state.academics.schedule.push({ id: uid('cls'), ...c, color: SUBJECT_COLORS[idx % SUBJECT_COLORS.length], cancelledToday: false });
-        });
-        persist();
-        ui.tab = 'schedule';
-        showToast(`Auto-imported ${parsed.length} PUPSIS classes!`);
-      }
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
-  }
-
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && ui.modal) closeModal();
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -1952,7 +1819,6 @@ export async function mountApp(rootEl) {
     if (ui.tab === 'today' || ui.tab === 'schedule') renderView();
   }, 30_000);
 
-  checkPupsisHashImport();
   applyTheme(state.theme);
   configureSound();
   renderView();

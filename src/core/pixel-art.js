@@ -203,7 +203,7 @@ export function pixelIcon(name, size = 18, className = '') {
 export const DESK_SECTIONS = [
   { id: 'today',    sceneId: 0, label: 'Today',    shortLabel: 'Today',  icon: 'today',    placeName: "YUJIN's Study Desk",       tapHint: 'Tap window, lamp, monitor, clock or mug' },
   { id: 'schedule', sceneId: 1, label: 'Schedule', shortLabel: 'Sched',  icon: 'schedule', placeName: 'Wall Planner & Shelf',     tapHint: 'Tap calendar for Week, board to add class' },
-  { id: 'grades',   sceneId: 2, label: 'Grades',   shortLabel: 'Grades', icon: 'grades',   placeName: 'Honor Shelf & Monitor',    tapHint: 'Tap trophy to celebrate, monitor for PUPSIS' },
+  { id: 'grades',   sceneId: 2, label: 'Grades',   shortLabel: 'Grades', icon: 'grades',   placeName: 'Honor Shelf & Monitor',    tapHint: 'Tap trophy to celebrate, monitor to add subject' },
   { id: 'tasks',    sceneId: 3, label: 'Tasks',    shortLabel: 'Tasks',  icon: 'tasks',    placeName: 'Corkboard Workbench',      tapHint: 'Tap board to add task, cube for 25m sprint' },
   { id: 'finance',  sceneId: 4, label: 'Finance',  shortLabel: 'Money',  icon: 'finance',  placeName: 'Ledger & Coin Vault',      tapHint: 'Tap jar to drop a coin, monitor for Vault' },
   { id: 'notes',    sceneId: 5, label: 'Notes',    shortLabel: 'Notes',  icon: 'notes',    placeName: 'Open Notebook & Nook',     tapHint: 'Tap notebook to write, shelf for Journal' },

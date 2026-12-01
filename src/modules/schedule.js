@@ -1,5 +1,5 @@
 /* ==========================================================================
-   YUJIN's Desk v5.1 — Schedule (Pixel Week + Day View + PUPSIS Sync)
+   YUJIN's Desk v5.1 — Schedule (Pixel Week + Day View + .ics Export)
    Live Wall Planner desk scene reflects your actual class count!
    ========================================================================== */
 
@@ -228,7 +228,6 @@ export function renderScheduleView(state, snap, ui) {
         </label>
         <div class="yd-row-gap yd-wrap">
           <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="open-add-class">${pixelIcon('plus', 14)} Add Class</button>
-          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="open-pupsis-hub" data-mode="sched">${pixelIcon('sync', 14)} PUPSIS Sync</button>
           <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="export-ics">Export .ics</button>
         </div>
       </div>

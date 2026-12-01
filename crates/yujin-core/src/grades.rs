@@ -588,17 +588,20 @@ fn summary_to_json(s: &GwaSummary) -> JsonValue {
 }
 
 fn short_term_label(name: &str) -> String {
-    let low = name.to_lowercase();
+    let trimmed = name.trim();
+    let low = trimmed.to_lowercase();
     let sem_tag = if low.contains("1st") || low.contains("first") {
         "1st"
     } else if low.contains("2nd") || low.contains("second") {
         "2nd"
+    } else if low.contains("3rd") || low.contains("third") {
+        "3rd"
     } else if low.contains("sum") || low.contains("mid") {
         "Sum"
     } else {
         ""
     };
-    let year: String = name
+    let year: String = trimmed
         .split(|c: char| !c.is_ascii_digit())
         .find(|s| s.len() == 4 && (s.starts_with("20") || s.starts_with("19")))
         .map(|y| y[2..4].to_string())
@@ -606,10 +609,21 @@ fn short_term_label(name: &str) -> String {
 
     if !sem_tag.is_empty() && !year.is_empty() {
         format!("{sem_tag} '{year}")
-    } else if name.len() <= 12 {
-        name.to_string()
+    } else if low.contains("current") || low == "this term" {
+        if !year.is_empty() {
+            format!("Cur '{year}")
+        } else {
+            "Current".to_string()
+        }
+    } else if !sem_tag.is_empty() {
+        sem_tag.to_string()
+    } else if trimmed.chars().count() <= 8 {
+        trimmed.to_string()
     } else {
-        name.chars().take(12).collect()
+        let mut s: String = trimmed.chars().take(7).collect();
+        s = s.trim_end().to_string();
+        s.push('…');
+        s
     }
 }
 
