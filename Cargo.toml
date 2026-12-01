@@ -1,0 +1,20 @@
+[workspace]
+members = [
+    "crates/yujin-core",
+    "crates/yujin-wasm",
+    "crates/yujin-desktop",
+]
+resolver = "2"
+
+[workspace.package]
+version = "5.0.0"
+edition = "2021"
+authors = ["YUJIN"]
+license = "MIT"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

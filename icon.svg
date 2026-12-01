@@ -1,20 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">
-  <rect width="24" height="24" rx="5" fill="#f3ece0"/>
-  <rect x="6" y="4" width="3" height="3" fill="#e59a54"/>
-  <rect x="7" y="3" width="1" height="1" fill="#e59a54"/>
-  <rect x="7" y="5" width="1" height="1" fill="#f0a6a6"/>
-  <rect x="15" y="4" width="3" height="3" fill="#e59a54"/>
-  <rect x="16" y="3" width="1" height="1" fill="#e59a54"/>
-  <rect x="16" y="5" width="1" height="1" fill="#f0a6a6"/>
-  <rect x="5" y="6" width="14" height="9" fill="#e59a54"/>
-  <rect x="6" y="15" width="12" height="6" fill="#e59a54"/>
-  <rect x="9" y="16" width="6" height="5" fill="#fbf0dc"/>
-  <rect x="11" y="6" width="2" height="2" fill="#a85a24"/>
-  <rect x="8" y="9" width="2" height="2" fill="#2e241e"/>
-  <rect x="8" y="9" width="1" height="1" fill="#ffffff"/>
-  <rect x="14" y="9" width="2" height="2" fill="#2e241e"/>
-  <rect x="14" y="9" width="1" height="1" fill="#ffffff"/>
-  <rect x="11" y="11" width="2" height="1" fill="#d97b84"/>
-  <rect x="6" y="11" width="2" height="1" fill="#e89a9a"/>
-  <rect x="16" y="11" width="2" height="1" fill="#e89a9a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <!-- Deep Midnight Desk tile -->
+  <rect x="0" y="0" width="32" height="32" rx="7" fill="#0d0914"/>
+  <rect x="2" y="2" width="28" height="28" rx="5" fill="#181122"/>
+  <!-- Soft stepped cone of warm lamp light falling onto the right side of the desk -->
+  <rect x="14" y="13" width="6" height="2" fill="#4f381c"/>
+  <rect x="13" y="15" width="9" height="3" fill="#432f1a"/>
+  <rect x="12" y="18" width="12" height="3" fill="#352518"/>
+  <rect x="11" y="21" width="14" height="3" fill="#2c1e16"/>
+  <!-- Glowing bulb under the lamp shade -->
+  <rect x="15" y="12" width="4" height="2" fill="#fff7d1"/>
+  <rect x="16" y="14" width="2" height="1" fill="#f7cb63"/>
+  <!-- Articulated Brass Desk Lamp -->
+  <!-- Base -->
+  <rect x="6" y="22" width="7" height="2" fill="#9a7034"/>
+  <rect x="7" y="21" width="5" height="1" fill="#d9ad5b"/>
+  <!-- Lower angled arm -->
+  <rect x="8" y="17" width="2" height="4" fill="#c79948"/>
+  <rect x="7" y="13" width="2" height="4" fill="#d9ad5b"/>
+  <!-- Joint hinge -->
+  <rect x="7" y="11" width="3" height="2" fill="#f2ca74"/>
+  <!-- Upper arm -->
+  <rect x="9" y="9" width="4" height="2" fill="#d9ad5b"/>
+  <rect x="12" y="8" width="4" height="2" fill="#e8ba62"/>
+  <!-- Lamp Shade (crisp angled trapezoid) -->
+  <rect x="14" y="7" width="5" height="2" fill="#ecb44a"/>
+  <rect x="13" y="9" width="8" height="2" fill="#ecb44a"/>
+  <rect x="13" y="11" width="9" height="1" fill="#c78e2c"/>
+  <!-- Open Study Notebook under the warm light -->
+  <rect x="15" y="22" width="9" height="2" fill="#f6efe4"/>
+  <rect x="19" y="22" width="1" height="2" fill="#ecb44a"/>
+  <!-- Tiny steaming mug on far right -->
+  <rect x="25" y="20" width="3" height="4" fill="#d95c68"/>
+  <rect x="26" y="18" width="1" height="1" fill="#c9bdd4"/>
+  <!-- Cozy Walnut Desktop Plank -->
+  <rect x="4" y="24" width="24" height="2" fill="#8b5d3e"/>
+  <rect x="4" y="26" width="24" height="2" fill="#593a27"/>
+  <!-- Subtle starry dots in top corners -->
+  <rect x="6" y="6" width="1" height="1" fill="#ecb44a"/>
+  <rect x="25" y="7" width="1" height="1" fill="#fff4c4"/>
+  <rect x="23" y="5" width="1" height="1" fill="#9f8db4"/>
 </svg>

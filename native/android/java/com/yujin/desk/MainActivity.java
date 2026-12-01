@@ -1,8 +1,15 @@
 package com.yujin.desk;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.AlarmManager;
 import android.app.AlertDialog;
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -28,10 +35,14 @@ import android.widget.Toast;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Set;
 
 public class MainActivity extends Activity {
     private static final int REQ_FILE_CHOOSER = 1001;
     private static final int REQ_SAVE_FILE = 1002;
+    private static final int REQ_POST_NOTIF = 1003;
+    private static final int LIVE_CLASS_NOTIF_ID = 77701;
 
     private LocalDeskServer server;
     private WebView webView;
@@ -39,13 +50,16 @@ public class MainActivity extends Activity {
     private String pendingSaveContent;
     private String pendingSaveName;
     private long lastBackPressMs = 0L;
+    private final Set<Integer> scheduledReqCodes = new HashSet<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        ReminderReceiver.ensureChannels(this);
+
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#f3ece0"));
+        root.setBackgroundColor(Color.parseColor("#0d0914"));
 
         // Respect Android status bar, gesture bar, and IME soft keyboard on API 24-35
         root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -64,7 +78,7 @@ public class MainActivity extends Activity {
         });
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#f3ece0"));
+        webView.setBackgroundColor(Color.parseColor("#0d0914"));
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -175,7 +189,7 @@ public class MainActivity extends Activity {
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("*/*");
                 try {
-                    startActivityForResult(Intent.createChooser(intent, "Choose file (PDF, DOCX, PPTX, Image, .ics, .json)"), REQ_FILE_CHOOSER);
+                    startActivityForResult(Intent.createChooser(intent, "Choose file (.json, .ics, .md)"), REQ_FILE_CHOOSER);
                 } catch (Exception ex) {
                     filePathCallback = null;
                     Toast.makeText(MainActivity.this, "No file picker available.", Toast.LENGTH_SHORT).show();
@@ -216,6 +230,94 @@ public class MainActivity extends Activity {
     }
 
     private final class AndroidBridge {
+        @JavascriptInterface
+        public boolean hasNotificationPermission() {
+            if (Build.VERSION.SDK_INT < 33) return true;
+            return checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface
+        public void requestNotificationPermission() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && !hasNotificationPermission()) {
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_POST_NOTIF);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void showNotification(int id, String title, String body) {
+            ReminderReceiver.ensureChannels(MainActivity.this);
+            ReminderReceiver.showAlert(MainActivity.this, id, title, body);
+        }
+
+        @JavascriptInterface
+        public void scheduleReminder(String key, long triggerAtMs, String title, String body) {
+            if (triggerAtMs <= System.currentTimeMillis()) return;
+            AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            int reqCode = Math.abs((key != null ? key.hashCode() : (int) triggerAtMs) % 60000) + 2000;
+            Intent intent = new Intent(MainActivity.this, ReminderReceiver.class);
+            intent.putExtra(ReminderReceiver.EXTRA_ID, reqCode);
+            intent.putExtra(ReminderReceiver.EXTRA_TITLE, title);
+            intent.putExtra(ReminderReceiver.EXTRA_BODY, body);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+            PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this, reqCode, intent, flags);
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
+            synchronized (scheduledReqCodes) {
+                scheduledReqCodes.add(reqCode);
+            }
+        }
+
+        @JavascriptInterface
+        public void cancelAllReminders() {
+            AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            int flags = PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE;
+            synchronized (scheduledReqCodes) {
+                for (Integer code : scheduledReqCodes) {
+                    Intent intent = new Intent(MainActivity.this, ReminderReceiver.class);
+                    PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this, code, intent, flags);
+                    if (pi != null) {
+                        am.cancel(pi);
+                        pi.cancel();
+                    }
+                }
+                scheduledReqCodes.clear();
+            }
+        }
+
+        @JavascriptInterface
+        public void updateOngoingClass(String title, String body) {
+            ReminderReceiver.ensureChannels(MainActivity.this);
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            Intent openIntent = new Intent(MainActivity.this, MainActivity.class);
+            openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent pi = PendingIntent.getActivity(
+                    MainActivity.this,
+                    LIVE_CLASS_NOTIF_ID,
+                    openIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+            Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
+                    ? new Notification.Builder(MainActivity.this, ReminderReceiver.CHANNEL_LIVE)
+                    : new Notification.Builder(MainActivity.this);
+            b.setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setOngoing(true)
+                    .setOnlyAlertOnce(true)
+                    .setContentIntent(pi);
+            nm.notify(LIVE_CLASS_NOTIF_ID, b.build());
+        }
+
+        @JavascriptInterface
+        public void clearOngoingClass() {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(LIVE_CLASS_NOTIF_ID);
+        }
+
         @JavascriptInterface
         public void saveTextFile(String filename, String mimeType, String content) {
             runOnUiThread(() -> {

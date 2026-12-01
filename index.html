@@ -3,21 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>YUJIN's Desk — Cozy Student Life Manager</title>
-  <meta name="description" content="YUJIN's Desk — a cozy 5-cat roaming pixel-cat student life manager for PUPSIS GWA & stats, Google Calendar schedules, separated tasks, applications, notes, budget, investments, personal trainer, and AI decision help." />
-  <meta name="theme-color" content="#c7694c" />
+  <title>YUJIN's Desk — Student Life & Study Workspace (Rust)</title>
+  <meta name="description" content="Offline-first student desk powered by Rust WebAssembly — schedules, PUPSIS GPA, unified deadlines, outside reminders, finances, and tagged notes." />
+  <meta name="theme-color" content="#0d0914" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles/theme.css" />
   <link rel="stylesheet" href="./styles/app.css" />
 </head>
 <body>
   <div id="app"></div>
   <script type="module">
-    import { bootMingming } from './src/app.js';
-    bootMingming(document.getElementById('app'));
-
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    import { mountApp } from './src/app.js';
+    mountApp(document.getElementById('app')).catch((err) => {
+      document.getElementById('app').innerHTML =
+        '<div style="padding:24px;font-family:system-ui;color:#f6efe4;background:#0d0914;min-height:100vh;">' +
+        '<h2>YUJIN\'s Desk failed to boot</h2><pre>' + String(err) + '</pre></div>';
+    });
+    if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
   </script>

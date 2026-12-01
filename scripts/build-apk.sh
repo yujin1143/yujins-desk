@@ -6,18 +6,16 @@ SDK="${ANDROID_SDK_ROOT:-/opt/android-sdk}"
 BUILD_TOOLS="${SDK}/build-tools/35.0.0"
 ANDROID_JAR="${SDK}/platforms/android-35/android.jar"
 BUILD_DIR="${ROOT}/.build/android"
-OUT_APK="${ROOT}/dist/YUJINs-Desk-v4.apk"
+OUT_APK="${ROOT}/dist/YUJINs-Desk-v5.apk"
 KEYSTORE="${YUJIN_KEYSTORE:-${HOME}/.yujins-desk-keystore.jks}"
 KEY_ALIAS="yujinsdesk"
 KEY_PASS="${YUJIN_KEYPASS:-yujinsdesk2026}"
 
-echo "==> Refreshing standalone web bundle..."
+echo "==> Building Rust WASM + standalone web bundle..."
 node "${ROOT}/scripts/build-standalone.mjs"
 
-if [ ! -f "${ROOT}/native/android/res/mipmap-xxxhdpi/ic_launcher.png" ]; then
-  echo "==> Generating pixel-art launcher icons..."
-  python3 "${ROOT}/scripts/generate-icons.py"
-fi
+echo "==> Regenerating Desk Lamp launcher icons..."
+python3 "${ROOT}/scripts/generate-icons.py"
 
 rm -rf "${BUILD_DIR}"
 mkdir -p "${BUILD_DIR}/assets/www" "${BUILD_DIR}/gen" "${BUILD_DIR}/classes" "${BUILD_DIR}/dex"
@@ -35,8 +33,8 @@ echo "==> Compiling Android resources (aapt2)..."
   --java "${BUILD_DIR}/gen" \
   --min-sdk-version 24 \
   --target-sdk-version 35 \
-  --version-code 421 \
-  --version-name "4.2.1" \
+  --version-code 500 \
+  --version-name "5.0.0" \
   -o "${BUILD_DIR}/base.apk" \
   "${BUILD_DIR}/res.zip"
 
@@ -80,8 +78,10 @@ echo "==> Signing APK (v1 + v2 + v3 signatures)..."
   --out "${OUT_APK}" \
   "${BUILD_DIR}/aligned.apk"
 
+rm -f "${ROOT}/dist/YUJINs-Desk-v4.apk"
+
 echo "==> Verifying APK signature & manifest..."
 "${BUILD_TOOLS}/apksigner" verify --verbose "${OUT_APK}"
-"${BUILD_TOOLS}/aapt2" dump badging "${OUT_APK}" | head -n 12
+"${BUILD_TOOLS}/aapt2" dump badging "${OUT_APK}" | sed -n '1,12p'
 ls -lh "${OUT_APK}"
 echo "SUCCESS: Built signed Android APK -> ${OUT_APK}"

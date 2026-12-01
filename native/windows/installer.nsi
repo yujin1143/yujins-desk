@@ -2,12 +2,12 @@
 
 !define APP_NAME "YUJIN's Desk"
 !define APP_EXE "YUJINs-Desk.exe"
-!define APP_VERSION "4.2.1"
+!define APP_VERSION "5.0.0"
 !define APP_PUBLISHER "YUJIN"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\YUJINsDesk"
 
 Name "${APP_NAME} ${APP_VERSION}"
-OutFile "..\..\dist\YUJINs-Desk-v4-Setup.exe"
+OutFile "..\..\dist\YUJINs-Desk-v5-Setup.exe"
 InstallDir "$LOCALAPPDATA\YUJINsDesk"
 InstallDirRegKey HKCU "${UNINST_KEY}" "InstallLocation"
 RequestExecutionLevel user
@@ -17,8 +17,8 @@ Unicode true
 !define MUI_ICON "yujins-desk.ico"
 !define MUI_UNICON "yujins-desk.ico"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "Welcome to ${APP_NAME}"
-!define MUI_WELCOMEPAGE_TEXT "Fast, cozy installation for YUJIN's Desk (v${APP_VERSION}) — your 5-cat student life manager for PUPSIS grades, schedules, Google Calendar sync, Personal Trainer, Notes, and Budget.$\r$\n$\r$\nNo admin password required. Your data stays private on your PC."
+!define MUI_WELCOMEPAGE_TITLE "Welcome to ${APP_NAME} v${APP_VERSION}"
+!define MUI_WELCOMEPAGE_TEXT "Fast, offline-first Rust installation for YUJIN's Desk (v${APP_VERSION}) — PUPSIS GPA & trend stats, Pixel Week schedule, unified deadlines, outside-the-app Windows notifications, themes, finance vault, and tagged notes.$\r$\n$\r$\nNo admin password required. Your data stays private on your PC."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "Launch ${APP_NAME} now"
 
@@ -34,9 +34,9 @@ Unicode true
 
 Section "Install"
   SetOutPath "$INSTDIR"
-  File "..\..\dist\YUJINs-Desk-v4-Portable.exe"
+  File "..\..\dist\YUJINs-Desk-v5-Portable.exe"
   Delete "$INSTDIR\${APP_EXE}"
-  Rename "$INSTDIR\YUJINs-Desk-v4-Portable.exe" "$INSTDIR\${APP_EXE}"
+  Rename "$INSTDIR\YUJINs-Desk-v5-Portable.exe" "$INSTDIR\${APP_EXE}"
   File "yujins-desk.ico"
 
   ; Start Menu shortcuts
@@ -68,7 +68,6 @@ Section "Uninstall"
   Delete "$INSTDIR\${APP_EXE}"
   Delete "$INSTDIR\yujins-desk.ico"
   Delete "$INSTDIR\Uninstall.exe"
-  ; Note: WebProfile is preserved unless manually deleted so user data isn't accidentally wiped on reinstall
   RMDir "$INSTDIR"
 
   DeleteRegKey HKCU "${UNINST_KEY}"

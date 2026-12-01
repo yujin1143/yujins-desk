@@ -1,11 +1,11 @@
 {
-  "name": "YUJIN's Desk — Student Life Manager",
+  "name": "YUJIN's Desk",
   "short_name": "YUJIN's Desk",
-  "description": "Cozy 5-cat student life app for PUPSIS GWA & stats, Google Calendar schedules, tasks, notes, money, personal trainer, and AI decisions.",
+  "description": "Offline-first Rust-powered student desk for classes, PUPSIS GPA, deadlines, outside reminders, finance, and notes.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f3ece0",
-  "theme_color": "#c7694c",
+  "background_color": "#0d0914",
+  "theme_color": "#0d0914",
   "icons": [
     {
       "src": "./icon.svg",

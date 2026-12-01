@@ -5,8 +5,11 @@ node_modules/
 .env
 .env.local
 .build/
+target/
 *.jks
 *.keystore
+*.idsig
 native/windows/assets/
 native/windows/*.syso
-dist/*.idsig
+src/core/wasm-data.js
+dist/yujin_wasm.wasm
