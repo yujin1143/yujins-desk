@@ -1102,6 +1102,210 @@ svg { pointer-events: none; flex-shrink: 0; }
 .yd-shell[data-compact="true"] .yd-due-row,
 .yd-shell[data-compact="true"] .yd-class-row { padding: 8px 10px; }
 
+/* ---- v5.2: Sectograph Radial Day Clock ---- */
+.yd-secto-card { margin-bottom: 14px; }
+.yd-secto-modes { display: flex; gap: 5px; flex-wrap: wrap; }
+.yd-chip-xs { padding: 4px 8px; font-size: 11px; }
+.yd-input-sm { padding: 7px 10px; font-size: 12.5px; }
+.yd-icon-btn-sm { width: 24px; height: 24px; font-size: 14px; }
+
+.yd-secto-layout {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  margin-top: 12px;
+}
+.yd-secto-dial-wrap { display: flex; justify-content: center; align-items: center; }
+.yd-secto-svg { width: 100%; max-width: 224px; height: auto; display: block; overflow: visible; }
+.yd-secto-ring-bg { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.4; }
+.yd-secto-ring-mid { fill: none; stroke: var(--border); stroke-width: 0.7; stroke-dasharray: 2 3; opacity: 0.55; }
+.yd-secto-tick { stroke: var(--border); stroke-width: 1; }
+.yd-secto-tick-major { stroke: var(--muted); stroke-width: 1.5; }
+.yd-secto-hour { fill: var(--muted); font-family: var(--font-mono); font-size: 9px; font-weight: 700; }
+.yd-secto-slice { cursor: pointer; transition: filter 0.16s var(--ease); }
+.yd-secto-slice:hover { filter: brightness(1.14); }
+.yd-secto-slice-lbl { fill: #0e0b16; font-family: var(--font-mono); font-size: 8px; font-weight: 800; pointer-events: none; }
+.yd-secto-hand { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 0 4px var(--accent)); }
+.yd-secto-hand-dot { fill: var(--accent); stroke: var(--ink); stroke-width: 1.2; }
+.yd-secto-hub { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
+.yd-secto-hub-time { fill: var(--ink); font-family: var(--font-mono); font-size: 13px; font-weight: 800; }
+.yd-secto-hub-sub { fill: var(--accent); font-family: var(--font-mono); font-size: 8px; font-weight: 700; letter-spacing: 0.08em; }
+
+.yd-secto-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.yd-secto-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.yd-secto-day {
+  padding: 5px 2px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.yd-secto-day.is-today { border-color: var(--accent); }
+.yd-secto-day.is-active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+.yd-secto-legend { display: flex; flex-direction: column; gap: 6px; max-height: 176px; overflow-y: auto; }
+.yd-secto-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+  width: 100%;
+  transition: border-color 0.15s var(--ease), transform 0.12s var(--ease);
+}
+.yd-secto-row:hover { border-color: var(--accent); }
+.yd-secto-row.is-now { border-color: var(--good); }
+.yd-secto-row.is-past { opacity: 0.58; }
+.yd-secto-swatch { width: 10px; height: 24px; border-radius: 3px; flex-shrink: 0; }
+.yd-secto-row-title { font-size: 12.5px; font-weight: 700; line-height: 1.25; }
+
+/* ---- v5.2: Mood Tracker & Trying To Be Better ---- */
+.yd-growth-card { margin-bottom: 14px; }
+.yd-mood-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.yd-mood-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s var(--ease), background 0.15s var(--ease), transform 0.1s var(--ease);
+}
+.yd-mood-pill:hover { border-color: var(--mood-c, var(--accent)); }
+.yd-mood-pill.is-active {
+  border-color: var(--mood-c, var(--accent));
+  background: color-mix(in srgb, var(--mood-c, var(--accent)) 18%, var(--surface));
+  font-weight: 700;
+}
+.yd-mood-dot { width: 8px; height: 8px; border-radius: 99px; display: inline-block; flex-shrink: 0; }
+
+.yd-mood-note-form { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+.yd-mood-note-form .yd-input { flex: 1; min-width: 0; }
+
+.yd-mood-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--surface-2);
+}
+.yd-mood-dots-row { display: flex; gap: 6px; align-items: center; }
+.yd-day-mood-pip { width: 11px; height: 11px; border-radius: 99px; border: 1.5px solid var(--border); display: inline-block; }
+.yd-day-mood-pip.is-lg { width: 14px; height: 14px; }
+.yd-mood-grid-14 {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.yd-mood-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 2px; border-radius: 6px; }
+.yd-mood-cell.is-today { outline: 1px solid var(--accent); }
+
+.yd-better-block { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.yd-habit-list { display: flex; flex-direction: column; gap: 8px; }
+.yd-habit-row, .yd-habit-card {
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.yd-habit-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.yd-habit-row.is-done, .yd-habit-card.is-done { border-color: color-mix(in srgb, var(--good) 45%, var(--border)); }
+.yd-habit-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--ink);
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+}
+.yd-habit-title { font-size: 13px; font-weight: 700; line-height: 1.3; word-break: break-word; }
+.yd-habit-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.yd-habit-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.yd-habit-day-btn {
+  padding: 4px 2px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.yd-habit-day-btn.is-hit { background: var(--good); color: #0e1712; border-color: var(--good); }
+
+/* ---- v5.2: Color Noise Lab ---- */
+.yd-noise-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.yd-noise-card {
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 0.16s var(--ease), transform 0.12s var(--ease);
+}
+.yd-noise-card:hover { border-color: var(--accent); }
+.yd-noise-card.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface-2));
+}
+.yd-noise-dot { width: 10px; height: 10px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.25); flex-shrink: 0; }
+.yd-noise-when { margin-top: 2px; font-size: 11.5px; line-height: 1.4; opacity: 0.92; }
+
+/* ---- v5.2: Applications Notes, Doc Rows & Term Arrange ---- */
+.yd-app-card .yd-card-head > .yd-grow { min-width: min(210px, 100%); }
+.yd-app-notes {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  border-left: 3px solid var(--accent);
+  word-break: break-word;
+}
+.yd-doc-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.yd-term-pill.is-util { border-style: dashed; color: var(--muted); }
+.yd-arrange-list { display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto; }
+.yd-arrange-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.yd-arrange-arrows { display: flex; gap: 4px; flex-shrink: 0; }
+
 @media (max-width: 720px) {
   .yd-gpa-hero,
   .yd-stats-grid,
@@ -1113,7 +1317,9 @@ svg { pointer-events: none; flex-shrink: 0; }
   .yd-studio-grid,
   .yd-studio-picks,
   .yd-target-form,
-  .yd-track-grid {
+  .yd-track-grid,
+  .yd-noise-grid,
+  .yd-secto-layout {
     grid-template-columns: 1fr;
   }
   .yd-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1183,8 +1389,8 @@ const WASM_BASE64 = "AGFzbQEAAAAB6wIwYAN/f38Bf2ACf38Bf2ACf38AYAF/AGADf39/AGAEf39
 
 /* ==== src/core/store.js ==== */
 /* ==========================================================================
-   YUJIN's Desk v5.1 — Local-First State Store & Lossless Migration
-   Zero LaTeX · Zero Cats · Academic + Life Tips · Summer/Midyear 2-6u Ready
+   YUJIN's Desk v5.2 — Local-First State Store & Lossless Migration
+   Zero LaTeX · Zero Cats · Academic + Life Tips · Summer 2-6u · Mood & Growth
    ========================================================================== */
 const STORAGE_KEY = 'yujins_desk_v5';
 const LEGACY_STORAGE_KEY = 'mingming_life_desk_v1';
@@ -1210,6 +1416,40 @@ function detectDeviceName() {
   if (/Linux/i.test(ua)) return 'Linux PC';
   return 'Web Browser';
 }
+const MOOD_OPTIONS = [
+  { id: 'energized', label: 'Energized', color: '#f5b84c', desc: 'High energy & ready to build' },
+  { id: 'focused',   label: 'Focused',   color: '#67d494', desc: 'Clear head & steady flow' },
+  { id: 'calm',      label: 'Calm',      color: '#6abcf6', desc: 'Grounded & peaceful pace' },
+  { id: 'grateful',  label: 'Grateful',  color: '#f48eae', desc: 'Warm & appreciative today' },
+  { id: 'tired',     label: 'Tired',     color: '#a48bf4', desc: 'Low battery — be gentle today' },
+  { id: 'stressed',  label: 'Stressed',  color: '#ee6b72', desc: 'Heavy load — take 1 small step' },
+];
+const DEFAULT_GROWTH_HABITS = [
+  {
+    id: 'gh_1',
+    title: 'Sleep before 11:30 PM',
+    why: 'Better recall in morning classes and calmer mood all day.',
+    doneDates: [todayISO(-3), todayISO(-2), todayISO(-1)],
+  },
+  {
+    id: 'gh_2',
+    title: 'Drink 6 glasses of water',
+    why: 'Prevents afternoon study headaches and sluggishness.',
+    doneDates: [todayISO(-2), todayISO(-1)],
+  },
+  {
+    id: 'gh_3',
+    title: '10-minute desk & bag reset',
+    why: 'Starting tomorrow on a clear desk removes morning friction.',
+    doneDates: [todayISO(-1)],
+  },
+  {
+    id: 'gh_4',
+    title: 'No doomscrolling first 20 mins awake',
+    why: 'Protects attention before the day even begins.',
+    doneDates: [todayISO(-3), todayISO(-1)],
+  },
+];
 const DEFAULT_TIPS = [
   // Academic Tips (all 16 student study rules preserved!)
   { id: 'tip_1',  num: 1,  category: 'academic', title: 'Get enough sleep', note: 'Your brain consolidates formulas and reading while you sleep. Cramming on 3 hours wipes out recall.', action: null, pinned: true },
@@ -1237,6 +1477,30 @@ const DEFAULT_TIPS = [
 const SUBJECT_COLORS = [
   '#ecb44a', '#67d494', '#6abcf6', '#f48eae', '#e58f48', '#a48bf4', '#55d2c4', '#ee6b72',
 ];
+
+function normalizeAppRecord(app, idx = 0) {
+  const rawDocs = Array.isArray(app?.docs) ? app.docs : [];
+  const docs = rawDocs
+    .map((d) => {
+      if (typeof d === 'string') return { name: d.trim(), done: false };
+      if (d && typeof d === 'object') return { name: String(d.name || d.title || '').trim(), done: Boolean(d.done) };
+      return null;
+    })
+    .filter((d) => d && d.name);
+
+  return {
+    id: String(app?.id || `app_norm_${idx}_${Date.now().toString(36)}`),
+    title: String(app?.title || 'Untitled Application'),
+    org: String(app?.org || ''),
+    category: String(app?.category || 'Application'),
+    status: String(app?.status || 'Preparing Docs'),
+    deadline: String(app?.deadline || ''),
+    minGwa: app?.minGwa != null && app.minGwa !== '' && Number.isFinite(Number(app.minGwa)) ? Number(app.minGwa) : null,
+    link: String(app?.link || ''),
+    notes: String(app?.notes || ''),
+    docs,
+  };
+}
 function createStarterState() {
   const deviceName = detectDeviceName();
   return {
@@ -1246,7 +1510,9 @@ function createStarterState() {
       sfxEnabled: true,
       sfxVolume: 0.52,
       musicVolume: 0.55,
-      ambience: 'off', // 'off' | 'lofi' | 'jazz' | 'bossa' | 'piano' | 'rainjazz' | 'arcade'
+      ambience: 'off',       // 'off' | 'lofi' | 'jazz' | 'bossa' | 'piano' | 'rainjazz' | 'arcade' | 'synthwave' | 'guitar' | 'celesta'
+      noiseColor: 'off',     // 'off' | 'white' | 'pink' | 'brown' | 'green' | 'blue' | 'violet'
+      noiseVolume: 0.32,
       gradeScale: 'pup',
       excludeNstp: true,
       excludePe: false,
@@ -1254,8 +1520,8 @@ function createStarterState() {
       compactMode: false,
       hideVacant: false,
       deskOwner: 'YUJIN',
-      timeOverride: 'auto', // 'auto' | 'morning' | 'noon' | 'sunset' | 'midnight'
-      lampOn: null,         // null = automatic based on time of day
+      timeOverride: 'auto',  // 'auto' | 'morning' | 'noon' | 'sunset' | 'midnight'
+      lampOn: null,
     },
     theme: {
       id: 'midnight',
@@ -1278,7 +1544,7 @@ function createStarterState() {
       quietStart: '23:00',
       quietEnd: '06:30',
       custom: [
-        { id: 'rem_1', title: 'Check PUPSIS / eMabini deadlines', note: 'Quick 5-min desk check before sleeping', date: todayISO(0), time: '20:30', done: false },
+        { id: 'rem_1', title: 'Evening 5-min desk check', note: 'Review tomorrow’s classes and deadlines before bed', date: todayISO(0), time: '20:30', done: false },
       ],
     },
     sync: {
@@ -1301,8 +1567,16 @@ function createStarterState() {
       { id: 'dh_1', title: 'Submit GEED 002 Reading Outline', context: 'GEED 002', doneDate: todayISO(-3) },
       { id: 'dh_2', title: 'Confirm Org GA Venue', context: 'Student Org', doneDate: todayISO(-2) },
       { id: 'dh_3', title: 'Review MATH 014 Limits Worksheet', context: 'MATH 014', doneDate: todayISO(-1) },
-      { id: 'dh_4', title: 'Download COR PDF Backup', context: 'PUPSIS', doneDate: todayISO(-1) },
+      { id: 'dh_4', title: 'Download COR PDF Backup', context: 'Admin', doneDate: todayISO(-1) },
     ],
+    growth: {
+      moods: [
+        { date: todayISO(-3), mood: 'calm',      note: 'Finished readings early and took a quiet walk.' },
+        { date: todayISO(-2), mood: 'tired',     note: 'Late lab night, reminded myself to rest.' },
+        { date: todayISO(-1), mood: 'focused',   note: 'Solid morning sprint — felt on top of classes.' },
+      ],
+      habits: DEFAULT_GROWTH_HABITS.map((h) => ({ ...h, doneDates: [...h.doneDates] })),
+    },
     academics: {
       activeSemesterId: 'sem_cur',
       targetGwa: 1.45,
@@ -1346,34 +1620,37 @@ function createStarterState() {
         },
       ],
       schedule: [
-        { id: 'cls_1', code: 'MATH 014', title: 'Differential Calculus', day: 'Mon', start: '07:30', end: '09:00', mode: 'F2F', room: 'S404', prof: 'Prof. Santos', color: '#6abcf6', note: 'Bring sci-cal', cancelledToday: false },
-        { id: 'cls_2', code: 'COMP 006', title: 'Data Structures & Algo', day: 'Mon', start: '10:30', end: '13:30', mode: 'F2F', room: 'Lab 302', prof: 'Prof. Reyes', color: '#ecb44a', note: 'Lab activity', cancelledToday: false },
-        { id: 'cls_3', code: 'ECON 101', title: 'Introductory Economics', day: 'Tue', start: '09:00', end: '10:30', mode: 'Online', room: 'MS Teams', prof: 'Prof. Dela Cruz', color: '#67d494', note: 'Async if prof messages', cancelledToday: false },
-        { id: 'cls_4', code: 'GEED 004', title: 'Math in the Modern World', day: 'Wed', start: '13:30', end: '16:30', mode: 'Async', room: 'eMabini LMS', prof: 'Prof. Lim', color: '#a48bf4', note: 'Check weekly quiz', cancelledToday: false },
-        { id: 'cls_5', code: 'MATH 014', title: 'Differential Calculus', day: 'Thu', start: '07:30', end: '09:00', mode: 'F2F', room: 'S404', prof: 'Prof. Santos', color: '#6abcf6', note: '', cancelledToday: false },
-        { id: 'cls_6', code: 'PATHFIT 2', title: 'PATHFIT 2', day: 'Fri', start: '08:00', end: '10:00', mode: 'F2F', room: 'Oval / Gym', prof: 'Coach Ramos', color: '#55d2c4', note: 'PE uniform', cancelledToday: false },
-        { id: 'cls_7', code: 'GEED 002', title: 'Readings in PH History', day: 'Sat', start: '10:00', end: '12:00', mode: 'Online', room: 'Zoom', prof: 'Prof. Villanueva', color: '#f48eae', note: 'Weekly announcement via GC', cancelledToday: false },
+        { id: 'cls_1', code: 'MATH 014', title: 'Differential Calculus', day: 'Mon', start: '07:30', end: '09:00', mode: 'F2F', room: 'Main S404', prof: 'Prof. Santos', color: '#ecb44a', note: 'Bring scientific calculator', cancelledToday: false },
+        { id: 'cls_2', code: 'COMP 006', title: 'Data Structures & Algorithms', day: 'Mon', start: '10:30', end: '12:00', mode: 'F2F', room: 'Lab 302', prof: 'Prof. Reyes', color: '#67d494', note: 'Lab check every Monday', cancelledToday: false },
+        { id: 'cls_3', code: 'ECON 101', title: 'Introductory Economics', day: 'Tue', start: '09:00', end: '10:30', mode: 'Online', room: 'MS Teams', prof: 'Prof. Dela Cruz', color: '#6abcf6', note: 'Check slide deck before lecture', cancelledToday: false },
+        { id: 'cls_4', code: 'GEED 004', title: 'Math in the Modern World', day: 'Tue', start: '13:30', end: '15:00', mode: 'F2F', room: 'East E205', prof: 'Prof. Mendoza', color: '#f48eae', note: '', cancelledToday: false },
+        { id: 'cls_5', code: 'MATH 014', title: 'Differential Calculus', day: 'Wed', start: '07:30', end: '09:00', mode: 'F2F', room: 'Main S404', prof: 'Prof. Santos', color: '#ecb44a', note: '', cancelledToday: false },
+        { id: 'cls_6', code: 'COMP 006', title: 'Data Structures & Algorithms', day: 'Wed', start: '10:30', end: '12:00', mode: 'F2F', room: 'Lab 302', prof: 'Prof. Reyes', color: '#67d494', note: '', cancelledToday: false },
+        { id: 'cls_7', code: 'ECON 101', title: 'Introductory Economics', day: 'Thu', start: '09:00', end: '10:30', mode: 'Online', room: 'MS Teams', prof: 'Prof. Dela Cruz', color: '#6abcf6', note: '', cancelledToday: false },
+        { id: 'cls_8', code: 'GEED 002', title: 'Readings in PH History', day: 'Thu', start: '14:00', end: '15:30', mode: 'F2F', room: 'South W310', prof: 'Prof. Bautista', color: '#a48bf4', note: '', cancelledToday: false },
+        { id: 'cls_9', code: 'PATHFIT 2', title: 'Physical Activity Towards Health', day: 'Fri', start: '08:00', end: '10:00', mode: 'F2F', room: 'PUP Gym', prof: 'Coach Ramos', color: '#55d2c4', note: 'Bring PE uniform & water', cancelledToday: false },
+        { id: 'cls_10', code: 'CWTS 002', title: 'Civic Welfare Training Service', day: 'Sat', start: '08:00', end: '11:00', mode: 'F2F', room: 'Oval / Field', prof: 'NSTP Coord', color: '#e58f48', note: '', cancelledToday: false },
       ],
       tasks: [
-        { id: 't_1', bucket: 'academic', title: 'MATH 014 Midterm Exam — Derivatives & Chain Rule', context: 'MATH 014', kind: 'Exam', dueDate: todayISO(9), fixed: true, effortMins: 45, batchTag: 'math', pinned: false, done: false },
-        { id: 't_2', bucket: 'academic', title: 'COMP 006 Linked List Lab Submission', context: 'COMP 006', kind: 'Lab', dueDate: todayISO(1), fixed: true, effortMins: 60, batchTag: 'coding', pinned: false, done: false },
-        { id: 't_3', bucket: 'academic', title: 'Read ECON 101 Chapter 3 (Supply & Demand)', context: 'ECON 101', kind: 'Reading', dueDate: todayISO(3), fixed: false, effortMins: 25, batchTag: 'reading', pinned: false, done: false },
-        { id: 't_4', bucket: 'academic', title: 'Upload GEED 004 Problem Set 2', context: 'GEED 004', kind: 'Assignment', dueDate: todayISO(2), fixed: false, effortMins: 15, batchTag: 'quick-admin', pinned: false, done: false },
-        { id: 't_5', bucket: 'org', title: 'Finalize pubmat & caption for Org General Assembly', context: 'Student Org · Creatives', kind: 'Org Deliverable', dueDate: todayISO(1), fixed: true, effortMins: 30, batchTag: 'org-comms', pinned: false, done: false },
-        { id: 't_6', bucket: 'org', title: 'Reply to sponsorship email draft', context: 'Student Org · Externals', kind: 'Comms', dueDate: todayISO(2), fixed: false, effortMins: 10, batchTag: 'quick-admin', pinned: false, done: false },
-        { id: 't_7', bucket: 'org', title: 'Update freelance portfolio case study', context: 'Part-time / Freelance', kind: 'Work', dueDate: todayISO(6), fixed: false, effortMins: 40, batchTag: 'coding', pinned: false, done: false },
+        { id: 't_1', bucket: 'academic', kind: 'Exam', title: 'MATH 014 Midterm Exam (Derivatives)', subject: 'MATH 014', dueDate: todayISO(4), fixed: true, easy: false, batchTag: 'Study', mins: 90, done: false },
+        { id: 't_2', bucket: 'academic', kind: 'Lab', title: 'COMP 006 Linked List Lab Submission', subject: 'COMP 006', dueDate: todayISO(1), fixed: true, easy: false, batchTag: 'Coding', mins: 60, done: false },
+        { id: 't_3', bucket: 'academic', kind: 'Quiz', title: 'ECON 101 Demand & Supply Quiz', subject: 'ECON 101', dueDate: todayISO(2), fixed: false, easy: false, batchTag: 'Study', mins: 40, done: false },
+        { id: 't_4', bucket: 'academic', kind: 'Reading', title: 'GEED 002 Primary Source Reflection', subject: 'GEED 002', dueDate: todayISO(6), fixed: false, easy: true, batchTag: 'Writing', mins: 30, done: false },
+        { id: 't_5', bucket: 'org', kind: 'Org', title: 'Finalize pubmat & caption for Org General Assembly', subject: 'Student Org', dueDate: todayISO(1), fixed: true, easy: true, batchTag: 'Creative', mins: 25, done: false },
+        { id: 't_6', bucket: 'org', kind: 'Work', title: 'Reply to sponsor & alumni emails', subject: 'Org Comms', dueDate: todayISO(2), fixed: false, easy: true, batchTag: 'Emails', mins: 15, done: false },
+        { id: 't_7', bucket: 'org', kind: 'Docs', title: 'Upload signed venue request form', subject: 'Admin', dueDate: todayISO(3), fixed: false, easy: true, batchTag: 'Docs', mins: 15, done: false },
       ],
       applications: [
         {
           id: 'app_1',
-          title: 'DOST-JLSS Scholarship Renewal',
-          org: 'DOST-SEI',
+          title: 'CHED / LGU Academic Scholarship Renewal',
+          org: 'City Scholarship Office',
           category: 'Scholarship',
           status: 'Preparing Docs',
           deadline: todayISO(5),
           minGwa: 2.50,
           link: '',
-          notes: 'Request certified true copy of grades early from registrar.',
+          notes: 'Request certified true copy of grades early from registrar. Office hours: Mon–Fri 8AM–4PM.',
           docs: [
             { name: 'Certificate of Registration (COR)', done: true },
             { name: 'Certified Copy of Grades (COG)', done: false },
@@ -1390,7 +1667,7 @@ function createStarterState() {
           deadline: todayISO(14),
           minGwa: 2.00,
           link: '',
-          notes: 'Highlight YUJIN’s Desk Rust + WASM architecture!',
+          notes: 'Highlight YUJIN’s Desk Rust + WASM architecture and portfolio projects.',
           docs: [
             { name: '1-Page Updated Resume', done: true },
             { name: 'GitHub Portfolio Links', done: false },
@@ -1406,7 +1683,7 @@ function createStarterState() {
           deadline: todayISO(20),
           minGwa: null,
           link: '',
-          notes: 'Waiting for confirmation email.',
+          notes: 'Waiting for confirmation email (check spam folder on Friday).',
           docs: [
             { name: 'Registration Form', done: true },
             { name: 'Valid Student ID', done: true },
@@ -1506,6 +1783,24 @@ function hydrateState(parsed) {
     }
   }
 
+  // Normalize applications so every entry has a valid id, notes, link, and docs array!
+  const rawApps = Array.isArray(parsed.academics?.applications)
+    ? parsed.academics.applications
+    : base.academics.applications;
+  const normalizedApps = rawApps.map((a, idx) => normalizeAppRecord(a, idx));
+
+  // Hydrate Mood & "Trying To Be Better" habits safely
+  const rawMoods = Array.isArray(parsed.growth?.moods) ? parsed.growth.moods : base.growth.moods;
+  const rawHabits = Array.isArray(parsed.growth?.habits) ? parsed.growth.habits : base.growth.habits;
+  const normalizedHabits = rawHabits
+    .filter((h) => h && typeof h === 'object')
+    .map((h, idx) => ({
+      id: String(h.id || `gh_${idx}_${Date.now().toString(36)}`),
+      title: String(h.title || 'Personal goal').trim(),
+      why: String(h.why || '').trim(),
+      doneDates: Array.isArray(h.doneDates) ? [...new Set(h.doneDates.map(String))] : [],
+    }));
+
   const merged = {
     version: 5,
     settings: { ...base.settings, ...(parsed.settings || {}) },
@@ -1522,6 +1817,14 @@ function hydrateState(parsed) {
     sync: { ...base.sync, ...(parsed.sync || {}) },
     meta: { ...base.meta, ...(parsed.meta || {}) },
     doneHistory: Array.isArray(parsed.doneHistory) ? parsed.doneHistory : base.doneHistory,
+    growth: {
+      moods: rawMoods.filter((m) => m && m.date && m.mood).map((m) => ({
+        date: String(m.date),
+        mood: String(m.mood),
+        note: String(m.note || ''),
+      })),
+      habits: normalizedHabits,
+    },
     academics: {
       activeSemesterId: parsed.academics?.activeSemesterId || base.academics.activeSemesterId,
       targetGwa: Number(parsed.academics?.targetGwa) || base.academics.targetGwa,
@@ -1536,7 +1839,7 @@ function hydrateState(parsed) {
         ? parsed.academics.schedule.map((c, idx) => ({ ...c, color: c.color || SUBJECT_COLORS[idx % SUBJECT_COLORS.length] }))
         : base.academics.schedule,
       tasks: Array.isArray(parsed.academics?.tasks) ? parsed.academics.tasks : base.academics.tasks,
-      applications: Array.isArray(parsed.academics?.applications) ? parsed.academics.applications : base.academics.applications,
+      applications: normalizedApps,
       tips: mergedTips,
     },
     finance: {
@@ -1984,55 +2287,211 @@ const DESK_SECTIONS = [
 
 /* ==== src/core/sound.js ==== */
 /* ==========================================================================
-   YUJIN's Desk v5.1 — Lively Multi-Track Synthesized Desk Jukebox & SFX
-   6 rich, musical, lively procedural tracks (100% offline Web Audio):
-     1. lofi     — Midnight Lo-Fi Beats (78 BPM Rhodes + kick/snare/hat + melody)
-     2. jazz     — Cozy Jazz Trio (94 BPM walking bass + comping + ride + vibes)
-     3. bossa    — Sunny Study Bossa (108 BPM clave guitar chords + shaker + lead)
-     4. piano    — Morning Felt Piano (74 BPM rolling expressive arpeggios)
-     5. rainjazz — Rainy Café Window (textured rain + cozy muffled jazz)
-     6. arcade   — Cozy Pixel Town (104 BPM warm nostalgic 16-bit town theme)
+   YUJIN's Desk v5.2 — Zero-Crackle Web Audio Jukebox & Color Noise Lab
+   Fixes audio crackling via:
+     1. Soft-knee DynamicsCompressorNode master limiter (zero DAC clipping!)
+     2. Web Audio lookahead scheduler (40ms tick, 140ms lookahead — smooth on mobile!)
+     3. Smooth attack (>= 8ms) & release envelopes on EVERY voice (zero DC clicks!)
+     4. Seamless 6-second equal-power crossfaded noise buffers (zero loop seams!)
+   Includes:
+     - 9 Musical Tracks (Lo-Fi, Jazz, Bossa, Felt Piano, Rainy Café, Pixel Town,
+       Midnight Synthwave, Acoustic Porch Guitar, Starlight Celesta)
+     - 6 Calibrated Colors of Noise (White, Pink, Brown, Green, Blue, Violet)
+       that can play solo OR layer softly underneath any music track, each with
+       a clear human-friendly "When to use" guide!
    ========================================================================== */
 const MUSIC_TRACKS = [
-  { id: 'off',      label: 'Music Off',     short: 'Off',       mood: 'Silent desk' },
-  { id: 'lofi',     label: 'Midnight Lo-Fi', short: 'Lo-Fi',    mood: '78 BPM · Rhodes, beats & bell hooks' },
-  { id: 'jazz',     label: 'Cozy Jazz Trio', short: 'Jazz',     mood: '94 BPM · Walking bass, swing ride & vibes' },
-  { id: 'bossa',    label: 'Sunny Bossa',    short: 'Bossa',    mood: '108 BPM · Warm bossa groove & sunlit lead' },
-  { id: 'piano',    label: 'Felt Piano',     short: 'Piano',    mood: '74 BPM · Expressive acoustic arpeggios' },
-  { id: 'rainjazz', label: 'Rainy Café',     short: 'Rain+Jazz',mood: 'Soft window rain & warm lounge chords' },
-  { id: 'arcade',   label: 'Pixel Town',     short: 'Pixel',    mood: '104 BPM · Cozy retro game desk theme' },
+  { id: 'off',       label: 'Music Off',       short: 'Off',       mood: 'Silent music channel' },
+  { id: 'lofi',      label: 'Midnight Lo-Fi',  short: 'Lo-Fi',     mood: '78 BPM · Warm Rhodes, boom-bap & bell hooks' },
+  { id: 'jazz',      label: 'Cozy Jazz Trio',  short: 'Jazz',      mood: '94 BPM · Walking bass, swing ride & mellow vibes' },
+  { id: 'bossa',     label: 'Sunny Bossa',     short: 'Bossa',     mood: '108 BPM · Sunlit guitar groove & playful lead' },
+  { id: 'piano',     label: 'Felt Piano',      short: 'Piano',     mood: '74 BPM · Expressive acoustic rolling arpeggios' },
+  { id: 'rainjazz',  label: 'Rainy Café',      short: 'Rain+Jazz', mood: '81 BPM · Seamless soft rain & warm lounge chords' },
+  { id: 'arcade',    label: 'Pixel Town',      short: 'Pixel',     mood: '104 BPM · Cozy nostalgic 16-bit study village theme' },
+  { id: 'synthwave', label: 'Midnight Drive',  short: 'Synth',     mood: '96 BPM · Warm analog pads, pulsing bass & dreamy arps' },
+  { id: 'guitar',    label: 'Acoustic Porch',  short: 'Guitar',    mood: '86 BPM · Gentle fingerpicked chords & warm harmonics' },
+  { id: 'celesta',   label: 'Starlight Box',   short: 'Celesta',   mood: '68 BPM · Soft celesta & warm pad for late-night calm' },
+];
+const NOISE_COLORS = [
+  {
+    id: 'off',
+    label: 'Noise Off',
+    short: 'Off',
+    swatch: '#5d5870',
+    tagline: 'No ambient noise layer',
+    when: 'Turn on any color below — plays solo or layered gently beneath music.',
+  },
+  {
+    id: 'white',
+    label: 'White Noise',
+    short: 'White',
+    swatch: '#eceaf2',
+    tagline: 'Even spectrum across all frequencies',
+    when: 'Best for blocking sudden distractions — noisy dorms, hallway chatter, traffic, or loud cafés.',
+  },
+  {
+    id: 'pink',
+    label: 'Pink Noise',
+    short: 'Pink',
+    swatch: '#f48eae',
+    tagline: 'Balanced warm roll-off (-3 dB/oct, like steady rain)',
+    when: 'Best for long reading sessions, memorizing reviewers, and steady focus without ear fatigue.',
+  },
+  {
+    id: 'brown',
+    label: 'Brown Noise',
+    short: 'Brown',
+    swatch: '#c88a55',
+    tagline: 'Deep low rumble (-6 dB/oct, like distant waves)',
+    when: 'Best for quieting a racing or anxious mind, ADHD-friendly deep work, or late-night writing.',
+  },
+  {
+    id: 'green',
+    label: 'Green Noise',
+    short: 'Green',
+    swatch: '#67d494',
+    tagline: 'Soft mid-range nature band (~500 Hz forest breeze)',
+    when: 'Best for decompressing after heavy exams, calm journaling, and gentle background relaxation.',
+  },
+  {
+    id: 'blue',
+    label: 'Blue Noise',
+    short: 'Blue',
+    swatch: '#6abcf6',
+    tagline: 'Crisp airy shimmer (+3 dB/oct, light fountain hiss)',
+    when: 'Best at low volume for short bursts of alertness when fighting afternoon drowsiness.',
+  },
+  {
+    id: 'violet',
+    label: 'Violet Noise',
+    short: 'Violet',
+    swatch: '#a48bf4',
+    tagline: 'Bright high-frequency mist (+6 dB/oct, ultra-light)',
+    when: 'Best at low volume for brief 10-minute reset breaks or soft high-pitched ear-ringing masking.',
+  },
 ];
 
 function midiToHz(m) {
   return 440 * Math.pow(2, (m - 69) / 12);
 }
 
+/** Build a seamless 6-second equal-power crossfaded noise buffer for any color! */
+function createSeamlessColorBuffer(ctx, colorId) {
+  const sr = ctx.sampleRate;
+  const durSecs = 6;
+  const len = sr * durSecs;
+  const xfade = Math.floor(sr * 0.25); // 250ms seamless boundary crossfade!
+  const rawLen = len + xfade;
+  const raw = new Float32Array(rawLen);
+
+  if (colorId === 'pink') {
+    // Paul Kellet's high-precision pink noise filter (-3 dB/octave)
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < rawLen; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + w * 0.0555179;
+      b1 = 0.99332 * b1 + w * 0.0750759;
+      b2 = 0.96900 * b2 + w * 0.1538520;
+      b3 = 0.86650 * b3 + w * 0.3104856;
+      b4 = 0.55000 * b4 + w * 0.5329522;
+      b5 = -0.7616 * b5 - w * 0.0168980;
+      raw[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+      b6 = w * 0.115926;
+    }
+  } else if (colorId === 'brown') {
+    // Leaky integrator Brownian noise (-6 dB/octave), DC-stabilized
+    let last = 0;
+    for (let i = 0; i < rawLen; i++) {
+      const w = Math.random() * 2 - 1;
+      last = (last + 0.024 * w) / 1.024;
+      raw[i] = Math.max(-0.95, Math.min(0.95, last * 3.1));
+    }
+  } else if (colorId === 'blue') {
+    // First-order differentiated white (+3 dB/oct airy)
+    let prev = 0;
+    for (let i = 0; i < rawLen; i++) {
+      const w = Math.random() * 2 - 1;
+      raw[i] = (w - prev * 0.72) * 0.32;
+      prev = w;
+    }
+  } else if (colorId === 'violet') {
+    // Second-order differentiated white (+6 dB/oct gentle mist)
+    let p1 = 0, p2 = 0;
+    for (let i = 0; i < rawLen; i++) {
+      const w = Math.random() * 2 - 1;
+      const d1 = w - p1;
+      raw[i] = (d1 - p2) * 0.18;
+      p2 = d1;
+      p1 = w;
+    }
+  } else {
+    // White & Green base (Green gets shaped via smooth warm bandpass filter)
+    for (let i = 0; i < rawLen; i++) {
+      raw[i] = (Math.random() * 2 - 1) * 0.42;
+    }
+  }
+
+  // Equal-power loop seam crossfade so looping is 100% click-free forever!
+  const buf = ctx.createBuffer(1, len, sr);
+  const out = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    if (i < xfade) {
+      const t = i / xfade;
+      const fadeIn = Math.sin(t * Math.PI * 0.5);
+      const fadeOut = Math.cos(t * Math.PI * 0.5);
+      out[i] = raw[i] * fadeIn + raw[len + i] * fadeOut;
+    } else {
+      out[i] = raw[i];
+    }
+  }
+  return buf;
+}
+
 class DeskSoundEngine {
   constructor() {
     this.ctx = null;
+    this.compressor = null;
+    this.warmFilter = null;
     this.masterGain = null;
     this.musicGain = null;
+    this.noiseGain = null;
+
     this.enabled = true;
     this.sfxVolume = 0.52;
     this.musicVolume = 0.55;
+    this.noiseVolume = 0.32;
     this.trackId = 'off';
-    this.stepTimer = null;
+    this.noiseColor = 'off';
+
+    this.schedTimer = null;
+    this.nextNoteTime = 0;
     this.stepIdx = 0;
-    this.noiseNodes = [];
-    this.noiseBuf = null;
+
+    this.rainBed = null;   // { src, gain } for rainy cafe track
+    this.noiseBed = null;  // { src, gain, nodes } for color noise lab
+    this.colorBuffers = new Map();
   }
 
-  configure({ enabled, volume, musicVolume, ambience }) {
+  configure({ enabled, volume, musicVolume, ambience, noiseColor, noiseVolume }) {
     if (typeof enabled === 'boolean') this.enabled = enabled;
     if (typeof volume === 'number') this.sfxVolume = Math.max(0, Math.min(1, volume));
     if (typeof musicVolume === 'number') {
       this.musicVolume = Math.max(0, Math.min(1, musicVolume));
       if (this.musicGain && this.ctx) {
-        this.musicGain.gain.setTargetAtTime(this.musicVolume, this.ctx.currentTime, 0.05);
+        this.musicGain.gain.setTargetAtTime(this.musicVolume * 0.72, this.ctx.currentTime, 0.04);
+      }
+    }
+    if (typeof noiseVolume === 'number') {
+      this.noiseVolume = Math.max(0, Math.min(1, noiseVolume));
+      if (this.noiseGain && this.ctx) {
+        this.noiseGain.gain.setTargetAtTime(this.noiseVolume * 0.55, this.ctx.currentTime, 0.05);
       }
     }
     if (typeof ambience === 'string' && ambience !== this.trackId) {
       this.setAmbience(ambience);
+    }
+    if (typeof noiseColor === 'string' && noiseColor !== this.noiseColor) {
+      this.setNoiseColor(noiseColor);
     }
   }
 
@@ -2040,8 +2499,21 @@ class DeskSoundEngine {
     return MUSIC_TRACKS.find((t) => t.id === this.trackId) || MUSIC_TRACKS[0];
   }
 
+  getNoise() {
+    return NOISE_COLORS.find((n) => n.id === this.noiseColor) || NOISE_COLORS[0];
+  }
+
   isPlaying() {
-    return this.trackId !== 'off';
+    return this.trackId !== 'off' || this.noiseColor !== 'off';
+  }
+
+  getTopbarLabel() {
+    const tr = this.getTrack();
+    const ns = this.getNoise();
+    if (this.trackId !== 'off' && this.noiseColor !== 'off') return `${tr.short} + ${ns.short}`;
+    if (this.trackId !== 'off') return tr.short;
+    if (this.noiseColor !== 'off') return `${ns.short} Noise`;
+    return 'Audio';
   }
 
   ensureCtx() {
@@ -2050,13 +2522,34 @@ class DeskSoundEngine {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       this.ctx = new AC();
+
+      // Master safety chain: Gain -> Soft-Knee Compressor -> Gentle Warm LP -> Destination
+      this.compressor = this.ctx.createDynamicsCompressor();
+      this.compressor.threshold.value = -10;
+      this.compressor.knee.value = 18;
+      this.compressor.ratio.value = 6;
+      this.compressor.attack.value = 0.004;
+      this.compressor.release.value = 0.12;
+
+      this.warmFilter = this.ctx.createBiquadFilter();
+      this.warmFilter.type = 'lowpass';
+      this.warmFilter.frequency.value = 15500;
+      this.warmFilter.Q.value = 0.5;
+
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0.9;
-      this.masterGain.connect(this.ctx.destination);
+      this.masterGain.gain.value = 0.85;
+
+      this.masterGain.connect(this.compressor);
+      this.compressor.connect(this.warmFilter);
+      this.warmFilter.connect(this.ctx.destination);
 
       this.musicGain = this.ctx.createGain();
-      this.musicGain.gain.value = this.musicVolume;
+      this.musicGain.gain.value = this.musicVolume * 0.72;
       this.musicGain.connect(this.masterGain);
+
+      this.noiseGain = this.ctx.createGain();
+      this.noiseGain.gain.value = this.noiseVolume * 0.55;
+      this.noiseGain.connect(this.masterGain);
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -2069,151 +2562,451 @@ class DeskSoundEngine {
     if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
   }
 
-  getNoiseBuffer(ctx) {
-    if (this.noiseBuf) return this.noiseBuf;
-    const len = ctx.sampleRate * 2;
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-    this.noiseBuf = buf;
-    return buf;
+  getColorBuffer(ctx, colorId) {
+    if (!this.colorBuffers.has(colorId)) {
+      this.colorBuffers.set(colorId, createSeamlessColorBuffer(ctx, colorId));
+    }
+    return this.colorBuffers.get(colorId);
   }
 
-  // ---- Crisp Tactile Game-Like SFX ----
-  tone({ freq = 520, endFreq = null, type = 'triangle', dur = 0.08, gain = 0.16, delay = 0 }) {
+  // ---- Crisp Click-Free Tactile SFX ----
+  tone({ freq = 520, endFreq = null, type = 'triangle', dur = 0.08, gain = 0.14, delay = 0 }) {
     if (!this.enabled || this.sfxVolume <= 0.01) return;
     const ctx = this.ensureCtx();
     if (!ctx) return;
-    const now = ctx.currentTime + delay;
+    const now = Math.max(ctx.currentTime + 0.004, ctx.currentTime + delay);
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
     if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
-    const peak = gain * this.sfxVolume;
+    const peak = Math.max(0.001, gain * this.sfxVolume);
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(peak, now + 0.006);
+    g.gain.linearRampToValueAtTime(peak, now + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     osc.connect(g);
     g.connect(this.masterGain);
     osc.start(now);
-    osc.stop(now + dur + 0.02);
+    osc.stop(now + dur + 0.025);
   }
 
-  click()     { this.tone({ freq: 640, endFreq: 440, type: 'triangle', dur: 0.042, gain: 0.13 }); }
-  tab()       { this.tone({ freq: 440, endFreq: 620, type: 'sine', dur: 0.058, gain: 0.11 }); }
-  lamp()      { this.tone({ freq: 330, endFreq: 760, type: 'square', dur: 0.032, gain: 0.07 }); this.tone({ freq: 780, endFreq: 660, type: 'triangle', dur: 0.06, gain: 0.10, delay: 0.03 }); }
-  stamp()     { this.tone({ freq: 185, endFreq: 68, type: 'triangle', dur: 0.085, gain: 0.22 }); this.tone({ freq: 523.25, type: 'sine', dur: 0.11, gain: 0.12, delay: 0.05 }); this.tone({ freq: 659.25, type: 'sine', dur: 0.15, gain: 0.13, delay: 0.10 }); }
-  coin()      { this.tone({ freq: 1046.5, type: 'sine', dur: 0.07, gain: 0.13 }); this.tone({ freq: 1396.9, type: 'sine', dur: 0.16, gain: 0.14, delay: 0.055 }); }
-  celebrate() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone({ freq: f, type: 'triangle', dur: 0.22, gain: 0.14, delay: i * 0.06 })); }
-  bell()      { this.tone({ freq: 880, type: 'sine', dur: 0.22, gain: 0.15 }); this.tone({ freq: 1320, type: 'sine', dur: 0.28, gain: 0.10, delay: 0.09 }); }
+  click()     { this.tone({ freq: 640, endFreq: 440, type: 'triangle', dur: 0.045, gain: 0.11 }); }
+  tab()       { this.tone({ freq: 440, endFreq: 620, type: 'sine', dur: 0.06, gain: 0.10 }); }
+  lamp()      { this.tone({ freq: 330, endFreq: 740, type: 'triangle', dur: 0.04, gain: 0.08 }); this.tone({ freq: 780, endFreq: 660, type: 'sine', dur: 0.065, gain: 0.09, delay: 0.032 }); }
+  stamp()     { this.tone({ freq: 185, endFreq: 68, type: 'triangle', dur: 0.085, gain: 0.18 }); this.tone({ freq: 523.25, type: 'sine', dur: 0.11, gain: 0.11, delay: 0.05 }); this.tone({ freq: 659.25, type: 'sine', dur: 0.15, gain: 0.12, delay: 0.10 }); }
+  coin()      { this.tone({ freq: 1046.5, type: 'sine', dur: 0.07, gain: 0.11 }); this.tone({ freq: 1396.9, type: 'sine', dur: 0.16, gain: 0.12, delay: 0.055 }); }
+  celebrate() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone({ freq: f, type: 'triangle', dur: 0.22, gain: 0.12, delay: i * 0.06 })); }
+  bell()      { this.tone({ freq: 880, type: 'sine', dur: 0.22, gain: 0.13 }); this.tone({ freq: 1320, type: 'sine', dur: 0.28, gain: 0.09, delay: 0.09 }); }
 
-  // ---- Synthesized Musical Voices for Desk Jukebox ----
-  playNote(ctx, midi, when, dur, { wave = 'triangle', cutoff = 1400, gain = 0.09, attack = 0.015, detune = 0 } = {}) {
+  // ---- Smooth Click-Free Synthesized Voices ----
+  playNote(ctx, midi, when, dur, { wave = 'triangle', cutoff = 1400, gain = 0.075, attack = 0.016, detune = 0 } = {}) {
+    const t = Math.max(ctx.currentTime + 0.005, when);
     const osc = ctx.createOscillator();
     const flt = ctx.createBiquadFilter();
     const g = ctx.createGain();
     osc.type = wave;
-    osc.frequency.setValueAtTime(midiToHz(midi), when);
-    if (detune) osc.detune.setValueAtTime(detune, when);
+    osc.frequency.setValueAtTime(midiToHz(midi), t);
+    if (detune) osc.detune.setValueAtTime(detune, t);
     flt.type = 'lowpass';
-    flt.frequency.setValueAtTime(cutoff, when);
-    flt.frequency.exponentialRampToValueAtTime(Math.max(220, cutoff * 0.45), when + dur);
+    flt.Q.value = 0.7;
+    flt.frequency.setValueAtTime(cutoff, t);
+    flt.frequency.exponentialRampToValueAtTime(Math.max(220, cutoff * 0.45), t + dur);
 
-    g.gain.setValueAtTime(0.0001, when);
-    g.gain.linearRampToValueAtTime(gain, when + attack);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    const safeAtk = Math.max(0.01, Math.min(attack, dur * 0.35));
+    const safePeak = Math.max(0.001, gain);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(safePeak, t + safeAtk);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
     osc.connect(flt);
     flt.connect(g);
     g.connect(this.musicGain);
-    osc.start(when);
-    osc.stop(when + dur + 0.04);
+    osc.start(t);
+    osc.stop(t + dur + 0.035);
   }
 
-  playKick(ctx, when, level = 0.22) {
+  playKick(ctx, when, level = 0.16) {
+    const t = Math.max(ctx.currentTime + 0.005, when);
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(128, when);
-    osc.frequency.exponentialRampToValueAtTime(42, when + 0.12);
-    g.gain.setValueAtTime(0.0001, when);
-    g.gain.linearRampToValueAtTime(level, when + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.18);
+    osc.frequency.setValueAtTime(124, t);
+    osc.frequency.exponentialRampToValueAtTime(44, t + 0.11);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(level, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
     osc.connect(g);
     g.connect(this.musicGain);
-    osc.start(when);
-    osc.stop(when + 0.2);
+    osc.start(t);
+    osc.stop(t + 0.20);
   }
 
-  playHat(ctx, when, level = 0.04, dur = 0.045, hp = 6800) {
+  playHat(ctx, when, level = 0.03, dur = 0.045, hp = 6800) {
+    const t = Math.max(ctx.currentTime + 0.005, when);
     const src = ctx.createBufferSource();
-    src.buffer = this.getNoiseBuffer(ctx);
+    src.buffer = this.getColorBuffer(ctx, 'white');
     const flt = ctx.createBiquadFilter();
     flt.type = 'highpass';
     flt.frequency.value = hp;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, when);
-    g.gain.linearRampToValueAtTime(level, when + 0.003);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(level, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(flt);
     flt.connect(g);
     g.connect(this.musicGain);
-    src.start(when);
-    src.stop(when + dur + 0.02);
+    src.start(t, Math.random() * 4.5, dur + 0.02);
   }
 
-  playSnare(ctx, when, level = 0.075) {
-    this.playHat(ctx, when, level, 0.11, 1800);
+  playSnare(ctx, when, level = 0.055) {
+    const t = Math.max(ctx.currentTime + 0.005, when);
+    this.playHat(ctx, t, level, 0.10, 1900);
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(210, when);
-    osc.frequency.exponentialRampToValueAtTime(115, when + 0.06);
-    g.gain.setValueAtTime(level * 0.7, when);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.08);
+    osc.frequency.setValueAtTime(205, t);
+    osc.frequency.exponentialRampToValueAtTime(112, t + 0.06);
+    // Smooth 6ms attack ramp prevents DC click on snare hit!
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(level * 0.65, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
     osc.connect(g);
     g.connect(this.musicGain);
-    osc.start(when);
-    osc.stop(when + 0.09);
+    osc.start(t);
+    osc.stop(t + 0.105);
   }
 
-  startRainBed(ctx, level = 0.09) {
+  // ---- Smooth Fade-Out Helper for Noise Beds ----
+  fadeAndStopBed(bed) {
+    if (!bed || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    try {
+      bed.gain.gain.cancelScheduledValues(now);
+      bed.gain.gain.setValueAtTime(Math.max(0.0001, bed.gain.gain.value), now);
+      bed.gain.gain.linearRampToValueAtTime(0.0001, now + 0.08);
+      setTimeout(() => {
+        try { bed.src.stop(); } catch (_) {}
+        for (const n of bed.nodes || []) {
+          try { n.disconnect(); } catch (_) {}
+        }
+      }, 110);
+    } catch (_) {}
+  }
+
+  // ---- Color Noise Lab (Independent Layer, Seamless 6s Crossfade) ----
+  stopNoise() {
+    if (this.noiseBed) {
+      this.fadeAndStopBed(this.noiseBed);
+      this.noiseBed = null;
+    }
+  }
+
+  setNoiseColor(colorId) {
+    this.stopNoise();
+    const valid = NOISE_COLORS.some((c) => c.id === colorId);
+    this.noiseColor = valid ? colorId : 'off';
+    if (this.noiseColor === 'off') return;
+
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+
     const src = ctx.createBufferSource();
-    src.buffer = this.getNoiseBuffer(ctx);
+    src.buffer = this.getColorBuffer(ctx, this.noiseColor === 'green' ? 'pink' : this.noiseColor);
+    src.loop = true;
+
+    const nodes = [src];
+    let tail = src;
+
+    if (this.noiseColor === 'green') {
+      // Green noise: natural gentle mid-band centered around 520 Hz
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 520;
+      bp.Q.value = 0.65;
+      tail.connect(bp);
+      tail = bp;
+      nodes.push(bp);
+    } else if (this.noiseColor === 'white') {
+      // Gentle top-end rolloff at 9 kHz so white noise stays smooth & non-harsh
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 8800;
+      tail.connect(lp);
+      tail = lp;
+      nodes.push(lp);
+    } else if (this.noiseColor === 'brown') {
+      // Clean sub-rumble filter to protect laptop/phone speakers
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 48;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 540;
+      tail.connect(hp);
+      hp.connect(lp);
+      tail = lp;
+      nodes.push(hp, lp);
+    } else if (this.noiseColor === 'blue' || this.noiseColor === 'violet') {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = this.noiseColor === 'violet' ? 11500 : 10500;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = this.noiseColor === 'violet' ? 1600 : 900;
+      tail.connect(hp);
+      hp.connect(lp);
+      tail = lp;
+      nodes.push(hp, lp);
+    }
+
+    const levelMap = {
+      white: 0.42,
+      pink: 0.72,
+      brown: 0.82,
+      green: 0.95,
+      blue: 0.34,
+      violet: 0.28,
+    };
+    const g = ctx.createGain();
+    const now = ctx.currentTime;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(levelMap[this.noiseColor] || 0.5, now + 0.18);
+    tail.connect(g);
+    g.connect(this.noiseGain);
+    nodes.push(g);
+
+    src.start(now);
+    this.noiseBed = { src, gain: g, nodes };
+  }
+
+  startRainBed(ctx, level = 0.14) {
+    const src = ctx.createBufferSource();
+    src.buffer = this.getColorBuffer(ctx, 'pink');
     src.loop = true;
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 1100;
+    lp.frequency.value = 1150;
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
-    hp.frequency.value = 260;
+    hp.frequency.value = 240;
     const g = ctx.createGain();
-    g.gain.value = level;
+    const now = ctx.currentTime;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(level, now + 0.2);
     src.connect(hp);
     hp.connect(lp);
     lp.connect(g);
     g.connect(this.musicGain);
-    src.start();
-    this.noiseNodes.push(src, hp, lp, g);
+    src.start(now);
+    this.rainBed = { src, gain: g, nodes: [src, hp, lp, g] };
   }
 
   stopAmbience() {
-    if (this.stepTimer) {
-      clearInterval(this.stepTimer);
-      this.stepTimer = null;
+    if (this.schedTimer) {
+      clearInterval(this.schedTimer);
+      this.schedTimer = null;
     }
-    for (const n of this.noiseNodes) {
-      try { n.stop?.(); } catch (_) {}
-      try { n.disconnect?.(); } catch (_) {}
+    if (this.rainBed) {
+      this.fadeAndStopBed(this.rainBed);
+      this.rainBed = null;
     }
-    this.noiseNodes = [];
+  }
+
+  // ---- Per-Track Musical Step Dispatcher (Lookahead Scheduled) ----
+  scheduleMusicStep(ctx, step, now) {
+    const bar = Math.floor(step / 16) % 4;
+    const pos = step % 16;
+    const phrase = Math.floor(step / 64) % 2;
+
+    if (this.trackId === 'lofi') {
+      const chords = phrase === 0
+        ? [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59, 62]]
+        : [[53, 57, 60, 64], [55, 59, 62, 65], [52, 55, 59, 64], [57, 60, 64, 67]];
+      const bass = phrase === 0 ? [41, 40, 38, 36] : [41, 43, 40, 45];
+      if (pos === 0 || pos === 10) {
+        chords[bar].forEach((n, i) => this.playNote(ctx, n, now + i * 0.018, 1.3, { wave: 'triangle', cutoff: 950, gain: 0.044 }));
+      }
+      if (pos === 0 || pos === 6 || pos === 10) {
+        this.playNote(ctx, bass[bar], now, 0.55, { wave: 'sine', cutoff: 320, gain: 0.12 });
+      }
+      if (pos === 0 || pos === 7 || pos === 10) this.playKick(ctx, now, 0.14);
+      if (pos === 4 || pos === 12) this.playSnare(ctx, now, 0.05);
+      if (pos % 2 === 0) this.playHat(ctx, now + (pos % 4 === 2 ? 0.02 : 0), 0.022, 0.038, 7200);
+      const hooks = phrase === 0
+        ? { 2: 76, 6: 72, 9: 74, 14: 72 }
+        : { 0: 79, 4: 76, 8: 74, 12: 72, 14: 76 };
+      if (hooks[pos] !== undefined) {
+        this.playNote(ctx, hooks[pos], now, 0.45, { wave: 'sine', cutoff: 1750, gain: 0.048 });
+      }
+    } else if (this.trackId === 'jazz' || this.trackId === 'rainjazz') {
+      const chords = [
+        [50, 53, 57, 60, 64],
+        [43, 53, 59, 64, 67],
+        [48, 52, 55, 59, 62],
+        [45, 55, 61, 64, 67],
+      ];
+      const walk = [
+        [38, 41, 45, 43],
+        [43, 47, 50, 45],
+        [48, 45, 43, 40],
+        [45, 43, 41, 40],
+      ];
+      if (pos % 4 === 0) {
+        this.playNote(ctx, walk[bar][pos / 4], now, 0.46, { wave: 'triangle', cutoff: 400, gain: 0.12 });
+      }
+      if (pos === 0 || pos === 6 || pos === 12) {
+        const swing = pos === 6 ? 0.022 : 0;
+        chords[bar].forEach((n, i) =>
+          this.playNote(ctx, n, now + swing + i * 0.015, 0.82, {
+            wave: 'triangle',
+            cutoff: this.trackId === 'rainjazz' ? 840 : 1200,
+            gain: 0.038,
+          }),
+        );
+      }
+      if (pos % 4 === 0 || pos === 6 || pos === 14) {
+        this.playHat(ctx, now + (pos === 6 || pos === 14 ? 0.018 : 0), 0.022, 0.07, 5400);
+      }
+      const vibes = phrase === 0
+        ? { 2: 72, 6: 74, 8: 76, 12: 79 }
+        : { 0: 76, 4: 74, 10: 72, 14: 69 };
+      if (vibes[pos] !== undefined) {
+        this.playNote(ctx, vibes[pos] + (bar === 1 ? 2 : 0), now, 0.50, { wave: 'sine', cutoff: 2000, gain: 0.048 });
+      }
+    } else if (this.trackId === 'bossa') {
+      const chords = [
+        [52, 55, 59, 62],
+        [52, 55, 61, 64],
+        [53, 57, 60, 64],
+        [53, 59, 64, 67],
+      ];
+      const roots = [48, 45, 50, 43];
+      if (pos === 0 || pos === 3 || pos === 6 || pos === 10 || pos === 12) {
+        chords[bar].forEach((n, i) =>
+          this.playNote(ctx, n, now + i * 0.011, 0.34, { wave: 'triangle', cutoff: 1650, gain: 0.042 }),
+        );
+      }
+      if (pos === 0 || pos === 6 || pos === 8 || pos === 14) {
+        const bNote = pos === 8 || pos === 14 ? roots[bar] - 5 : roots[bar];
+        this.playNote(ctx, bNote, now, 0.34, { wave: 'sine', cutoff: 400, gain: 0.12 });
+      }
+      this.playHat(ctx, now, pos % 2 === 0 ? 0.020 : 0.010, 0.03, 7800);
+      if (pos === 0 || pos === 8) this.playKick(ctx, now, 0.10);
+      const lead = phrase === 0
+        ? { 0: 76, 3: 79, 6: 76, 10: 74, 13: 72 }
+        : { 2: 79, 5: 81, 8: 79, 12: 76, 14: 74 };
+      if (lead[pos] !== undefined) {
+        this.playNote(ctx, lead[pos], now, 0.32, { wave: 'sine', cutoff: 2200, gain: 0.052 });
+      }
+    } else if (this.trackId === 'piano') {
+      const arps = [
+        [43, 50, 55, 59, 62, 66, 62, 59],
+        [40, 47, 52, 55, 59, 62, 59, 55],
+        [48, 55, 59, 60, 64, 67, 64, 60],
+        [50, 57, 62, 66, 69, 66, 62, 57],
+      ];
+      if (pos % 2 === 0) {
+        const note = arps[bar][(pos / 2) % 8];
+        const vel = pos === 0 ? 0.075 : 0.055;
+        this.playNote(ctx, note, now, 1.0, { wave: 'triangle', cutoff: 1400, gain: vel, attack: 0.02 });
+      }
+      if (pos === 0 || (phrase === 1 && pos === 8)) {
+        this.playNote(ctx, arps[bar][5] + 12, now, 1.25, { wave: 'sine', cutoff: 1750, gain: 0.04, attack: 0.04 });
+      }
+    } else if (this.trackId === 'arcade') {
+      const melodyA = [72, 0, 76, 79, 0, 76, 74, 72, 74, 0, 76, 72, 69, 0, 72, 0];
+      const melodyB = [79, 0, 81, 79, 76, 0, 74, 72, 74, 76, 79, 0, 76, 0, 72, 0];
+      const bassProg = [48, 45, 41, 43];
+      const mNote = (phrase === 0 ? melodyA : melodyB)[pos];
+      if (mNote > 0) {
+        const trans = bar === 2 ? -2 : (bar === 3 ? 2 : 0);
+        this.playNote(ctx, mNote + trans, now, 0.24, { wave: 'square', cutoff: 1250, gain: 0.032, attack: 0.01 });
+      }
+      if (pos % 4 === 0) {
+        const bRoot = bassProg[bar] + (pos === 8 ? 7 : 0);
+        this.playNote(ctx, bRoot, now, 0.32, { wave: 'triangle', cutoff: 620, gain: 0.10 });
+      }
+      if (pos === 0 || pos === 8) this.playKick(ctx, now, 0.095);
+      if (pos === 4 || pos === 12) this.playHat(ctx, now, 0.02, 0.032, 6500);
+    } else if (this.trackId === 'synthwave') {
+      // Warm nostalgic Am9 -> Fmaj7 -> Cmaj7 -> G6 Midnight Drive!
+      const pads = [
+        [57, 60, 64, 67],
+        [53, 57, 60, 64],
+        [55, 60, 64, 67],
+        [55, 59, 62, 67],
+      ];
+      const bass = [45, 41, 36, 43];
+      const arpSeq = [0, 1, 2, 3, 2, 1, 3, 2];
+      // Pulsing 8th-note warm analog bass
+      if (pos % 2 === 0) {
+        this.playNote(ctx, bass[bar], now, 0.24, { wave: 'sawtooth', cutoff: 420, gain: 0.068, attack: 0.012 });
+      }
+      // Lush detuned stereo-feel pad on bar downbeat
+      if (pos === 0) {
+        pads[bar].forEach((n) => {
+          this.playNote(ctx, n, now, 2.2, { wave: 'triangle', cutoff: 960, gain: 0.032, attack: 0.12, detune: -5 });
+          this.playNote(ctx, n, now, 2.2, { wave: 'sine', cutoff: 1100, gain: 0.025, attack: 0.14, detune: 5 });
+        });
+      }
+      // Dreamy shimmering synth arpeggio
+      if (pos % 2 === 0) {
+        const aNote = pads[bar][arpSeq[(pos / 2) % 8]] + (phrase === 1 ? 12 : 0);
+        this.playNote(ctx, aNote, now, 0.28, { wave: 'triangle', cutoff: 1650, gain: 0.032, attack: 0.012 });
+      }
+      if (pos === 0 || pos === 8) this.playKick(ctx, now, 0.12);
+      if (pos === 4 || pos === 12) this.playSnare(ctx, now, 0.042);
+    } else if (this.trackId === 'guitar') {
+      // Gentle Acoustic Porch fingerpicking (Dmaj7 -> Bm7 -> Gmaj7 -> A6)
+      const patterns = [
+        [50, 57, 61, 66, 57, 62, 61, 57],
+        [47, 54, 59, 62, 54, 59, 61, 54],
+        [43, 50, 55, 59, 50, 54, 59, 50],
+        [45, 52, 57, 61, 52, 57, 59, 52],
+      ];
+      if (pos % 2 === 0) {
+        const idx = (pos / 2) % 8;
+        const note = patterns[bar][idx];
+        const isThumb = idx === 0 || idx === 4;
+        this.playNote(ctx, note, now, isThumb ? 0.95 : 0.72, {
+          wave: 'triangle',
+          cutoff: isThumb ? 820 : 1550,
+          gain: isThumb ? 0.085 : 0.052,
+          attack: 0.012,
+        });
+      }
+      if (phrase === 1 && (pos === 6 || pos === 14)) {
+        const harm = patterns[bar][3] + 12;
+        this.playNote(ctx, harm, now, 0.85, { wave: 'sine', cutoff: 2100, gain: 0.032, attack: 0.025 });
+      }
+    } else if (this.trackId === 'celesta') {
+      // Soft Starlight Music Box lullaby (Fmaj7 -> Cmaj7 -> Dm9 -> Bbmaj7)
+      const bells = [
+        [65, 69, 72, 76, 72, 69],
+        [64, 67, 72, 76, 74, 72],
+        [62, 65, 69, 74, 72, 69],
+        [62, 65, 70, 74, 72, 69],
+      ];
+      const padRoots = [41, 48, 50, 46];
+      if (pos === 0) {
+        this.playNote(ctx, padRoots[bar], now, 2.8, { wave: 'sine', cutoff: 420, gain: 0.085, attack: 0.25 });
+        this.playNote(ctx, padRoots[bar] + 12, now, 2.6, { wave: 'sine', cutoff: 700, gain: 0.038, attack: 0.30 });
+      }
+      if (pos % 2 === 0 && (pos / 2) < 6) {
+        const bNote = bells[bar][pos / 2] + (phrase === 1 && pos === 6 ? 12 : 0);
+        this.playNote(ctx, bNote, now, 1.35, { wave: 'sine', cutoff: 2400, gain: 0.044, attack: 0.016 });
+      }
+    }
   }
 
   setAmbience(mode) {
     this.stopAmbience();
-    // Migrate legacy 'rain'/'brown' values cleanly to our lively tracks
-    if (mode === 'rain' || mode === 'brown') mode = 'rainjazz';
+    if (mode === 'rain') mode = 'rainjazz';
+    if (mode === 'brown') {
+      this.trackId = 'off';
+      this.setNoiseColor('brown');
+      return;
+    }
     const valid = MUSIC_TRACKS.some((t) => t.id === mode);
     this.trackId = valid ? mode : 'off';
     if (this.trackId === 'off') return;
@@ -2223,160 +3016,43 @@ class DeskSoundEngine {
     this.stepIdx = 0;
 
     if (this.trackId === 'rainjazz') {
-      this.startRainBed(ctx, 0.095);
+      this.startRainBed(ctx, 0.14);
     }
 
-    // Per-track tempo (16th-note / 8th-note step duration in ms)
-    const stepMsMap = {
-      lofi: 192,     // 78 BPM 16th/8th hybrid
-      jazz: 160,     // 94 BPM swung 8ths
-      bossa: 138,    // 108 BPM lively bossa 16ths
-      piano: 205,    // 73 BPM rolling arpeggio
-      rainjazz: 185, // 81 BPM lounge jazz in rain
-      arcade: 144,   // 104 BPM cozy pixel town
+    const stepSecMap = {
+      lofi: 0.192,
+      jazz: 0.160,
+      bossa: 0.138,
+      piano: 0.205,
+      rainjazz: 0.185,
+      arcade: 0.144,
+      synthwave: 0.156,
+      guitar: 0.174,
+      celesta: 0.220,
     };
-    const stepMs = stepMsMap[this.trackId] || 180;
+    const stepSec = stepSecMap[this.trackId] || 0.18;
 
-    const runStep = () => {
+    // Lookahead scheduler: schedules 140ms into Web Audio clock, ticks every 40ms.
+    // Prevents mobile scroll stutter and note bunching crackles!
+    this.nextNoteTime = ctx.currentTime + 0.05;
+    const scheduler = () => {
       if (this.trackId === 'off' || !this.ctx) return;
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
         return;
       }
-      const now = this.ctx.currentTime + 0.02;
-      const step = this.stepIdx++;
-      const bar = Math.floor(step / 16) % 4;
-      const pos = step % 16;
-      const phrase = Math.floor(step / 64) % 2; // A / B section variation!
-
-      if (this.trackId === 'lofi') {
-        // Warm Fmaj7 -> Em7 -> Dm7 -> Cmaj9 lo-fi beats
-        const chords = phrase === 0
-          ? [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59, 62]]
-          : [[53, 57, 60, 64], [55, 59, 62, 65], [52, 55, 59, 64], [57, 60, 64, 67]];
-        const bass = phrase === 0 ? [41, 40, 38, 36] : [41, 43, 40, 45];
-        const ch = chords[bar];
-        if (pos === 0 || pos === 10) {
-          ch.forEach((n, i) => this.playNote(ctx, n, now + i * 0.018, 1.35, { wave: 'triangle', cutoff: 980, gain: 0.055 }));
-        }
-        if (pos === 0 || pos === 6 || pos === 10) {
-          this.playNote(ctx, bass[bar], now, 0.55, { wave: 'sine', cutoff: 340, gain: 0.14 });
-        }
-        // Soft lo-fi boom-bap groove
-        if (pos === 0 || pos === 7 || pos === 10) this.playKick(ctx, now, 0.17);
-        if (pos === 4 || pos === 12) this.playSnare(ctx, now, 0.062);
-        if (pos % 2 === 0) this.playHat(ctx, now + (pos % 4 === 2 ? 0.022 : 0), 0.028, 0.04, 7200);
-        // Playful warm bell hook variations
-        const hooks = phrase === 0
-          ? { 2: 76, 6: 72, 9: 74, 14: 72 }
-          : { 0: 79, 4: 76, 8: 74, 12: 72, 14: 76 };
-        if (hooks[pos] !== undefined) {
-          this.playNote(ctx, hooks[pos], now, 0.45, { wave: 'sine', cutoff: 1800, gain: 0.055 });
-        }
-      } else if (this.trackId === 'jazz' || this.trackId === 'rainjazz') {
-        // Dm9 -> G13 -> Cmaj9 -> A7alt walking bass + Rhodes comping + vibes!
-        const chords = [
-          [50, 53, 57, 60, 64],
-          [43, 53, 59, 64, 67],
-          [48, 52, 55, 59, 62],
-          [45, 55, 61, 64, 67],
-        ];
-        const walk = [
-          [38, 41, 45, 43],
-          [43, 47, 50, 45],
-          [48, 45, 43, 40],
-          [45, 43, 41, 40],
-        ];
-        if (pos % 4 === 0) {
-          this.playNote(ctx, walk[bar][pos / 4], now, 0.48, { wave: 'triangle', cutoff: 420, gain: 0.14 });
-        }
-        if (pos === 0 || pos === 6 || pos === 12) {
-          const swing = pos === 6 ? 0.024 : 0;
-          chords[bar].forEach((n, i) =>
-            this.playNote(ctx, n, now + swing + i * 0.014, 0.85, {
-              wave: 'triangle',
-              cutoff: this.trackId === 'rainjazz' ? 850 : 1250,
-              gain: 0.048,
-            }),
-          );
-        }
-        // Brushed jazz ride cymbal swing
-        if (pos % 4 === 0 || pos === 6 || pos === 14) {
-          this.playHat(ctx, now + (pos === 6 || pos === 14 ? 0.02 : 0), 0.026, 0.075, 5400);
-        }
-        // Mellow vibraphone melody phrases
-        const vibes = phrase === 0
-          ? { 2: 72, 6: 74, 8: 76, 12: 79 }
-          : { 0: 76, 4: 74, 10: 72, 14: 69 };
-        if (vibes[pos] !== undefined) {
-          this.playNote(ctx, vibes[pos] + (bar === 1 ? 2 : 0), now, 0.52, { wave: 'sine', cutoff: 2100, gain: 0.055 });
-        }
-      } else if (this.trackId === 'bossa') {
-        // Bright sunny Cmaj7 -> A7 -> Dm7 -> G13 bossa nova!
-        const chords = [
-          [52, 55, 59, 62],
-          [52, 55, 61, 64],
-          [53, 57, 60, 64],
-          [53, 59, 64, 67],
-        ];
-        const roots = [48, 45, 50, 43];
-        // Classic bossa syncopation hits
-        if (pos === 0 || pos === 3 || pos === 6 || pos === 10 || pos === 12) {
-          chords[bar].forEach((n, i) =>
-            this.playNote(ctx, n, now + i * 0.01, 0.34, { wave: 'triangle', cutoff: 1700, gain: 0.052 }),
-          );
-        }
-        if (pos === 0 || pos === 6 || pos === 8 || pos === 14) {
-          const bNote = pos === 8 || pos === 14 ? roots[bar] - 5 : roots[bar];
-          this.playNote(ctx, bNote, now, 0.35, { wave: 'sine', cutoff: 420, gain: 0.14 });
-        }
-        // Light bossa shaker + soft rim tick
-        this.playHat(ctx, now, pos % 2 === 0 ? 0.025 : 0.012, 0.032, 7800);
-        if (pos === 0 || pos === 8) this.playKick(ctx, now, 0.12);
-        const lead = phrase === 0
-          ? { 0: 76, 3: 79, 6: 76, 10: 74, 13: 72 }
-          : { 2: 79, 5: 81, 8: 79, 12: 76, 14: 74 };
-        if (lead[pos] !== undefined) {
-          this.playNote(ctx, lead[pos], now, 0.32, { wave: 'sine', cutoff: 2400, gain: 0.062 });
-        }
-      } else if (this.trackId === 'piano') {
-        // Rolling expressive felt piano arpeggios (Gmaj9 -> Em9 -> Cmaj9 -> D6)
-        const arps = [
-          [43, 50, 55, 59, 62, 66, 62, 59],
-          [40, 47, 52, 55, 59, 62, 59, 55],
-          [48, 55, 59, 60, 64, 67, 64, 60],
-          [50, 57, 62, 66, 69, 66, 62, 57],
-        ];
-        if (pos % 2 === 0) {
-          const note = arps[bar][(pos / 2) % 8];
-          const vel = pos === 0 ? 0.09 : 0.065;
-          this.playNote(ctx, note, now, 1.05, { wave: 'triangle', cutoff: 1450, gain: vel, attack: 0.018 });
-        }
-        if (pos === 0 || (phrase === 1 && pos === 8)) {
-          this.playNote(ctx, arps[bar][5] + 12, now, 1.3, { wave: 'sine', cutoff: 1800, gain: 0.045, attack: 0.04 });
-        }
-      } else if (this.trackId === 'arcade') {
-        // Warm nostalgic cozy 16-bit Pixel Town theme (lively & gentle!)
-        const melodyA = [72, 0, 76, 79, 0, 76, 74, 72, 74, 0, 76, 72, 69, 0, 72, 0];
-        const melodyB = [79, 0, 81, 79, 76, 0, 74, 72, 74, 76, 79, 0, 76, 0, 72, 0];
-        const bassProg = [48, 45, 41, 43]; // C -> Am -> F -> G
-        const mSeq = phrase === 0 ? melodyA : melodyB;
-        const mNote = mSeq[pos];
-        if (mNote > 0) {
-          const trans = bar === 2 ? -2 : (bar === 3 ? 2 : 0);
-          this.playNote(ctx, mNote + trans, now, 0.24, { wave: 'square', cutoff: 1350, gain: 0.042, attack: 0.008 });
-        }
-        if (pos % 4 === 0) {
-          const bRoot = bassProg[bar] + (pos === 8 ? 7 : 0);
-          this.playNote(ctx, bRoot, now, 0.34, { wave: 'triangle', cutoff: 650, gain: 0.12 });
-        }
-        if (pos === 0 || pos === 8) this.playKick(ctx, now, 0.11);
-        if (pos === 4 || pos === 12) this.playHat(ctx, now, 0.025, 0.035, 6500);
+      // If tab was backgrounded, jump forward gracefully instead of firing 100 missed notes at once!
+      if (this.nextNoteTime < this.ctx.currentTime - 0.25) {
+        this.nextNoteTime = this.ctx.currentTime + 0.05;
+      }
+      while (this.nextNoteTime < this.ctx.currentTime + 0.14) {
+        this.scheduleMusicStep(this.ctx, this.stepIdx++, this.nextNoteTime);
+        this.nextNoteTime += stepSec;
       }
     };
 
-    runStep();
-    this.stepTimer = setInterval(runStep, stepMs);
+    scheduler();
+    this.schedTimer = setInterval(scheduler, 40);
   }
 }
 const sound = new DeskSoundEngine();
@@ -3025,17 +3701,389 @@ function renderDeskBanner(
 }
 
 
+/* ==== src/modules/sectograph.js ==== */
+/* ==========================================================================
+   YUJIN's Desk v5.2 — Sectograph Radial Day Clock (12h AM / 12h PM / 24h)
+   Inspired by Sectograph: turns your day's classes & reminders into a live
+   circular clock face with colored pie sectors, sweeping now-hand & gaps.
+   ========================================================================== */
+
+
+const SECTO_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+function sectoParseMins(hhmm) {
+  const parts = String(hhmm || '').split(':');
+  if (parts.length !== 2) return null;
+  const h = Number(parts[0]);
+  const m = Number(parts[1]);
+  if (!Number.isFinite(h) || !Number.isFinite(m) || h < 0 || h > 23 || m < 0 || m > 59) return null;
+  return h * 60 + m;
+}
+
+function sectoFmt12(mins) {
+  const h24 = Math.floor(mins / 60) % 24;
+  const m = mins % 60;
+  const ampm = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+}
+
+function sectoFmtDur(mins) {
+  if (mins <= 0) return '0m';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h > 0 && m > 0) return `${h}h ${m}m`;
+  if (h > 0) return `${h}h`;
+  return `${m}m`;
+}
+
+function polarPt(cx, cy, r, deg) {
+  const rad = ((deg - 90) * Math.PI) / 180;
+  return {
+    x: cx + r * Math.cos(rad),
+    y: cy + r * Math.sin(rad),
+  };
+}
+
+function sectorPath(cx, cy, rInner, rOuter, startDeg, endDeg) {
+  const span = Math.max(2, Math.min(359.5, endDeg - startDeg));
+  const eDeg = startDeg + span;
+  const large = span > 180 ? 1 : 0;
+  const p1 = polarPt(cx, cy, rOuter, startDeg);
+  const p2 = polarPt(cx, cy, rOuter, eDeg);
+  const p3 = polarPt(cx, cy, rInner, eDeg);
+  const p4 = polarPt(cx, cy, rInner, startDeg);
+  return [
+    `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+    `A ${rOuter} ${rOuter} 0 ${large} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+    `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+    `A ${rInner} ${rInner} 0 ${large} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+    'Z',
+  ].join(' ');
+}
+function renderSectographCard(state, snap, ui) {
+  const nowDate = new Date();
+  const nowMins = nowDate.getHours() * 60 + nowDate.getMinutes();
+  const todayIdx = (nowDate.getDay() + 6) % 7;
+  const todayName = SECTO_DAYS[todayIdx];
+  const activeDay = ui.sectoDay || todayName;
+  const isToday = activeDay === todayName;
+
+  // Smart default: show AM dial before noon, PM dial from noon onward (or user choice)
+  const defaultDial = nowMins < 720 ? 'am' : 'pm';
+  const dialMode = ui.sectoMode || defaultDial; // 'am' | 'pm' | '24h'
+  const winStart = dialMode === 'pm' ? 720 : 0;
+  const winEnd = dialMode === 'am' ? 720 : 1440;
+  const winSpan = winEnd - winStart; // 720 or 1440
+
+  const allClasses = (state.academics?.schedule || [])
+    .filter((c) => c.day === activeDay)
+    .map((c) => {
+      const s = sectoParseMins(c.start);
+      const e = sectoParseMins(c.end);
+      return { ...c, startMins: s, endMins: e };
+    })
+    .filter((c) => c.startMins !== null && c.endMins !== null && c.endMins > c.startMins)
+    .sort((a, b) => a.startMins - b.startMins);
+
+  // Clip classes to the active dial window (AM / PM / 24h)
+  const visibleSectors = allClasses
+    .map((c) => {
+      const cs = Math.max(winStart, c.startMins);
+      const ce = Math.min(winEnd, c.endMins);
+      if (ce <= cs) return null;
+      const startDeg = ((cs - winStart) / winSpan) * 360;
+      const endDeg = ((ce - winStart) / winSpan) * 360;
+      const isNow = isToday && !c.cancelledToday && nowMins >= c.startMins && nowMins < c.endMins;
+      const isPast = isToday && nowMins >= c.endMins;
+      return { ...c, startDeg, endDeg, spanDeg: endDeg - startDeg, isNow, isPast };
+    })
+    .filter(Boolean);
+
+  // Timed reminders on today's dial
+  const todayStr = todayISO(0);
+  const remMarkers = isToday
+    ? (state.reminders?.custom || [])
+        .filter((r) => !r.done && r.date === todayStr && r.time)
+        .map((r) => {
+          const m = sectoParseMins(r.time);
+          if (m === null || m < winStart || m >= winEnd) return null;
+          const deg = ((m - winStart) / winSpan) * 360;
+          return { ...r, mins: m, deg };
+        })
+        .filter(Boolean)
+    : [];
+
+  const totalBusyMins = allClasses
+    .filter((c) => !c.cancelledToday)
+    .reduce((acc, c) => acc + (c.endMins - c.startMins), 0);
+  const activeNowClass = isToday
+    ? allClasses.find((c) => !c.cancelledToday && nowMins >= c.startMins && nowMins < c.endMins)
+    : null;
+  const nextUpClass = isToday
+    ? allClasses.find((c) => !c.cancelledToday && c.startMins > nowMins)
+    : null;
+
+  const cx = 120;
+  const cy = 120;
+  const rInner = 37;
+  const rOuter = 90;
+
+  // Build clock ticks & numerals
+  const hourCount = dialMode === '24h' ? 24 : 12;
+  const ticksSvg = Array.from({ length: hourCount }, (_, i) => {
+    const deg = (i / hourCount) * 360;
+    const isMajor = dialMode === '24h' ? i % 3 === 0 : true;
+    const p1 = polarPt(cx, cy, isMajor ? rOuter + 1 : rOuter + 2, deg);
+    const p2 = polarPt(cx, cy, rOuter + 6, deg);
+    const lblPt = polarPt(cx, cy, 108, deg);
+    let label = '';
+    if (dialMode === '24h') {
+      label = i % 3 === 0 ? String(i).padStart(2, '0') : '';
+    } else {
+      label = i === 0 ? '12' : String(i);
+    }
+    return `
+      <line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}"
+            class="${isMajor ? 'yd-secto-tick-major' : 'yd-secto-tick'}"/>
+      ${label ? `<text x="${lblPt.x.toFixed(1)}" y="${(lblPt.y + 3.2).toFixed(1)}" text-anchor="middle" class="yd-secto-hour">${label}</text>` : ''}
+    `;
+  }).join('');
+
+  // Build pie sectors
+  const sectorsSvg = visibleSectors.map((s) => {
+    const d = sectorPath(cx, cy, rInner + 2, rOuter - 1, s.startDeg + 0.6, s.endDeg - 0.6);
+    const midDeg = (s.startDeg + s.endDeg) / 2;
+    const lblPt = polarPt(cx, cy, (rInner + rOuter) / 2, midDeg);
+    const shortCode = String(s.code || '').split(' ')[0].slice(0, 6);
+    const showLbl = s.spanDeg >= 24 && shortCode.length > 0;
+    const opacity = s.cancelledToday ? 0.22 : (s.isPast ? 0.36 : (s.isNow ? 0.94 : 0.78));
+    return `
+      <g class="yd-secto-slice ${s.isNow ? 'is-now' : ''}" data-action="open-class-sheet" data-id="${esc(s.id)}" role="button" tabindex="0">
+        <title>${esc(s.code)} — ${esc(s.title)} (${sectoFmt12(s.startMins)}–${sectoFmt12(s.endMins)})</title>
+        <path d="${d}" fill="${esc(s.color || 'var(--accent)')}" fill-opacity="${opacity}"
+              stroke="${s.isNow ? 'var(--ink)' : 'var(--surface)'}"
+              stroke-width="${s.isNow ? 1.8 : 1.4}"
+              ${s.cancelledToday ? 'stroke-dasharray="3 2"' : ''}/>
+        ${showLbl ? `
+          <text x="${lblPt.x.toFixed(1)}" y="${(lblPt.y + 3).toFixed(1)}" text-anchor="middle" class="yd-secto-slice-lbl">${esc(shortCode)}</text>
+        ` : ''}
+      </g>
+    `;
+  }).join('');
+
+  // Reminder markers on rim
+  const remsSvg = remMarkers.map((r) => {
+    const pt = polarPt(cx, cy, rOuter + 3, r.deg);
+    return `
+      <g>
+        <title>Reminder ${esc(r.time)}: ${esc(r.title)}</title>
+        <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3.6" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.4"/>
+      </g>
+    `;
+  }).join('');
+
+  // Live current-time hand if current time falls in this dial window
+  const showHand = isToday && nowMins >= winStart && nowMins < winEnd;
+  let handSvg = '';
+  if (showHand) {
+    const handDeg = ((nowMins - winStart) / winSpan) * 360;
+    const tip = polarPt(cx, cy, rOuter + 1, handDeg);
+    const tail = polarPt(cx, cy, rInner - 2, handDeg);
+    handSvg = `
+      <line x1="${tail.x.toFixed(1)}" y1="${tail.y.toFixed(1)}" x2="${tip.x.toFixed(1)}" y2="${tip.y.toFixed(1)}" class="yd-secto-hand"/>
+      <circle cx="${tip.x.toFixed(1)}" cy="${tip.y.toFixed(1)}" r="3.2" class="yd-secto-hand-dot"/>
+    `;
+  }
+
+  const centerMain = isToday ? sectoFmt12(nowMins).replace(/\s*(AM|PM)/, '') : activeDay.toUpperCase();
+  const centerSub = isToday
+    ? (activeNowClass ? 'IN CLASS' : (dialMode === '24h' ? '24H DAY' : (nowMins < 720 ? 'AM' : 'PM')))
+    : `${allClasses.length} ${allClasses.length === 1 ? 'CLASS' : 'CLASSES'}`;
+
+  const amCount = allClasses.filter((c) => c.startMins < 720).length;
+  const pmCount = allClasses.filter((c) => c.endMins > 720).length;
+
+  return `
+    <section class="yd-card yd-notch yd-secto-card">
+      <div class="yd-card-head">
+        <div class="yd-grow">
+          <div class="yd-label yd-accent-text">SECTOGRAPH · RADIAL DAY CLOCK</div>
+          <div class="yd-caption yd-muted">
+            ${activeNowClass
+              ? `In <strong>${esc(activeNowClass.code)}</strong> · ${sectoFmtDur(activeNowClass.endMins - nowMins)} left`
+              : (nextUpClass
+                  ? `Next: <strong>${esc(nextUpClass.code)}</strong> in ${sectoFmtDur(nextUpClass.startMins - nowMins)}`
+                  : (allClasses.length ? `${allClasses.length} classes · ${sectoFmtDur(totalBusyMins)} total` : `Open day on ${esc(activeDay)}`))}
+          </div>
+        </div>
+        <div class="yd-secto-modes">
+          <button type="button" class="yd-chip yd-chip-xs ${dialMode === 'am' ? 'is-active' : ''}" data-action="secto-mode" data-mode="am">AM${amCount ? ` (${amCount})` : ''}</button>
+          <button type="button" class="yd-chip yd-chip-xs ${dialMode === 'pm' ? 'is-active' : ''}" data-action="secto-mode" data-mode="pm">PM${pmCount ? ` (${pmCount})` : ''}</button>
+          <button type="button" class="yd-chip yd-chip-xs ${dialMode === '24h' ? 'is-active' : ''}" data-action="secto-mode" data-mode="24h">24h</button>
+        </div>
+      </div>
+
+      <div class="yd-secto-layout">
+        <div class="yd-secto-dial-wrap">
+          <svg class="yd-secto-svg" viewBox="0 0 240 240" role="img" aria-label="Sectograph circular schedule clock for ${esc(activeDay)}">
+            <circle cx="${cx}" cy="${cy}" r="${rOuter}" class="yd-secto-ring-bg"/>
+            <circle cx="${cx}" cy="${cy}" r="${(rInner + rOuter) / 2}" class="yd-secto-ring-mid"/>
+            ${ticksSvg}
+            ${sectorsSvg}
+            ${remsSvg}
+            ${handSvg}
+            <circle cx="${cx}" cy="${cy}" r="${rInner}" class="yd-secto-hub"/>
+            <text x="${cx}" y="${cy - 1}" text-anchor="middle" class="yd-secto-hub-time">${esc(centerMain)}</text>
+            <text x="${cx}" y="${cy + 13}" text-anchor="middle" class="yd-secto-hub-sub">${esc(centerSub)}</text>
+          </svg>
+        </div>
+
+        <div class="yd-secto-side">
+          <div class="yd-secto-days">
+            ${SECTO_DAYS.map((d) => `
+              <button type="button" class="yd-secto-day ${activeDay === d ? 'is-active' : ''} ${d === todayName ? 'is-today' : ''}"
+                      data-action="secto-day" data-day="${d}">${d.slice(0, 2)}</button>
+            `).join('')}
+          </div>
+
+          <div class="yd-secto-legend">
+            ${allClasses.length === 0 ? `
+              <div class="yd-caption yd-muted" style="padding:8px 2px;">
+                No timed blocks on ${esc(activeDay)}. Enjoy your open dial or add a class!
+              </div>
+            ` : allClasses.map((c) => {
+              const isNow = isToday && !c.cancelledToday && nowMins >= c.startMins && nowMins < c.endMins;
+              const isPast = isToday && nowMins >= c.endMins;
+              return `
+                <button type="button" class="yd-secto-row ${isNow ? 'is-now' : ''} ${isPast ? 'is-past' : ''}"
+                        data-action="open-class-sheet" data-id="${esc(c.id)}">
+                  <span class="yd-secto-swatch" style="background:${esc(c.color || 'var(--accent)')}"></span>
+                  <div class="yd-grow" style="text-align:left;">
+                    <div class="yd-secto-row-title">${esc(c.code)} <span class="yd-muted" style="font-weight:500;">· ${esc(c.room || c.mode)}</span></div>
+                    <div class="yd-caption yd-muted yd-mono">${sectoFmt12(c.startMins)} – ${sectoFmt12(c.endMins)}</div>
+                  </div>
+                  ${isNow ? '<span class="yd-pill yd-pill-good">NOW</span>' : (c.cancelledToday ? '<span class="yd-tag-mini">VACANT</span>' : '')}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="yd-row-gap yd-wrap" style="margin-top:8px;">
+            <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="open-add-class">+ Class</button>
+            <button type="button" class="yd-link-btn yd-muted" data-action="nav" data-tab="schedule">Full Schedule →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+
 /* ==== src/modules/today.js ==== */
 /* ==========================================================================
-   YUJIN's Desk v5.1 — Today (Study Desk Hub)
-   Clean spacing, zero text overlaps, live data-reflecting Rust Study Desk.
+   YUJIN's Desk v5.2 — Today (Study Desk Hub + Sectograph + Mood & Growth)
+   Clean spacing, zero text overlaps, live Sectograph radial day clock,
+   and warm Mood + "Trying To Be Better" daily check-in.
    ========================================================================== */
+
+
 
 
 
 function formatHeaderDate() {
   const d = new Date();
   return d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+function renderTodayGrowthCard(state) {
+  const today = todayISO(0);
+  const moods = Array.isArray(state.growth?.moods) ? state.growth.moods : [];
+  const habits = Array.isArray(state.growth?.habits) ? state.growth.habits : [];
+  const todayMoodEntry = moods.find((m) => m.date === today) || null;
+  const activeMoodId = todayMoodEntry?.mood || '';
+  const activeMoodObj = MOOD_OPTIONS.find((m) => m.id === activeMoodId) || null;
+
+  const last7 = Array.from({ length: 7 }, (_, i) => todayISO(i - 6));
+  const doneHabitsToday = habits.filter((h) => (h.doneDates || []).includes(today)).length;
+
+  return `
+    <section class="yd-card yd-notch yd-growth-card">
+      <div class="yd-card-head">
+        <div class="yd-grow">
+          <div class="yd-label yd-accent-text">MOOD &amp; TRYING TO BE BETTER</div>
+          <div class="yd-caption yd-muted">
+            ${activeMoodObj ? `Today: <strong>${esc(activeMoodObj.label)}</strong> — ${esc(activeMoodObj.desc)}` : 'Quick gentle check-in — how are you feeling today?'}
+          </div>
+        </div>
+        <button type="button" class="yd-link-btn yd-muted" data-action="nav" data-tab="notes" data-sub="growth">Full tracker →</button>
+      </div>
+
+      <div class="yd-mood-pills">
+        ${MOOD_OPTIONS.map((m) => `
+          <button type="button"
+                  class="yd-mood-pill ${activeMoodId === m.id ? 'is-active' : ''}"
+                  style="--mood-c:${m.color};"
+                  data-action="log-mood"
+                  data-mood="${esc(m.id)}">
+            <span class="yd-mood-dot" style="background:${m.color};"></span>
+            <span>${esc(m.label)}</span>
+          </button>
+        `).join('')}
+      </div>
+
+      <form class="yd-mood-note-form" data-form="save-mood-note">
+        <input class="yd-input yd-input-sm" type="text" name="note" value="${esc(todayMoodEntry?.note || '')}" placeholder="Optional 1-line check-in note (e.g. slept late, feeling proud after quiz)..."/>
+        <button type="submit" class="yd-btn yd-btn-ghost yd-btn-xs">Save note</button>
+      </form>
+
+      <div class="yd-mood-strip" aria-label="Last 7 days mood rhythm">
+        <span class="yd-label yd-muted">7-DAY RHYTHM</span>
+        <div class="yd-mood-dots-row">
+          ${last7.map((d) => {
+            const entry = moods.find((m) => m.date === d);
+            const meta = entry ? MOOD_OPTIONS.find((x) => x.id === entry.mood) : null;
+            return `<span class="yd-day-mood-pip" title="${esc(d)}: ${esc(meta ? meta.label : 'No log')}" style="background:${meta ? meta.color : 'var(--surface-2)'};border-color:${meta ? meta.color : 'var(--border)'};"></span>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="yd-better-block">
+        <div class="yd-card-head" style="margin-bottom:8px;">
+          <div class="yd-grow">
+            <div class="yd-label yd-muted">TRYING TO BE BETTER · ${doneHabitsToday}/${habits.length} TODAY</div>
+          </div>
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="open-add-habit">
+            ${pixelIcon('plus', 12)} Add Goal
+          </button>
+        </div>
+
+        <div class="yd-habit-list">
+          ${habits.length === 0 ? `
+            <div class="yd-caption yd-muted">Add small daily intentions you want to work on — 100% customizable to your life.</div>
+          ` : habits.map((h) => {
+            const done = (h.doneDates || []).includes(today);
+            const weekDone = last7.filter((d) => (h.doneDates || []).includes(d)).length;
+            return `
+              <div class="yd-habit-row ${done ? 'is-done' : ''}">
+                <button type="button" class="yd-habit-check" data-action="toggle-habit" data-id="${esc(h.id)}" aria-label="Toggle ${esc(h.title)}">
+                  <span class="yd-checkbox ${done ? 'is-checked' : ''}">${done ? pixelIcon('check', 12) : ''}</span>
+                  <div class="yd-grow" style="text-align:left;">
+                    <div class="yd-habit-title ${done ? 'yd-strike yd-muted' : ''}">${esc(h.title)}</div>
+                    ${h.why ? `<div class="yd-caption yd-muted">${esc(h.why)}</div>` : ''}
+                  </div>
+                </button>
+                <div class="yd-habit-right">
+                  <span class="yd-tag-mini" title="Days checked in the last 7 days">${weekDone}/7</span>
+                  <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="edit-habit" data-id="${esc(h.id)}">Edit</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </section>
+  `;
 }
 function renderTodayView(state, snap, ui) {
   const sched = snap?.schedule || {};
@@ -3066,7 +4114,7 @@ function renderTodayView(state, snap, ui) {
           <div class="yd-grow">
             <div class="yd-label yd-muted">DESK STATUS</div>
             <div class="yd-hero-title">All clear on today's schedule</div>
-            <div class="yd-caption yd-muted">Add classes in Schedule to see your live countdown and timeline.</div>
+            <div class="yd-caption yd-muted">Add classes in Schedule to see your live countdown and radial clock.</div>
           </div>
           <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="nav" data-tab="schedule">
             ${pixelIcon('schedule', 14)} Schedule
@@ -3208,6 +4256,9 @@ function renderTodayView(state, snap, ui) {
 
       ${heroHtml}
 
+      <!-- Sectograph Radial Day Clock for intuitive visual schedule navigation -->
+      ${renderSectographCard(state, snap, ui)}
+
       <section class="yd-card yd-notch yd-due-card">
         <div class="yd-card-head">
           <div class="yd-label yd-muted">DUE SOON</div>
@@ -3232,6 +4283,9 @@ function renderTodayView(state, snap, ui) {
           </div>
         ` : '')}
       </section>
+
+      <!-- Mood Tracker & Editable "Trying To Be Better" Daily Goals -->
+      ${renderTodayGrowthCard(state)}
 
       <section class="yd-section">
         <div class="yd-section-head">
@@ -3705,7 +4759,7 @@ function renderGradesView(state, snap) {
         timeOverride: state.settings?.timeOverride || 'auto',
       })}
 
-      <!-- Semester switcher pills -->
+      <!-- Semester switcher pills + Auto-Sort & Self-Arrange -->
       <div class="yd-term-pills">
         ${semesters.map((s, idx) => `
           <button type="button" class="yd-term-pill ${s.id === activeSem?.id ? 'is-active' : ''}" data-action="select-semester" data-id="${esc(s.id)}">
@@ -3713,6 +4767,10 @@ function renderGradesView(state, snap) {
           </button>
         `).join('')}
         <button type="button" class="yd-term-pill is-add" data-action="add-semester">+ Add Term</button>
+        ${semesters.length > 1 ? `
+          <button type="button" class="yd-term-pill is-util" data-action="sort-semesters" title="Automatically sort terms by year & semester ('26, '25...)">↕ Auto-Sort</button>
+          <button type="button" class="yd-term-pill is-util" data-action="arrange-semesters" title="Manually reorder or rename academic terms">Arrange</button>
+        ` : ''}
       </div>
 
       ${isSummer ? `
@@ -3999,11 +5057,17 @@ function renderTasksView(state, snap, ui) {
         <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-add-app">${pixelIcon('plus', 13)} New Application</button>
       </div>
       <div class="yd-apps-grid">
-        ${apps.map((app) => {
+        ${apps.length === 0 ? `
+          <div class="yd-card yd-empty-card">
+            <div class="yd-hero-title">No applications tracked yet</div>
+            <div class="yd-caption yd-muted">Track scholarships, internships, OJTs, notes, and required docs here.</div>
+          </div>
+        ` : apps.map((app) => {
           const docs = Array.isArray(app.docs) ? app.docs : [];
           const doneDocs = docs.filter((d) => d.done).length;
           const pct = docs.length ? Math.round((doneDocs / docs.length) * 100) : 100;
           const gwaOk = app.minGwa == null || overallGwa == null || overallGwa <= app.minGwa;
+          const safeLink = /^https?:\/\//i.test(String(app.link || '').trim()) ? String(app.link).trim() : '';
           return `
             <article class="yd-card yd-notch yd-app-card">
               <div class="yd-card-head">
@@ -4012,15 +5076,24 @@ function renderTasksView(state, snap, ui) {
                   <div class="yd-hero-title" style="margin-top:6px;">${esc(app.title)}</div>
                   <div class="yd-caption yd-muted">${esc(app.org || '')} · Due ${esc(app.deadline || 'TBA')}</div>
                 </div>
-                <select class="yd-select yd-select-sm" data-action="app-status" data-id="${esc(app.id)}" aria-label="Application status">
-                  ${['Saved', 'Preparing Docs', 'Applied', 'Interview', 'Accepted', 'Rejected'].map((st) => `
-                    <option value="${st}" ${app.status === st ? 'selected' : ''}>${st}</option>
-                  `).join('')}
-                </select>
+                <div class="yd-row-gap yd-wrap">
+                  <select class="yd-select yd-select-sm" data-action="app-status" data-id="${esc(app.id)}" aria-label="Application status">
+                    ${['Saved', 'Preparing Docs', 'Applied', 'Interview', 'Accepted', 'Rejected'].map((st) => `
+                      <option value="${st}" ${app.status === st ? 'selected' : ''}>${st}</option>
+                    `).join('')}
+                  </select>
+                  <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="edit-app" data-id="${esc(app.id)}">Edit</button>
+                </div>
               </div>
               ${app.minGwa ? `
                 <div class="yd-caption" style="margin:6px 0;color:var(--${gwaOk ? 'good' : 'warn'});">
                   GWA Req ≤ ${Number(app.minGwa).toFixed(2)} (${gwaOk ? 'Eligible ✓' : 'Check cumulative GPA'})
+                </div>
+              ` : ''}
+              ${app.notes || safeLink ? `
+                <div class="yd-app-notes">
+                  ${app.notes ? `<div class="yd-caption">${esc(app.notes)}</div>` : ''}
+                  ${safeLink ? `<a class="yd-link-btn yd-accent-text" href="${esc(safeLink)}" target="_blank" rel="noopener" style="margin-top:4px;display:inline-flex;text-decoration:none;">Open Portal Link ↗</a>` : ''}
                 </div>
               ` : ''}
               <div class="yd-doc-progress">
@@ -4028,16 +5101,22 @@ function renderTasksView(state, snap, ui) {
                 <div class="yd-progress-track"><div class="yd-progress-fill" style="width:${pct}%"></div></div>
               </div>
               <div class="yd-doc-list">
-                ${docs.map((doc, dIdx) => `
-                  <label class="yd-check-label">
-                    <input type="checkbox" class="yd-pix-check" data-action="toggle-app-doc" data-id="${esc(app.id)}" data-doc-idx="${dIdx}" ${doc.done ? 'checked' : ''}/>
-                    <span class="${doc.done ? 'yd-strike yd-muted' : ''}">${esc(doc.name)}</span>
-                  </label>
+                ${docs.length === 0 ? `<div class="yd-caption yd-muted" style="padding:4px 0;">No documents listed yet. Tap "+ Add doc" below.</div>` : docs.map((doc, dIdx) => `
+                  <div class="yd-doc-row">
+                    <label class="yd-check-label yd-grow">
+                      <input type="checkbox" class="yd-pix-check" data-action="toggle-app-doc" data-id="${esc(app.id)}" data-doc-idx="${dIdx}" ${doc.done ? 'checked' : ''}/>
+                      <span class="${doc.done ? 'yd-strike yd-muted' : ''}">${esc(doc.name)}</span>
+                    </label>
+                    <button type="button" class="yd-icon-btn yd-icon-btn-sm" data-action="delete-app-doc" data-id="${esc(app.id)}" data-doc-idx="${dIdx}" aria-label="Remove document">×</button>
+                  </div>
                 `).join('')}
               </div>
               <div class="yd-card-foot">
-                <button type="button" class="yd-link-btn yd-muted" data-action="add-app-doc" data-id="${esc(app.id)}">+ Add doc</button>
-                <button type="button" class="yd-link-btn yd-bad-text" data-action="delete-app" data-id="${esc(app.id)}">Remove</button>
+                <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="add-app-doc" data-id="${esc(app.id)}">${pixelIcon('plus', 12)} Add doc</button>
+                <div class="yd-row-gap">
+                  <button type="button" class="yd-link-btn yd-muted" data-action="edit-app" data-id="${esc(app.id)}">Notes / Edit</button>
+                  <button type="button" class="yd-link-btn yd-bad-text" data-action="delete-app" data-id="${esc(app.id)}">Remove</button>
+                </div>
               </div>
             </article>
           `;
@@ -4355,9 +5434,9 @@ function renderFinanceView(state, snap, ui) {
 
 /* ==== src/modules/notes.js ==== */
 /* ==========================================================================
-   YUJIN's Desk v5.1 — Clean Notes & Daily Journal (Zero LaTeX!)
-   Tagged plain-text notes, clickable checklists, instant search, .md export,
-   and cozy 3-line Daily Journal. Bookshelf reflects your saved note count!
+   YUJIN's Desk v5.2 — Clean Notes, Daily Journal & Mood/Growth Tracker
+   Zero LaTeX · Tagged Notes · Clickable Checklists · 3-Line Daily Journal ·
+   14-Day Mood Rhythm & Full Editable "Trying To Be Better" Tracker
    ========================================================================== */
 
 
@@ -4385,6 +5464,8 @@ function renderNotesView(state, snap, ui) {
   const sub = ui.notesSub || 'notes';
   const notes = state.notes?.items || [];
   const journal = state.notes?.journal || [];
+  const moods = Array.isArray(state.growth?.moods) ? state.growth.moods : [];
+  const habits = Array.isArray(state.growth?.habits) ? state.growth.habits : [];
   const query = (ui.noteQuery || '').trim().toLowerCase();
   const tagFilter = ui.noteTag || 'all';
 
@@ -4443,7 +5524,7 @@ function renderNotesView(state, snap, ui) {
         `).join('')}
       </div>
     `;
-  } else {
+  } else if (sub === 'journal') {
     bodyHtml = `
       <section class="yd-card yd-notch">
         <div class="yd-label yd-muted" style="margin-bottom:10px;">TODAY'S 3-LINE JOURNAL (${todayISO(0)})</div>
@@ -4451,11 +5532,7 @@ function renderNotesView(state, snap, ui) {
           <div class="yd-form-row">
             <input class="yd-input" type="date" name="date" value="${todayISO(0)}"/>
             <select class="yd-select" name="mood">
-              <option value="focused">Focused</option>
-              <option value="calm">Calm</option>
-              <option value="okay">Okay</option>
-              <option value="tired">Tired</option>
-              <option value="stressed">Overwhelmed</option>
+              ${MOOD_OPTIONS.map((m) => `<option value="${m.id}">${m.label}</option>`).join('')}
             </select>
           </div>
           <input class="yd-input" type="text" name="done" placeholder="1. What got done today?" required/>
@@ -4484,14 +5561,136 @@ function renderNotesView(state, snap, ui) {
         `).join('')}
       </div>
     `;
+  } else {
+    // Full Mood Tracker + Editable "Trying To Be Better" Tracker
+    const today = todayISO(0);
+    const todayMood = moods.find((m) => m.date === today) || null;
+    const last14 = Array.from({ length: 14 }, (_, i) => todayISO(i - 13));
+    const last7 = last14.slice(-7);
+    const recentMoods = [...moods].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 10);
+
+    bodyHtml = `
+      <section class="yd-card yd-notch">
+        <div class="yd-card-head">
+          <div class="yd-grow">
+            <div class="yd-label yd-accent-text">MOOD TRACKER · 14-DAY RHYTHM</div>
+            <div class="yd-caption yd-muted">Notice your energy patterns kindly — zero judgment, just awareness.</div>
+          </div>
+        </div>
+
+        <div class="yd-mood-pills" style="margin-top:10px;">
+          ${MOOD_OPTIONS.map((m) => `
+            <button type="button"
+                    class="yd-mood-pill ${todayMood?.mood === m.id ? 'is-active' : ''}"
+                    style="--mood-c:${m.color};"
+                    data-action="log-mood"
+                    data-mood="${esc(m.id)}">
+              <span class="yd-mood-dot" style="background:${m.color};"></span>
+              <span>${esc(m.label)}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <form class="yd-mood-note-form" data-form="save-mood-note">
+          <input class="yd-input yd-input-sm" type="text" name="note" value="${esc(todayMood?.note || '')}" placeholder="What shaped your mood today? (optional)"/>
+          <button type="submit" class="yd-btn yd-btn-accent yd-btn-xs">Save check-in</button>
+        </form>
+
+        <div class="yd-mood-grid-14">
+          ${last14.map((d) => {
+            const entry = moods.find((m) => m.date === d);
+            const meta = entry ? MOOD_OPTIONS.find((x) => x.id === entry.mood) : null;
+            return `
+              <div class="yd-mood-cell ${d === today ? 'is-today' : ''}" title="${esc(d)}: ${esc(meta ? meta.label : 'No log')}${entry?.note ? ' — ' + esc(entry.note) : ''}">
+                <span class="yd-day-mood-pip is-lg" style="background:${meta ? meta.color : 'var(--surface-2)'};border-color:${meta ? meta.color : 'var(--border)'};"></span>
+                <span class="yd-caption yd-muted yd-mono" style="font-size:10px;">${esc(d.slice(8))}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        ${recentMoods.length ? `
+          <div class="yd-tx-list" style="margin-top:12px;">
+            ${recentMoods.map((entry) => {
+              const meta = MOOD_OPTIONS.find((x) => x.id === entry.mood) || { label: entry.mood, color: 'var(--accent)' };
+              return `
+                <div class="yd-tx-row">
+                  <span class="yd-mood-dot" style="background:${meta.color};width:10px;height:10px;flex-shrink:0;"></span>
+                  <div class="yd-grow">
+                    <div class="yd-due-title">${esc(meta.label)} <span class="yd-caption yd-muted yd-mono">· ${esc(entry.date)}</span></div>
+                    ${entry.note ? `<div class="yd-caption yd-muted">${esc(entry.note)}</div>` : ''}
+                  </div>
+                  <button type="button" class="yd-icon-btn" data-action="delete-mood" data-date="${esc(entry.date)}" aria-label="Delete mood log">×</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+      </section>
+
+      <section class="yd-card yd-notch" style="margin-top:14px;">
+        <div class="yd-card-head">
+          <div class="yd-grow">
+            <div class="yd-label yd-accent-text">TRYING TO BE BETTER TRACKER (${habits.length})</div>
+            <div class="yd-caption yd-muted">Fully editable — keep only the small daily promises that actually matter to you right now.</div>
+          </div>
+          <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-add-habit">
+            ${pixelIcon('plus', 13)} New Goal
+          </button>
+        </div>
+
+        <div class="yd-habit-list" style="margin-top:12px;">
+          ${habits.length === 0 ? `
+            <div class="yd-empty-card" style="padding:18px;">
+              <div class="yd-hero-title">No goals added yet</div>
+              <div class="yd-caption yd-muted">Tap "+ New Goal" to track anything you want to get better at.</div>
+            </div>
+          ` : habits.map((h) => {
+            const doneToday = (h.doneDates || []).includes(today);
+            return `
+              <div class="yd-habit-card ${doneToday ? 'is-done' : ''}">
+                <div class="yd-card-head">
+                  <button type="button" class="yd-habit-check" data-action="toggle-habit" data-id="${esc(h.id)}">
+                    <span class="yd-checkbox ${doneToday ? 'is-checked' : ''}">${doneToday ? pixelIcon('check', 12) : ''}</span>
+                    <div class="yd-grow" style="text-align:left;">
+                      <div class="yd-habit-title ${doneToday ? 'yd-strike yd-muted' : ''}">${esc(h.title)}</div>
+                      ${h.why ? `<div class="yd-caption yd-muted">${esc(h.why)}</div>` : ''}
+                    </div>
+                  </button>
+                  <div class="yd-row-gap">
+                    <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="edit-habit" data-id="${esc(h.id)}">Edit</button>
+                    <button type="button" class="yd-icon-btn" data-action="delete-habit" data-id="${esc(h.id)}" aria-label="Delete goal">×</button>
+                  </div>
+                </div>
+                <div class="yd-habit-week">
+                  ${last7.map((d) => {
+                    const hit = (h.doneDates || []).includes(d);
+                    return `
+                      <button type="button"
+                              class="yd-habit-day-btn ${hit ? 'is-hit' : ''}"
+                              data-action="toggle-habit-day"
+                              data-id="${esc(h.id)}"
+                              data-date="${esc(d)}"
+                              title="${esc(d)}">
+                        ${esc(d.slice(8))}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    `;
   }
 
   return `
     <div class="yd-page">
       <header class="yd-page-head">
         <div class="yd-grow">
-          <h1 class="yd-title">Notes & Journal</h1>
-          <div class="yd-caption yd-muted">${notes.length} study notes · ${journal.length} journal entries</div>
+          <h1 class="yd-title">Notes, Journal &amp; Growth</h1>
+          <div class="yd-caption yd-muted">${notes.length} notes · ${journal.length} journal · ${habits.length} personal goals</div>
         </div>
       </header>
 
@@ -4506,6 +5705,7 @@ function renderNotesView(state, snap, ui) {
       <div class="yd-subtabs">
         <button type="button" class="yd-subtab ${sub === 'notes' ? 'is-active' : ''}" data-action="notes-sub" data-sub="notes">Notes (${notes.length})</button>
         <button type="button" class="yd-subtab ${sub === 'journal' ? 'is-active' : ''}" data-action="notes-sub" data-sub="journal">Daily Journal (${journal.length})</button>
+        <button type="button" class="yd-subtab ${sub === 'growth' ? 'is-active' : ''}" data-action="notes-sub" data-sub="growth">Mood &amp; Better Me (${habits.length})</button>
       </div>
 
       ${bodyHtml}
@@ -4516,9 +5716,9 @@ function renderNotesView(state, snap, ui) {
 
 /* ==== src/modules/desk.js ==== */
 /* ==========================================================================
-   YUJIN's Desk v5.1 — Desk Studio:
+   YUJIN's Desk v5.2 — Desk Studio:
      1. Theme Picker & Time-of-Day Ambient Lighting
-     2. Lively 6-Track Desk Music Jukebox + Sound & Motion
+     2. Zero-Crackle 9-Track Music Jukebox + 6-Color Noise Lab + Sound & Motion
      3. Outside-the-App Reminders (Android, Windows Rust, Browser)
      4. Multi-Platform Cloud Sync & Backup
    ========================================================================== */
@@ -4531,6 +5731,7 @@ function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}, share
   const perm = getPermissionState();
   const timeOv = state.settings?.timeOverride || 'auto';
   const curTrack = state.settings?.ambience || 'off';
+  const curNoise = state.settings?.noiseColor || 'off';
 
   const platLabel = {
     'android-native': 'Android Native Alarm + Status Bar',
@@ -4754,12 +5955,13 @@ function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}, share
       </div>
     `;
   } else if (sub === 'motion') {
+    const activeNoiseMeta = NOISE_COLORS.find((n) => n.id === curNoise) || NOISE_COLORS[0];
     bodyHtml = `
       <section class="yd-card yd-notch">
         <div class="yd-card-head">
           <div class="yd-grow">
-            <div class="yd-label yd-accent-text">DESK MUSIC JUKEBOX (100% OFFLINE SYNTH)</div>
-            <div class="yd-caption yd-muted">Tap any lively track below to start playing immediately!</div>
+            <div class="yd-label yd-accent-text">DESK MUSIC JUKEBOX · 9 ZERO-CRACKLE TRACKS</div>
+            <div class="yd-caption yd-muted">Master-limited offline synth — plays smoothly alone or layered with Color Noise below!</div>
           </div>
           <span class="yd-pill ${curTrack !== 'off' ? 'yd-pill-good' : 'yd-pill-muted'}">${curTrack !== 'off' ? 'PLAYING' : 'PAUSED'}</span>
         </div>
@@ -4782,6 +5984,39 @@ function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}, share
             <div class="yd-card-head"><span class="yd-caption">SFX Volume</span><span class="yd-mono yd-caption">${Math.round((state.settings?.sfxVolume ?? 0.52) * 100)}%</span></div>
             <input type="range" min="0" max="100" value="${Math.round((state.settings?.sfxVolume ?? 0.52) * 100)}" data-action="vol-slider" data-field="sfxVolume" class="yd-range"/>
           </label>
+        </div>
+      </section>
+
+      <section class="yd-card yd-notch" style="margin-top:14px;">
+        <div class="yd-card-head">
+          <div class="yd-grow">
+            <div class="yd-label yd-accent-text">COLOR NOISE LAB · 6 CALIBRATED NOISE COLORS</div>
+            <div class="yd-caption yd-muted">Seamless crossfaded audio (zero loop clicks) — use solo or softly under any music track.</div>
+          </div>
+          <span class="yd-pill ${curNoise !== 'off' ? 'yd-pill-good' : 'yd-pill-muted'}">${curNoise !== 'off' ? esc(activeNoiseMeta.short.toUpperCase()) : 'OFF'}</span>
+        </div>
+
+        <div class="yd-noise-grid">
+          ${NOISE_COLORS.map((nc) => `
+            <button type="button" class="yd-noise-card ${curNoise === nc.id ? 'is-active' : ''}" data-action="pick-noise" data-noise="${esc(nc.id)}">
+              <div class="yd-row-gap" style="margin-bottom:4px;">
+                <span class="yd-noise-dot" style="background:${esc(nc.swatch)};"></span>
+                <span class="yd-due-title">${esc(nc.label)}</span>
+              </div>
+              <div class="yd-caption yd-muted" style="font-weight:600;">${esc(nc.tagline)}</div>
+              <div class="yd-caption yd-muted yd-noise-when">${esc(nc.when)}</div>
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="yd-studio-grid" style="margin-top:14px;margin-bottom:4px;">
+          <label class="yd-slider-field">
+            <div class="yd-card-head"><span class="yd-caption">Color Noise Volume</span><span class="yd-mono yd-caption">${Math.round((state.settings?.noiseVolume ?? 0.32) * 100)}%</span></div>
+            <input type="range" min="0" max="100" value="${Math.round((state.settings?.noiseVolume ?? 0.32) * 100)}" data-action="vol-slider" data-field="noiseVolume" class="yd-range"/>
+          </label>
+          <div class="yd-slider-field" style="display:flex;flex-direction:column;justify-content:center;">
+            <div class="yd-caption yd-muted"><strong>Active guide:</strong> ${esc(activeNoiseMeta.when)}</div>
+          </div>
         </div>
       </section>
 
@@ -4910,6 +6145,37 @@ function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}, share
 
 
 const TAB_ORDER = DESK_SECTIONS.map((s) => s.id);
+
+function semesterSortKey(sem) {
+  const name = String(sem?.name || '').trim();
+  const low = name.toLowerCase();
+  // Detect year: 4-digit (2026) or 2-digit ('26 / 26' / 26)
+  let year = 0;
+  const m4 = name.match(/\b(19|20)\d{2}\b/);
+  if (m4) {
+    year = Number(m4[0]);
+  } else {
+    const m2 = name.match(/'(\d{2})\b|\b(\d{2})'/);
+    if (m2) year = 2000 + Number(m2[1] || m2[2]);
+  }
+  if (!year && (low.includes('current') || low === 'this term')) {
+    year = 9999;
+  }
+  let termRank = 0;
+  if (sem?.termType === 'summer' || /sum|mid/i.test(low)) termRank = 4;
+  else if (/3rd|third/i.test(low)) termRank = 3;
+  else if (/2nd|second/i.test(low)) termRank = 2;
+  else if (/1st|first/i.test(low)) termRank = 1;
+  return year * 10 + termRank;
+}
+
+function sortSemestersChrono(semesters, desc = true) {
+  return [...semesters].sort((a, b) => {
+    const diff = semesterSortKey(a) - semesterSortKey(b);
+    if (diff !== 0) return desc ? -diff : diff;
+    return String(a.name || '').localeCompare(String(b.name || ''));
+  });
+}
 async function mountApp(rootEl) {
   await initRustEngine();
   await probeDesktopBridge();
@@ -4924,6 +6190,9 @@ async function mountApp(rootEl) {
     slideDir: 'none',
     schedMode: 'day',
     schedDay: snap?.schedule?.todayName || 'Mon',
+    sectoMode: '',
+    sectoDay: '',
+    semSortDesc: true,
     tasksSub: 'priority',
     tipCategory: 'all',
     batchFilter: 'all',
@@ -4959,7 +6228,7 @@ async function mountApp(rootEl) {
           <div class="yd-brand-mark">${pixelIcon('today', 22)}</div>
           <div>
             <div class="yd-brand-name">YUJIN's Desk</div>
-            <div class="yd-brand-sub yd-label">RUST DESK v5.1</div>
+            <div class="yd-brand-sub yd-label">RUST DESK v5.2</div>
           </div>
         </div>
         <nav class="yd-side-nav" id="yd-side-nav"></nav>
@@ -5040,8 +6309,13 @@ async function mountApp(rootEl) {
 
   function updateMusicPill() {
     const tr = MUSIC_TRACKS.find((x) => x.id === (state.settings?.ambience || 'off')) || MUSIC_TRACKS[0];
-    const playing = tr.id !== 'off';
-    musicLblEl.textContent = playing ? tr.short : 'Music';
+    const ns = NOISE_COLORS.find((x) => x.id === (state.settings?.noiseColor || 'off')) || NOISE_COLORS[0];
+    const playing = tr.id !== 'off' || ns.id !== 'off';
+    let lbl = 'Music';
+    if (tr.id !== 'off' && ns.id !== 'off') lbl = `${tr.short}+${ns.short}`;
+    else if (tr.id !== 'off') lbl = tr.short;
+    else if (ns.id !== 'off') lbl = ns.short;
+    musicLblEl.textContent = lbl;
     musicPillEl.classList.toggle('is-playing', playing);
   }
 
@@ -5093,6 +6367,8 @@ async function mountApp(rootEl) {
       volume: Number(state.settings?.sfxVolume ?? 0.52),
       musicVolume: Number(state.settings?.musicVolume ?? 0.55),
       ambience: state.settings?.ambience || 'off',
+      noiseColor: state.settings?.noiseColor || 'off',
+      noiseVolume: Number(state.settings?.noiseVolume ?? 0.32),
     });
     updateMusicPill();
   }
@@ -5621,25 +6897,34 @@ async function mountApp(rootEl) {
           </div>
         </form>
       `;
-    } else if (type === 'add-app') {
-      title = 'New Application';
+    } else if (type === 'app-sheet' || type === 'add-app') {
+      const app = payload.id ? (state.academics?.applications || []).find((a) => a.id === payload.id) : null;
+      title = app ? 'Edit Application & Notes' : 'New Application';
       body = `
         <form class="yd-form-stack" data-form="save-app">
-          <input class="yd-input" type="text" name="title" placeholder="Opportunity title (e.g. DOST Scholarship / OJT)" required/>
+          <input type="hidden" name="id" value="${esc(app?.id || '')}"/>
+          <input class="yd-input" type="text" name="title" value="${esc(app?.title || '')}" placeholder="Opportunity title (e.g. DOST Scholarship / OJT)" required/>
           <div class="yd-form-row">
-            <input class="yd-input" type="text" name="org" placeholder="Organization / Company" required/>
+            <input class="yd-input" type="text" name="org" value="${esc(app?.org || '')}" placeholder="Organization / Company" required/>
             <select class="yd-select" name="category">
-              ${['Internship', 'Scholarship', 'OJT', 'Training', 'Competition'].map((c) => `<option value="${c}">${c}</option>`).join('')}
+              ${['Internship', 'Scholarship', 'OJT', 'Training', 'Competition', 'Application'].map((c) => `<option value="${c}" ${(app?.category || 'Internship') === c ? 'selected' : ''}>${c}</option>`).join('')}
             </select>
           </div>
           <div class="yd-form-row">
-            <input class="yd-input" type="date" name="deadline" value="${todayISO(14)}"/>
-            <input class="yd-input" type="number" step="0.05" name="minGwa" placeholder="Max GWA req (optional, e.g. 2.00)"/>
+            <select class="yd-select" name="status">
+              ${['Saved', 'Preparing Docs', 'Applied', 'Interview', 'Accepted', 'Rejected'].map((st) => `<option value="${st}" ${(app?.status || 'Preparing Docs') === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+            <input class="yd-input" type="date" name="deadline" value="${esc(app?.deadline || todayISO(14))}"/>
           </div>
-          <input class="yd-input" type="text" name="docs" placeholder="Required docs (comma-separated: Resume, COR, COG)"/>
+          <div class="yd-form-row">
+            <input class="yd-input" type="number" step="0.05" name="minGwa" value="${app?.minGwa != null ? esc(app.minGwa) : ''}" placeholder="Max GWA req (optional, e.g. 2.00)"/>
+            <input class="yd-input" type="url" name="link" value="${esc(app?.link || '')}" placeholder="Portal URL (optional, https://...)"/>
+          </div>
+          <textarea class="yd-textarea" name="notes" rows="3" placeholder="Notes & info (e.g. office hours, contact email, interview tips, requirements details)...">${esc(app?.notes || '')}</textarea>
+          ${app ? '' : `<input class="yd-input" type="text" name="docs" placeholder="Required docs (comma-separated: Resume, COR, COG)"/>`}
           <div class="yd-modal-foot">
             <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
-            <button type="submit" class="yd-btn yd-btn-accent">Save Application</button>
+            <button type="submit" class="yd-btn yd-btn-accent">${app ? 'Save Changes' : 'Save Application'}</button>
           </div>
         </form>
       `;
@@ -5662,14 +6947,71 @@ async function mountApp(rootEl) {
         </form>
       `;
     } else if (type === 'add-doc') {
-      title = 'Add Required Document';
+      const targetApp = (state.academics?.applications || []).find((a) => a.id === payload.appId);
+      title = targetApp ? `Add Doc · ${targetApp.title}` : 'Add Required Document';
       body = `
         <form class="yd-form-stack" data-form="save-doc">
-          <input type="hidden" name="appId" value="${esc(payload.appId || '')}"/>
-          <input class="yd-input" type="text" name="name" placeholder="e.g. Certified True Copy of Grades (COG)" required/>
+          <input type="hidden" name="appId" value="${esc(payload.appId || targetApp?.id || '')}"/>
+          <div class="yd-caption yd-muted">Add one document or separate multiple with commas. Tap a quick chip below to fill fast!</div>
+          <input class="yd-input" id="yd-doc-name" type="text" name="name" placeholder="e.g. Certified True Copy of Grades (COG)" required/>
+          <div class="yd-chip-strip" style="margin:0;">
+            ${['COR', 'Certified Copy of Grades (COG)', 'Resume / CV', 'Valid Student ID', 'Good Moral', 'Endorsement Letter'].map((d) => `
+              <button type="button" class="yd-chip yd-chip-xs" data-action="quick-doc-chip" data-val="${esc(d)}">+ ${esc(d)}</button>
+            `).join('')}
+          </div>
           <div class="yd-modal-foot">
             <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
             <button type="submit" class="yd-btn yd-btn-accent">Add Document</button>
+          </div>
+        </form>
+      `;
+    } else if (type === 'arrange-semesters') {
+      const sems = state.academics?.semesters || [];
+      title = 'Arrange Academic Terms';
+      body = `
+        <div class="yd-form-stack">
+          <div class="yd-caption yd-muted">Auto-sort chronologically (e.g. '26 → '25) or move terms up/down manually. First term is treated as "This term".</div>
+          <div class="yd-row-gap yd-wrap">
+            <button type="button" class="yd-btn yd-btn-accent yd-btn-xs" data-action="apply-sort-semesters" data-dir="desc">Auto-Sort: Newest ('26 → '25)</button>
+            <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="apply-sort-semesters" data-dir="asc">Auto-Sort: Oldest ('25 → '26)</button>
+          </div>
+          <div class="yd-arrange-list">
+            ${sems.map((s, idx) => {
+              const isSum = s.termType === 'summer' || /summer|midyear|mid-year/i.test(s.name || '');
+              return `
+                <div class="yd-arrange-row">
+                  <div class="yd-arrange-arrows">
+                    <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="move-semester" data-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Move term up">↑</button>
+                    <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="move-semester" data-idx="${idx}" data-dir="1" ${idx === sems.length - 1 ? 'disabled' : ''} aria-label="Move term down">↓</button>
+                  </div>
+                  <input class="yd-input yd-input-sm yd-grow" type="text" value="${esc(s.name)}" data-action="rename-semester-inline" data-id="${esc(s.id)}" aria-label="Term name"/>
+                  <button type="button" class="yd-chip yd-chip-xs ${isSum ? 'is-active' : ''}" data-action="toggle-semester-type" data-id="${esc(s.id)}" title="Switch Regular / Summer (2-6u)">
+                    ${isSum ? 'Sum 2–6u' : 'Regular'}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-accent" data-action="close-modal">Done</button>
+          </div>
+        </div>
+      `;
+    } else if (type === 'habit-sheet') {
+      const habit = payload.id ? (state.growth?.habits || []).find((h) => h.id === payload.id) : null;
+      title = habit ? 'Edit Personal Goal' : 'Add "Trying To Be Better" Goal';
+      body = `
+        <form class="yd-form-stack" data-form="save-habit">
+          <input type="hidden" name="id" value="${esc(habit?.id || '')}"/>
+          <div class="yd-caption yd-muted">Pick something realistic, kind, and genuinely helpful to the person you're becoming.</div>
+          <input class="yd-input" id="yd-habit-title" type="text" name="title" value="${esc(habit?.title || '')}" placeholder="e.g. Sleep before 11:30 PM, Drink 6 glasses of water, Read 10 pages..." required/>
+          <input class="yd-input" type="text" name="why" value="${esc(habit?.why || '')}" placeholder="Why this matters to me (optional)"/>
+          <div class="yd-modal-foot">
+            ${habit ? `<button type="button" class="yd-btn yd-btn-bad" data-action="delete-habit" data-id="${esc(habit.id)}">Delete</button>` : '<span></span>'}
+            <div class="yd-row-gap">
+              <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
+              <button type="submit" class="yd-btn yd-btn-accent">${habit ? 'Save Goal' : 'Add Goal'}</button>
+            </div>
           </div>
         </form>
       `;
@@ -5710,6 +7052,9 @@ async function mountApp(rootEl) {
         </div>
       </div>
     `;
+
+    if (type === 'add-doc') modalHostEl.querySelector('#yd-doc-name')?.focus();
+    if (type === 'habit-sheet') modalHostEl.querySelector('#yd-habit-title')?.focus();
 
     // Wire live Rust natural-language quick-add preview
     if (type === 'quick-add') {
@@ -5967,6 +7312,47 @@ async function mountApp(rootEl) {
     } else if (action === 'add-semester') {
       sound.click();
       openModal('add-semester', {});
+    } else if (action === 'sort-semesters') {
+      ui.semSortDesc = !ui.semSortDesc;
+      state.academics.semesters = sortSemestersChrono(state.academics.semesters || [], ui.semSortDesc);
+      sound.tab();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(ui.semSortDesc ? "Auto-sorted terms: Newest first ('26 → '25)" : "Auto-sorted terms: Oldest first ('25 → '26)");
+    } else if (action === 'arrange-semesters') {
+      sound.click();
+      openModal('arrange-semesters', {});
+    } else if (action === 'move-semester') {
+      const idx = Number(btn.dataset.idx);
+      const dir = Number(btn.dataset.dir);
+      const list = state.academics.semesters || [];
+      const target = idx + dir;
+      if (Number.isFinite(idx) && Number.isFinite(target) && target >= 0 && target < list.length) {
+        const [moved] = list.splice(idx, 1);
+        list.splice(target, 0, moved);
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        openModal('arrange-semesters', {});
+      }
+    } else if (action === 'toggle-semester-type') {
+      const sem = (state.academics.semesters || []).find((s) => s.id === btn.dataset.id);
+      if (sem) {
+        sem.termType = sem.termType === 'summer' ? 'regular' : 'summer';
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        openModal('arrange-semesters', {});
+      }
+    } else if (action === 'apply-sort-semesters') {
+      const desc = btn.dataset.dir !== 'asc';
+      ui.semSortDesc = desc;
+      state.academics.semesters = sortSemestersChrono(state.academics.semesters || [], desc);
+      sound.stamp();
+      persist({ resyncReminders: false });
+      renderView();
+      openModal('arrange-semesters', {});
+      showToast(desc ? "Sorted Newest → Oldest ('26 → '25)" : "Sorted Oldest → Newest ('25 → '26)");
     } else if (action === 'delete-semester') {
       if ((state.academics.semesters || []).length <= 1) {
         showToast('Keep at least one semester on your desk.');
@@ -6034,15 +7420,97 @@ async function mountApp(rootEl) {
       renderView();
     } else if (action === 'open-add-app') {
       sound.click();
-      openModal('add-app', {});
+      openModal('app-sheet', {});
+    } else if (action === 'edit-app') {
+      sound.click();
+      openModal('app-sheet', { id: btn.dataset.id });
     } else if (action === 'add-app-doc') {
       sound.click();
       openModal('add-doc', { appId: btn.dataset.id });
+    } else if (action === 'quick-doc-chip') {
+      const inp = modalHostEl.querySelector('#yd-doc-name');
+      if (inp) {
+        const cur = inp.value.trim();
+        const val = btn.dataset.val || '';
+        inp.value = cur ? `${cur}, ${val}` : val;
+        inp.focus();
+      }
+      sound.click();
+    } else if (action === 'delete-app-doc') {
+      const app = (state.academics.applications || []).find((a) => a.id === btn.dataset.id);
+      const dIdx = Number(btn.dataset.docIdx);
+      if (app && Array.isArray(app.docs) && Number.isFinite(dIdx) && dIdx >= 0 && dIdx < app.docs.length) {
+        app.docs.splice(dIdx, 1);
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast('Document removed');
+      }
     } else if (action === 'delete-app') {
       state.academics.applications = (state.academics.applications || []).filter((a) => a.id !== btn.dataset.id);
       sound.click();
       persist();
       renderView();
+    } else if (action === 'secto-mode') {
+      ui.sectoMode = btn.dataset.mode || 'am';
+      sound.click();
+      renderView();
+    } else if (action === 'secto-day') {
+      ui.sectoDay = btn.dataset.day || 'Mon';
+      sound.click();
+      renderView();
+    } else if (action === 'log-mood') {
+      const mood = btn.dataset.mood || 'calm';
+      const today = todayISO(0);
+      if (!state.growth) state.growth = { moods: [], habits: [] };
+      const existing = state.growth.moods.find((m) => m.date === today);
+      if (existing) existing.mood = mood;
+      else state.growth.moods.push({ date: today, mood, note: '' });
+      sound.tab();
+      persist({ resyncReminders: false });
+      renderView();
+      const meta = MOOD_OPTIONS.find((m) => m.id === mood);
+      showToast(`Mood logged: ${meta ? meta.label : mood}`);
+    } else if (action === 'delete-mood') {
+      const dt = btn.dataset.date;
+      if (state.growth?.moods && dt) {
+        state.growth.moods = state.growth.moods.filter((m) => m.date !== dt);
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast('Mood log removed');
+      }
+    } else if (action === 'toggle-habit' || action === 'toggle-habit-day') {
+      const targetDate = action === 'toggle-habit-day' ? (btn.dataset.date || todayISO(0)) : todayISO(0);
+      const habit = (state.growth?.habits || []).find((h) => h.id === btn.dataset.id);
+      if (habit) {
+        if (!Array.isArray(habit.doneDates)) habit.doneDates = [];
+        const has = habit.doneDates.includes(targetDate);
+        if (has) {
+          habit.doneDates = habit.doneDates.filter((d) => d !== targetDate);
+          sound.click();
+        } else {
+          habit.doneDates.push(targetDate);
+          sound.stamp();
+        }
+        persist({ resyncReminders: false });
+        renderView();
+      }
+    } else if (action === 'open-add-habit') {
+      sound.click();
+      openModal('habit-sheet', {});
+    } else if (action === 'edit-habit') {
+      sound.click();
+      openModal('habit-sheet', { id: btn.dataset.id });
+    } else if (action === 'delete-habit') {
+      if (state.growth?.habits) {
+        state.growth.habits = state.growth.habits.filter((h) => h.id !== btn.dataset.id);
+        closeModal();
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast('Goal removed');
+      }
     } else if (action === 'start-timer') {
       startFocusTimer(Number(btn.dataset.mins || 25));
     } else if (action === 'stop-timer') {
@@ -6143,6 +7611,13 @@ async function mountApp(rootEl) {
       renderView();
       const tr = sound.getTrack();
       showToast(tr.id === 'off' ? 'Desk music paused' : `Now playing: ${tr.label}`);
+    } else if (action === 'pick-noise') {
+      state.settings.noiseColor = btn.dataset.noise || 'off';
+      configureSound();
+      persist({ resyncReminders: false });
+      renderView();
+      const ns = sound.getNoise();
+      showToast(ns.id === 'off' ? 'Color noise turned off' : `Color noise: ${ns.label}`);
     } else if (action === 'cycle-ambience') {
       const ids = MUSIC_TRACKS.map((t) => t.id);
       const curIdx = ids.indexOf(state.settings.ambience || 'off');
@@ -6275,6 +7750,15 @@ async function mountApp(rootEl) {
       sound.click();
       persist({ resyncReminders: false });
       renderView();
+    } else if (action === 'rename-semester-inline') {
+      const sem = (state.academics.semesters || []).find((s) => s.id === el.dataset.id);
+      const nextName = String(el.value || '').trim();
+      if (sem && nextName) {
+        sem.name = nextName;
+        persist({ resyncReminders: false });
+        renderView();
+        showToast('Term renamed');
+      }
     } else if (action === 'toggle-note-check') {
       const note = (state.notes.items || []).find((n) => n.id === el.dataset.id);
       if (note) {
@@ -6477,38 +7961,113 @@ async function mountApp(rootEl) {
       renderView();
       showToast(`Added ${category === 'life' ? 'Life Tip' : 'Academic Tip'}!`);
     } else if (kind === 'save-app') {
-      const docsRaw = String(fd.get('docs') || '').trim();
-      const docs = docsRaw
-        ? docsRaw.split(',').map((d) => d.trim()).filter(Boolean).map((name) => ({ name, done: false }))
-        : [{ name: 'Resume / CV', done: false }, { name: 'Copy of Grades', done: false }];
+      const id = String(fd.get('id') || '').trim();
+      const existing = id ? (state.academics.applications || []).find((a) => a.id === id) : null;
       const minGwaRaw = String(fd.get('minGwa') || '').trim();
-      state.academics.applications.unshift({
-        id: uid('app'),
-        title: String(fd.get('title') || '').trim(),
-        org: String(fd.get('org') || '').trim(),
-        category: String(fd.get('category') || 'Internship'),
-        status: 'Preparing Docs',
-        deadline: String(fd.get('deadline') || todayISO(14)),
-        minGwa: minGwaRaw ? Number(minGwaRaw) : null,
-        docs,
-      });
+      const titleVal = String(fd.get('title') || '').trim();
+      if (!titleVal) return;
+
+      if (existing) {
+        existing.title = titleVal;
+        existing.org = String(fd.get('org') || '').trim();
+        existing.category = String(fd.get('category') || existing.category || 'Internship');
+        existing.status = String(fd.get('status') || existing.status || 'Preparing Docs');
+        existing.deadline = String(fd.get('deadline') || existing.deadline || '');
+        existing.minGwa = minGwaRaw ? Number(minGwaRaw) : null;
+        existing.link = String(fd.get('link') || '').trim();
+        existing.notes = String(fd.get('notes') || '').trim();
+        closeModal();
+        sound.stamp();
+        persist();
+        renderView();
+        showToast('Updated application!');
+      } else {
+        const docsRaw = String(fd.get('docs') || '').trim();
+        const docs = docsRaw
+          ? docsRaw.split(',').map((d) => d.trim()).filter(Boolean).map((name) => ({ name, done: false }))
+          : [{ name: 'Resume / CV', done: false }, { name: 'Copy of Grades', done: false }];
+        state.academics.applications.unshift({
+          id: uid('app'),
+          title: titleVal,
+          org: String(fd.get('org') || '').trim(),
+          category: String(fd.get('category') || 'Internship'),
+          status: String(fd.get('status') || 'Preparing Docs'),
+          deadline: String(fd.get('deadline') || todayISO(14)),
+          minGwa: minGwaRaw ? Number(minGwaRaw) : null,
+          link: String(fd.get('link') || '').trim(),
+          notes: String(fd.get('notes') || '').trim(),
+          docs,
+        });
+        closeModal();
+        sound.stamp();
+        persist();
+        renderView();
+        showToast('Added application!');
+      }
+    } else if (kind === 'save-doc') {
+      const appId = String(fd.get('appId') || ui.modal?.payload?.appId || '').trim();
+      const rawNames = String(fd.get('name') || '').trim();
+      const names = rawNames.split(',').map((s) => s.trim()).filter(Boolean);
+      const apps = state.academics.applications || [];
+      const app = apps.find((a) => String(a.id) === appId) || (apps.length === 1 ? apps[0] : null);
+      if (!names.length) {
+        showToast('Enter a document name first.');
+        return;
+      }
+      if (!app) {
+        closeModal();
+        showToast('Could not find that application — please reopen it.');
+        return;
+      }
+      if (!Array.isArray(app.docs)) app.docs = [];
+      for (const n of names) {
+        app.docs.push({ name: n, done: false });
+      }
       closeModal();
       sound.stamp();
-      persist();
+      persist({ resyncReminders: false });
       renderView();
-      showToast('Added application!');
-    } else if (kind === 'save-doc') {
-      const appId = String(fd.get('appId') || '');
-      const name = String(fd.get('name') || '').trim();
-      const app = (state.academics.applications || []).find((a) => a.id === appId);
-      if (app && name) {
-        app.docs = [...(app.docs || []), { name, done: false }];
-        closeModal();
-        sound.click();
-        persist({ resyncReminders: false });
-        renderView();
-        showToast(`Added document "${name}"`);
+      showToast(names.length === 1 ? `Added "${names[0]}"` : `Added ${names.length} documents!`);
+    } else if (kind === 'save-mood-note') {
+      const today = todayISO(0);
+      const note = String(fd.get('note') || '').trim();
+      if (!state.growth) state.growth = { moods: [], habits: [] };
+      const existing = state.growth.moods.find((m) => m.date === today);
+      if (existing) {
+        existing.note = note;
+      } else {
+        state.growth.moods.push({ date: today, mood: 'calm', note });
       }
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast('Saved mood check-in note');
+    } else if (kind === 'save-habit') {
+      const id = String(fd.get('id') || '').trim();
+      const titleVal = String(fd.get('title') || '').trim();
+      const whyVal = String(fd.get('why') || '').trim();
+      if (!titleVal) return;
+      if (!state.growth) state.growth = { moods: [], habits: [] };
+      if (!Array.isArray(state.growth.habits)) state.growth.habits = [];
+      if (id) {
+        const existing = state.growth.habits.find((h) => h.id === id);
+        if (existing) {
+          existing.title = titleVal;
+          existing.why = whyVal;
+        }
+      } else {
+        state.growth.habits.push({
+          id: uid('gh'),
+          title: titleVal,
+          why: whyVal,
+          doneDates: [],
+        });
+      }
+      closeModal();
+      sound.stamp();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(id ? 'Updated personal goal!' : `Added "${titleVal}"!`);
     } else if (kind === 'add-tx') {
       const amount = Number(fd.get('amount') || 0);
       if (amount <= 0) return;

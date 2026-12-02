@@ -130,11 +130,17 @@ export function renderTasksView(state, snap, ui) {
         <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-add-app">${pixelIcon('plus', 13)} New Application</button>
       </div>
       <div class="yd-apps-grid">
-        ${apps.map((app) => {
+        ${apps.length === 0 ? `
+          <div class="yd-card yd-empty-card">
+            <div class="yd-hero-title">No applications tracked yet</div>
+            <div class="yd-caption yd-muted">Track scholarships, internships, OJTs, notes, and required docs here.</div>
+          </div>
+        ` : apps.map((app) => {
           const docs = Array.isArray(app.docs) ? app.docs : [];
           const doneDocs = docs.filter((d) => d.done).length;
           const pct = docs.length ? Math.round((doneDocs / docs.length) * 100) : 100;
           const gwaOk = app.minGwa == null || overallGwa == null || overallGwa <= app.minGwa;
+          const safeLink = /^https?:\/\//i.test(String(app.link || '').trim()) ? String(app.link).trim() : '';
           return `
             <article class="yd-card yd-notch yd-app-card">
               <div class="yd-card-head">
@@ -143,15 +149,24 @@ export function renderTasksView(state, snap, ui) {
                   <div class="yd-hero-title" style="margin-top:6px;">${esc(app.title)}</div>
                   <div class="yd-caption yd-muted">${esc(app.org || '')} · Due ${esc(app.deadline || 'TBA')}</div>
                 </div>
-                <select class="yd-select yd-select-sm" data-action="app-status" data-id="${esc(app.id)}" aria-label="Application status">
-                  ${['Saved', 'Preparing Docs', 'Applied', 'Interview', 'Accepted', 'Rejected'].map((st) => `
-                    <option value="${st}" ${app.status === st ? 'selected' : ''}>${st}</option>
-                  `).join('')}
-                </select>
+                <div class="yd-row-gap yd-wrap">
+                  <select class="yd-select yd-select-sm" data-action="app-status" data-id="${esc(app.id)}" aria-label="Application status">
+                    ${['Saved', 'Preparing Docs', 'Applied', 'Interview', 'Accepted', 'Rejected'].map((st) => `
+                      <option value="${st}" ${app.status === st ? 'selected' : ''}>${st}</option>
+                    `).join('')}
+                  </select>
+                  <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="edit-app" data-id="${esc(app.id)}">Edit</button>
+                </div>
               </div>
               ${app.minGwa ? `
                 <div class="yd-caption" style="margin:6px 0;color:var(--${gwaOk ? 'good' : 'warn'});">
                   GWA Req ≤ ${Number(app.minGwa).toFixed(2)} (${gwaOk ? 'Eligible ✓' : 'Check cumulative GPA'})
+                </div>
+              ` : ''}
+              ${app.notes || safeLink ? `
+                <div class="yd-app-notes">
+                  ${app.notes ? `<div class="yd-caption">${esc(app.notes)}</div>` : ''}
+                  ${safeLink ? `<a class="yd-link-btn yd-accent-text" href="${esc(safeLink)}" target="_blank" rel="noopener" style="margin-top:4px;display:inline-flex;text-decoration:none;">Open Portal Link ↗</a>` : ''}
                 </div>
               ` : ''}
               <div class="yd-doc-progress">
@@ -159,16 +174,22 @@ export function renderTasksView(state, snap, ui) {
                 <div class="yd-progress-track"><div class="yd-progress-fill" style="width:${pct}%"></div></div>
               </div>
               <div class="yd-doc-list">
-                ${docs.map((doc, dIdx) => `
-                  <label class="yd-check-label">
-                    <input type="checkbox" class="yd-pix-check" data-action="toggle-app-doc" data-id="${esc(app.id)}" data-doc-idx="${dIdx}" ${doc.done ? 'checked' : ''}/>
-                    <span class="${doc.done ? 'yd-strike yd-muted' : ''}">${esc(doc.name)}</span>
-                  </label>
+                ${docs.length === 0 ? `<div class="yd-caption yd-muted" style="padding:4px 0;">No documents listed yet. Tap "+ Add doc" below.</div>` : docs.map((doc, dIdx) => `
+                  <div class="yd-doc-row">
+                    <label class="yd-check-label yd-grow">
+                      <input type="checkbox" class="yd-pix-check" data-action="toggle-app-doc" data-id="${esc(app.id)}" data-doc-idx="${dIdx}" ${doc.done ? 'checked' : ''}/>
+                      <span class="${doc.done ? 'yd-strike yd-muted' : ''}">${esc(doc.name)}</span>
+                    </label>
+                    <button type="button" class="yd-icon-btn yd-icon-btn-sm" data-action="delete-app-doc" data-id="${esc(app.id)}" data-doc-idx="${dIdx}" aria-label="Remove document">×</button>
+                  </div>
                 `).join('')}
               </div>
               <div class="yd-card-foot">
-                <button type="button" class="yd-link-btn yd-muted" data-action="add-app-doc" data-id="${esc(app.id)}">+ Add doc</button>
-                <button type="button" class="yd-link-btn yd-bad-text" data-action="delete-app" data-id="${esc(app.id)}">Remove</button>
+                <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="add-app-doc" data-id="${esc(app.id)}">${pixelIcon('plus', 12)} Add doc</button>
+                <div class="yd-row-gap">
+                  <button type="button" class="yd-link-btn yd-muted" data-action="edit-app" data-id="${esc(app.id)}">Notes / Edit</button>
+                  <button type="button" class="yd-link-btn yd-bad-text" data-action="delete-app" data-id="${esc(app.id)}">Remove</button>
+                </div>
               </div>
             </article>
           `;

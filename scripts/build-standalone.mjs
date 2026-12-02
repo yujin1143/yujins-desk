@@ -26,6 +26,7 @@ const ORDERED_MODULES = [
   'src/core/reminders-client.js',
   'src/core/sync.js',
   'src/modules/desk-banner.js',
+  'src/modules/sectograph.js',
   'src/modules/today.js',
   'src/modules/schedule.js',
   'src/modules/grades.js',

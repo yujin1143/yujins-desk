@@ -1,13 +1,13 @@
 /* ==========================================================================
-   YUJIN's Desk v5.1 — Clean Notes & Daily Journal (Zero LaTeX!)
-   Tagged plain-text notes, clickable checklists, instant search, .md export,
-   and cozy 3-line Daily Journal. Bookshelf reflects your saved note count!
+   YUJIN's Desk v5.2 — Clean Notes, Daily Journal & Mood/Growth Tracker
+   Zero LaTeX · Tagged Notes · Clickable Checklists · 3-Line Daily Journal ·
+   14-Day Mood Rhythm & Full Editable "Trying To Be Better" Tracker
    ========================================================================== */
 
 import { esc } from '../core/utils.js';
 import { pixelIcon } from '../core/pixel-art.js';
 import { renderDeskBanner } from './desk-banner.js';
-import { todayISO } from '../core/store.js';
+import { todayISO, MOOD_OPTIONS } from '../core/store.js';
 
 function renderNoteBody(note) {
   const lines = String(note.body || '').split('\n');
@@ -32,6 +32,8 @@ export function renderNotesView(state, snap, ui) {
   const sub = ui.notesSub || 'notes';
   const notes = state.notes?.items || [];
   const journal = state.notes?.journal || [];
+  const moods = Array.isArray(state.growth?.moods) ? state.growth.moods : [];
+  const habits = Array.isArray(state.growth?.habits) ? state.growth.habits : [];
   const query = (ui.noteQuery || '').trim().toLowerCase();
   const tagFilter = ui.noteTag || 'all';
 
@@ -90,7 +92,7 @@ export function renderNotesView(state, snap, ui) {
         `).join('')}
       </div>
     `;
-  } else {
+  } else if (sub === 'journal') {
     bodyHtml = `
       <section class="yd-card yd-notch">
         <div class="yd-label yd-muted" style="margin-bottom:10px;">TODAY'S 3-LINE JOURNAL (${todayISO(0)})</div>
@@ -98,11 +100,7 @@ export function renderNotesView(state, snap, ui) {
           <div class="yd-form-row">
             <input class="yd-input" type="date" name="date" value="${todayISO(0)}"/>
             <select class="yd-select" name="mood">
-              <option value="focused">Focused</option>
-              <option value="calm">Calm</option>
-              <option value="okay">Okay</option>
-              <option value="tired">Tired</option>
-              <option value="stressed">Overwhelmed</option>
+              ${MOOD_OPTIONS.map((m) => `<option value="${m.id}">${m.label}</option>`).join('')}
             </select>
           </div>
           <input class="yd-input" type="text" name="done" placeholder="1. What got done today?" required/>
@@ -131,14 +129,136 @@ export function renderNotesView(state, snap, ui) {
         `).join('')}
       </div>
     `;
+  } else {
+    // Full Mood Tracker + Editable "Trying To Be Better" Tracker
+    const today = todayISO(0);
+    const todayMood = moods.find((m) => m.date === today) || null;
+    const last14 = Array.from({ length: 14 }, (_, i) => todayISO(i - 13));
+    const last7 = last14.slice(-7);
+    const recentMoods = [...moods].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 10);
+
+    bodyHtml = `
+      <section class="yd-card yd-notch">
+        <div class="yd-card-head">
+          <div class="yd-grow">
+            <div class="yd-label yd-accent-text">MOOD TRACKER · 14-DAY RHYTHM</div>
+            <div class="yd-caption yd-muted">Notice your energy patterns kindly — zero judgment, just awareness.</div>
+          </div>
+        </div>
+
+        <div class="yd-mood-pills" style="margin-top:10px;">
+          ${MOOD_OPTIONS.map((m) => `
+            <button type="button"
+                    class="yd-mood-pill ${todayMood?.mood === m.id ? 'is-active' : ''}"
+                    style="--mood-c:${m.color};"
+                    data-action="log-mood"
+                    data-mood="${esc(m.id)}">
+              <span class="yd-mood-dot" style="background:${m.color};"></span>
+              <span>${esc(m.label)}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <form class="yd-mood-note-form" data-form="save-mood-note">
+          <input class="yd-input yd-input-sm" type="text" name="note" value="${esc(todayMood?.note || '')}" placeholder="What shaped your mood today? (optional)"/>
+          <button type="submit" class="yd-btn yd-btn-accent yd-btn-xs">Save check-in</button>
+        </form>
+
+        <div class="yd-mood-grid-14">
+          ${last14.map((d) => {
+            const entry = moods.find((m) => m.date === d);
+            const meta = entry ? MOOD_OPTIONS.find((x) => x.id === entry.mood) : null;
+            return `
+              <div class="yd-mood-cell ${d === today ? 'is-today' : ''}" title="${esc(d)}: ${esc(meta ? meta.label : 'No log')}${entry?.note ? ' — ' + esc(entry.note) : ''}">
+                <span class="yd-day-mood-pip is-lg" style="background:${meta ? meta.color : 'var(--surface-2)'};border-color:${meta ? meta.color : 'var(--border)'};"></span>
+                <span class="yd-caption yd-muted yd-mono" style="font-size:10px;">${esc(d.slice(8))}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        ${recentMoods.length ? `
+          <div class="yd-tx-list" style="margin-top:12px;">
+            ${recentMoods.map((entry) => {
+              const meta = MOOD_OPTIONS.find((x) => x.id === entry.mood) || { label: entry.mood, color: 'var(--accent)' };
+              return `
+                <div class="yd-tx-row">
+                  <span class="yd-mood-dot" style="background:${meta.color};width:10px;height:10px;flex-shrink:0;"></span>
+                  <div class="yd-grow">
+                    <div class="yd-due-title">${esc(meta.label)} <span class="yd-caption yd-muted yd-mono">· ${esc(entry.date)}</span></div>
+                    ${entry.note ? `<div class="yd-caption yd-muted">${esc(entry.note)}</div>` : ''}
+                  </div>
+                  <button type="button" class="yd-icon-btn" data-action="delete-mood" data-date="${esc(entry.date)}" aria-label="Delete mood log">×</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+      </section>
+
+      <section class="yd-card yd-notch" style="margin-top:14px;">
+        <div class="yd-card-head">
+          <div class="yd-grow">
+            <div class="yd-label yd-accent-text">TRYING TO BE BETTER TRACKER (${habits.length})</div>
+            <div class="yd-caption yd-muted">Fully editable — keep only the small daily promises that actually matter to you right now.</div>
+          </div>
+          <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-add-habit">
+            ${pixelIcon('plus', 13)} New Goal
+          </button>
+        </div>
+
+        <div class="yd-habit-list" style="margin-top:12px;">
+          ${habits.length === 0 ? `
+            <div class="yd-empty-card" style="padding:18px;">
+              <div class="yd-hero-title">No goals added yet</div>
+              <div class="yd-caption yd-muted">Tap "+ New Goal" to track anything you want to get better at.</div>
+            </div>
+          ` : habits.map((h) => {
+            const doneToday = (h.doneDates || []).includes(today);
+            return `
+              <div class="yd-habit-card ${doneToday ? 'is-done' : ''}">
+                <div class="yd-card-head">
+                  <button type="button" class="yd-habit-check" data-action="toggle-habit" data-id="${esc(h.id)}">
+                    <span class="yd-checkbox ${doneToday ? 'is-checked' : ''}">${doneToday ? pixelIcon('check', 12) : ''}</span>
+                    <div class="yd-grow" style="text-align:left;">
+                      <div class="yd-habit-title ${doneToday ? 'yd-strike yd-muted' : ''}">${esc(h.title)}</div>
+                      ${h.why ? `<div class="yd-caption yd-muted">${esc(h.why)}</div>` : ''}
+                    </div>
+                  </button>
+                  <div class="yd-row-gap">
+                    <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="edit-habit" data-id="${esc(h.id)}">Edit</button>
+                    <button type="button" class="yd-icon-btn" data-action="delete-habit" data-id="${esc(h.id)}" aria-label="Delete goal">×</button>
+                  </div>
+                </div>
+                <div class="yd-habit-week">
+                  ${last7.map((d) => {
+                    const hit = (h.doneDates || []).includes(d);
+                    return `
+                      <button type="button"
+                              class="yd-habit-day-btn ${hit ? 'is-hit' : ''}"
+                              data-action="toggle-habit-day"
+                              data-id="${esc(h.id)}"
+                              data-date="${esc(d)}"
+                              title="${esc(d)}">
+                        ${esc(d.slice(8))}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    `;
   }
 
   return `
     <div class="yd-page">
       <header class="yd-page-head">
         <div class="yd-grow">
-          <h1 class="yd-title">Notes & Journal</h1>
-          <div class="yd-caption yd-muted">${notes.length} study notes · ${journal.length} journal entries</div>
+          <h1 class="yd-title">Notes, Journal &amp; Growth</h1>
+          <div class="yd-caption yd-muted">${notes.length} notes · ${journal.length} journal · ${habits.length} personal goals</div>
         </div>
       </header>
 
@@ -153,6 +273,7 @@ export function renderNotesView(state, snap, ui) {
       <div class="yd-subtabs">
         <button type="button" class="yd-subtab ${sub === 'notes' ? 'is-active' : ''}" data-action="notes-sub" data-sub="notes">Notes (${notes.length})</button>
         <button type="button" class="yd-subtab ${sub === 'journal' ? 'is-active' : ''}" data-action="notes-sub" data-sub="journal">Daily Journal (${journal.length})</button>
+        <button type="button" class="yd-subtab ${sub === 'growth' ? 'is-active' : ''}" data-action="notes-sub" data-sub="growth">Mood &amp; Better Me (${habits.length})</button>
       </div>
 
       ${bodyHtml}

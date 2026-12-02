@@ -1,54 +1,46 @@
-# YUJIN's Desk v5.1 — Rust Student Workspace
+# YUJIN's Desk v5.2 — Rust Student Workspace
 
-Offline-first, interactive student desk powered by **Rust + WebAssembly** — your classes, PUP GPA & Summer/Midyear 2–6 unit guide, unified deadlines, outside-the-app reminders, finances & editable holdings, plain-text notes + journal, lively 6-track Desk Jukebox, and Time-of-Day reactive pixel-art desks across **Windows (`.exe`)**, **Android (`.apk`)**, and **Web**.
+Offline-first, interactive student desk powered by **Rust + WebAssembly** — featuring a **Sectograph radial day clock**, PUP GPA & Summer/Midyear (`2u–6u`) guide with auto/manual term arrangement, unified deadlines & application tracker with notes/docs, **Mood & Trying To Be Better** tracker, outside-the-app reminders, finances & editable holdings, clean notes + journal, **zero-crackle 9-track Music Jukebox + 6-Color Noise Lab**, and Time-of-Day reactive pixel-art desks across **Windows (`.exe`)**, **Android (`.apk`)**, and **Web**.
 
 ---
 
-## What's Inside (v5.1.1 Rust Edition)
+## What's Inside (v5.2.0 Rust Edition)
 
 - **100% Pure Rust Core (`crates/yujin-core`, `crates/yujin-wasm`, `crates/yujin-desktop`):**
-  - Every GPA/target calculation (including PUP Summer/Midyear 2–6 unit load rules), schedule countdown, free-gap band, 4-week heatmap, natural-language deadline parser, reminder schedule, WCAG theme contrast clamp, and **60fps Time-of-Day reactive Desk Scene renderer** runs in compiled Rust WebAssembly (`wasm32-unknown-unknown`).
+  - Every GPA/target calculation (including PUP Summer/Midyear `2u–6u` load rules), schedule countdown, free-gap band, 4-week heatmap, natural-language deadline parser, reminder schedule, WCAG theme contrast clamp, and **60fps Time-of-Day reactive Desk Scene renderer** runs in compiled Rust WebAssembly (`wasm32-unknown-unknown`).
   - The Windows desktop executable is compiled natively in pure Rust (`x86_64-pc-windows-gnu`) with built-in background Windows Toast Notifications.
-- **Interactive, Data-Reactive Desk Scenes + Time-of-Day Ambience:**
-  - Every desk window reacts to **Morning Sunlight**, **Noon Daylight**, **Golden Sunset**, and **Midnight** (automatic real-time clock or manual override) with rising/high/setting sun, sunlight shafts, twinkling stars, and toggleable brass desk lamp.
-  - Each of the 7 sections renders its own clickable 60fps pixel-art desk that visually reflects your live items:
-    1. **Today (`YUJIN's Study Desk`)** — Live books/papers reflecting due counts, steaming mug, keyboard LEDs, clickable window/lamp/mug/clock, Up Next / In Session pixel-numeral hero, and unified Due list with Stamp-Done + 5s Undo.
-    2. **Schedule (`Wall Planner & Clock Shelf`)** — Live sticky blocks reflecting weekly/day classes, 7×4 four-week deadline heatmap, Day & Pixel Week views, free-gap bands, live now-line, `ONLINE`/`VACANT` stamps, and `.ics` export with `VALARM` reminders.
-    3. **Grades & Stats (`Honor Shelf & Monitor`)** — PUP 1.00–5.00 & US 4.00 units-weighted GPA, Regular & **Summer / Midyear (2–6u)** term support with PUP load guide badge, collision-free GPA trend chart across semesters, `PERSONAL BEST` & `ALL PASSED` stamps, Rust **"What Do I Need?"** target GPA solver, and pure academic grade distribution.
-    4. **Tasks (`Corkboard Workbench`)** — Live pinned cards & red urgent pins matching your open tasks, 7-day completion momentum, Academic vs Work/Org split, Applications tracker, and **Academic + Life Tips** (add & delete your own tips!) with Focus Sprint timer.
-    5. **Finance (`Ledger & Coin Vault`)** — Monthly cashflow, **Finance & Savings Snapshot** (moved here from Grades for clean separation), editable monthly budget cap, crisp Philippine Peso (`₱`) pixel & UI rendering, **Edit Holding** modal for every investment/vault item, and a live coin jar + bar chart reflecting savings rate and holdings.
-    6. **Notes (`Open Notebook & Nook`)** — Clean plain-text tagged notes (no LaTeX clutter), instant search, interactive checkboxes, Markdown export, and a 3-line Daily Journal with stacked books & pages reflecting your library.
-    7. **Desk Studio (`Room & Theme Bench`)** — 8 curated Desk Rooms + Custom Theme Studio (Hue, Night→Day, Ground Pattern, Corners, Card Style, Moving Glow, Dice Roll), Time-of-Day lighting overrides, **6-track lively Web Audio Desk Jukebox** (Midnight Lo-Fi, Cozy Jazz Trio, Sunny Bossa, Felt Piano, Rainy Café, Pixel Town) with volume controls, and `YJD1.` share codes.
-- **Outside-the-App Reminders:**
-  - **Android (`.apk`)**: Native `NotificationChannel` + `AlarmManager` scheduled class/deadline/custom notifications + ongoing status-bar next-class countdown.
-  - **Windows (`.exe`)**: Native background Rust reminder thread delivering Windows Toast Notifications in Action Center.
-  - **Web / PWA**: Browser OS Notification API + `.ics` calendar export with built-in alarms.
+- **Today (`YUJIN's Study Desk`) + Sectograph Radial Day Clock:**
+  - Circular **Sectograph** 12-hour (`AM` / `PM`) and `24h` schedule clock with colored clickable class sectors, sweeping live current-time hand, day quick-switcher, and timed reminder markers.
+  - Warm daily **Mood Tracker** (6 moods + 1-line check-in + 7-day rhythm) and editable **"Trying To Be Better"** personal goals right on your desk.
+- **Grades & Academic Stats (`Honor Shelf & Monitor`):**
+  - PUP 1.00–5.00 & US 4.00 units-weighted GPA, Regular & **Summer / Midyear (`2u–6u`)** term guide, collision-free inverted-axis GPA trend chart, Rust **"What Do I Need?"** target GPA solver, plus **Auto-Sort (`'26 → '25`)** and **Self-Arrange** manual term reordering/renaming.
+- **Tasks, Applications & Tips (`Corkboard Workbench`):**
+  - Priority queue, Academic vs Org/Work split, **Applications** with full Edit modal, visible Notes/Info, Portal URL, quick-chip **+ Add doc**, and per-doc deletion, plus **Academic & Life Tips** with Focus Sprint timer.
+- **Money & Vault (`Ledger & Coin Vault`):**
+  - Monthly cashflow, **Finance & Savings Snapshot**, editable monthly budget caps, crisp Philippine Peso (`₱`) pixel & UI rendering, **Edit Holding** modal, and live glass coin jar synced to your savings rate.
+- **Notes, Journal & Growth (`Open Notebook & Nook`):**
+  - Clean plain-text tagged notes (zero LaTeX), clickable checklists, Markdown export, 3-line Daily Journal, and the full **Mood & Better Me** 14-day rhythm + editable personal goal tracker.
+- **Zero-Crackle Audio Engine (`Desk Studio · Music & FX`):**
+  - Master soft-knee limiter, Web Audio lookahead scheduler, smooth click-free envelopes, **9 musical tracks** (Lo-Fi, Cozy Jazz Trio, Sunny Bossa, Felt Piano, Rainy Café, Pixel Town, Midnight Drive Synthwave, Acoustic Porch Guitar, Starlight Celesta), and a **6-Color Noise Lab** (**White, Pink, Brown, Green, Blue, Violet**) with seamless 6-second crossfaded buffers and clear "When to use" guides.
 
 ---
 
-## Direct Downloads (v5.1.1)
+## Direct Downloads (v5.2.0)
 
 | Platform | File | Notes |
 | --- | --- | --- |
 | **Windows Installer (Recommended)** | `dist/YUJINs-Desk-v5-Setup.exe` | 1-click user install, Start Menu & Desktop shortcut, native Rust Windows Toast reminders |
 | **Windows Portable** | `dist/YUJINs-Desk-v5-Portable.exe` | Single pure-Rust `.exe` (no install needed) |
-| **Android 8.0+ (Signed APK)** | `dist/YUJINs-Desk-v5.apk` | `versionCode 511` — upgrades cleanly in place without losing local data |
+| **Android 8.0+ (Signed APK)** | `dist/YUJINs-Desk-v5.apk` | `versionCode 520` — upgrades cleanly in place without losing local data |
 
 ---
 
 ## Build & Test From Source
 
 ```bash
-# 1. Run all Rust core, WASM & desktop unit tests
 cargo test --workspace
-
-# 2. Build Rust WebAssembly & run full-view verification tests
 node scripts/build-standalone.mjs
 node scripts/test-core.mjs
-
-# 3. Build Windows (.exe) packages (requires rustup target x86_64-pc-windows-gnu + mingw-w64 + makensis)
 bash scripts/build-exe.sh
-
-# 4. Build signed Android APK (requires Android SDK 35 + JDK 11+)
 bash scripts/build-apk.sh
 ```

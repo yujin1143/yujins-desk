@@ -1,6 +1,6 @@
 /* ==========================================================================
-   YUJIN's Desk v5.1 — Local-First State Store & Lossless Migration
-   Zero LaTeX · Zero Cats · Academic + Life Tips · Summer/Midyear 2-6u Ready
+   YUJIN's Desk v5.2 — Local-First State Store & Lossless Migration
+   Zero LaTeX · Zero Cats · Academic + Life Tips · Summer 2-6u · Mood & Growth
    ========================================================================== */
 
 export const STORAGE_KEY = 'yujins_desk_v5';
@@ -31,6 +31,42 @@ export function detectDeviceName() {
   return 'Web Browser';
 }
 
+export const MOOD_OPTIONS = [
+  { id: 'energized', label: 'Energized', color: '#f5b84c', desc: 'High energy & ready to build' },
+  { id: 'focused',   label: 'Focused',   color: '#67d494', desc: 'Clear head & steady flow' },
+  { id: 'calm',      label: 'Calm',      color: '#6abcf6', desc: 'Grounded & peaceful pace' },
+  { id: 'grateful',  label: 'Grateful',  color: '#f48eae', desc: 'Warm & appreciative today' },
+  { id: 'tired',     label: 'Tired',     color: '#a48bf4', desc: 'Low battery — be gentle today' },
+  { id: 'stressed',  label: 'Stressed',  color: '#ee6b72', desc: 'Heavy load — take 1 small step' },
+];
+
+export const DEFAULT_GROWTH_HABITS = [
+  {
+    id: 'gh_1',
+    title: 'Sleep before 11:30 PM',
+    why: 'Better recall in morning classes and calmer mood all day.',
+    doneDates: [todayISO(-3), todayISO(-2), todayISO(-1)],
+  },
+  {
+    id: 'gh_2',
+    title: 'Drink 6 glasses of water',
+    why: 'Prevents afternoon study headaches and sluggishness.',
+    doneDates: [todayISO(-2), todayISO(-1)],
+  },
+  {
+    id: 'gh_3',
+    title: '10-minute desk & bag reset',
+    why: 'Starting tomorrow on a clear desk removes morning friction.',
+    doneDates: [todayISO(-1)],
+  },
+  {
+    id: 'gh_4',
+    title: 'No doomscrolling first 20 mins awake',
+    why: 'Protects attention before the day even begins.',
+    doneDates: [todayISO(-3), todayISO(-1)],
+  },
+];
+
 export const DEFAULT_TIPS = [
   // Academic Tips (all 16 student study rules preserved!)
   { id: 'tip_1',  num: 1,  category: 'academic', title: 'Get enough sleep', note: 'Your brain consolidates formulas and reading while you sleep. Cramming on 3 hours wipes out recall.', action: null, pinned: true },
@@ -60,6 +96,30 @@ export const SUBJECT_COLORS = [
   '#ecb44a', '#67d494', '#6abcf6', '#f48eae', '#e58f48', '#a48bf4', '#55d2c4', '#ee6b72',
 ];
 
+function normalizeAppRecord(app, idx = 0) {
+  const rawDocs = Array.isArray(app?.docs) ? app.docs : [];
+  const docs = rawDocs
+    .map((d) => {
+      if (typeof d === 'string') return { name: d.trim(), done: false };
+      if (d && typeof d === 'object') return { name: String(d.name || d.title || '').trim(), done: Boolean(d.done) };
+      return null;
+    })
+    .filter((d) => d && d.name);
+
+  return {
+    id: String(app?.id || `app_norm_${idx}_${Date.now().toString(36)}`),
+    title: String(app?.title || 'Untitled Application'),
+    org: String(app?.org || ''),
+    category: String(app?.category || 'Application'),
+    status: String(app?.status || 'Preparing Docs'),
+    deadline: String(app?.deadline || ''),
+    minGwa: app?.minGwa != null && app.minGwa !== '' && Number.isFinite(Number(app.minGwa)) ? Number(app.minGwa) : null,
+    link: String(app?.link || ''),
+    notes: String(app?.notes || ''),
+    docs,
+  };
+}
+
 export function createStarterState() {
   const deviceName = detectDeviceName();
   return {
@@ -69,7 +129,9 @@ export function createStarterState() {
       sfxEnabled: true,
       sfxVolume: 0.52,
       musicVolume: 0.55,
-      ambience: 'off', // 'off' | 'lofi' | 'jazz' | 'bossa' | 'piano' | 'rainjazz' | 'arcade'
+      ambience: 'off',       // 'off' | 'lofi' | 'jazz' | 'bossa' | 'piano' | 'rainjazz' | 'arcade' | 'synthwave' | 'guitar' | 'celesta'
+      noiseColor: 'off',     // 'off' | 'white' | 'pink' | 'brown' | 'green' | 'blue' | 'violet'
+      noiseVolume: 0.32,
       gradeScale: 'pup',
       excludeNstp: true,
       excludePe: false,
@@ -77,8 +139,8 @@ export function createStarterState() {
       compactMode: false,
       hideVacant: false,
       deskOwner: 'YUJIN',
-      timeOverride: 'auto', // 'auto' | 'morning' | 'noon' | 'sunset' | 'midnight'
-      lampOn: null,         // null = automatic based on time of day
+      timeOverride: 'auto',  // 'auto' | 'morning' | 'noon' | 'sunset' | 'midnight'
+      lampOn: null,
     },
     theme: {
       id: 'midnight',
@@ -101,7 +163,7 @@ export function createStarterState() {
       quietStart: '23:00',
       quietEnd: '06:30',
       custom: [
-        { id: 'rem_1', title: 'Check PUPSIS / eMabini deadlines', note: 'Quick 5-min desk check before sleeping', date: todayISO(0), time: '20:30', done: false },
+        { id: 'rem_1', title: 'Evening 5-min desk check', note: 'Review tomorrow’s classes and deadlines before bed', date: todayISO(0), time: '20:30', done: false },
       ],
     },
     sync: {
@@ -124,8 +186,16 @@ export function createStarterState() {
       { id: 'dh_1', title: 'Submit GEED 002 Reading Outline', context: 'GEED 002', doneDate: todayISO(-3) },
       { id: 'dh_2', title: 'Confirm Org GA Venue', context: 'Student Org', doneDate: todayISO(-2) },
       { id: 'dh_3', title: 'Review MATH 014 Limits Worksheet', context: 'MATH 014', doneDate: todayISO(-1) },
-      { id: 'dh_4', title: 'Download COR PDF Backup', context: 'PUPSIS', doneDate: todayISO(-1) },
+      { id: 'dh_4', title: 'Download COR PDF Backup', context: 'Admin', doneDate: todayISO(-1) },
     ],
+    growth: {
+      moods: [
+        { date: todayISO(-3), mood: 'calm',      note: 'Finished readings early and took a quiet walk.' },
+        { date: todayISO(-2), mood: 'tired',     note: 'Late lab night, reminded myself to rest.' },
+        { date: todayISO(-1), mood: 'focused',   note: 'Solid morning sprint — felt on top of classes.' },
+      ],
+      habits: DEFAULT_GROWTH_HABITS.map((h) => ({ ...h, doneDates: [...h.doneDates] })),
+    },
     academics: {
       activeSemesterId: 'sem_cur',
       targetGwa: 1.45,
@@ -169,34 +239,37 @@ export function createStarterState() {
         },
       ],
       schedule: [
-        { id: 'cls_1', code: 'MATH 014', title: 'Differential Calculus', day: 'Mon', start: '07:30', end: '09:00', mode: 'F2F', room: 'S404', prof: 'Prof. Santos', color: '#6abcf6', note: 'Bring sci-cal', cancelledToday: false },
-        { id: 'cls_2', code: 'COMP 006', title: 'Data Structures & Algo', day: 'Mon', start: '10:30', end: '13:30', mode: 'F2F', room: 'Lab 302', prof: 'Prof. Reyes', color: '#ecb44a', note: 'Lab activity', cancelledToday: false },
-        { id: 'cls_3', code: 'ECON 101', title: 'Introductory Economics', day: 'Tue', start: '09:00', end: '10:30', mode: 'Online', room: 'MS Teams', prof: 'Prof. Dela Cruz', color: '#67d494', note: 'Async if prof messages', cancelledToday: false },
-        { id: 'cls_4', code: 'GEED 004', title: 'Math in the Modern World', day: 'Wed', start: '13:30', end: '16:30', mode: 'Async', room: 'eMabini LMS', prof: 'Prof. Lim', color: '#a48bf4', note: 'Check weekly quiz', cancelledToday: false },
-        { id: 'cls_5', code: 'MATH 014', title: 'Differential Calculus', day: 'Thu', start: '07:30', end: '09:00', mode: 'F2F', room: 'S404', prof: 'Prof. Santos', color: '#6abcf6', note: '', cancelledToday: false },
-        { id: 'cls_6', code: 'PATHFIT 2', title: 'PATHFIT 2', day: 'Fri', start: '08:00', end: '10:00', mode: 'F2F', room: 'Oval / Gym', prof: 'Coach Ramos', color: '#55d2c4', note: 'PE uniform', cancelledToday: false },
-        { id: 'cls_7', code: 'GEED 002', title: 'Readings in PH History', day: 'Sat', start: '10:00', end: '12:00', mode: 'Online', room: 'Zoom', prof: 'Prof. Villanueva', color: '#f48eae', note: 'Weekly announcement via GC', cancelledToday: false },
+        { id: 'cls_1', code: 'MATH 014', title: 'Differential Calculus', day: 'Mon', start: '07:30', end: '09:00', mode: 'F2F', room: 'Main S404', prof: 'Prof. Santos', color: '#ecb44a', note: 'Bring scientific calculator', cancelledToday: false },
+        { id: 'cls_2', code: 'COMP 006', title: 'Data Structures & Algorithms', day: 'Mon', start: '10:30', end: '12:00', mode: 'F2F', room: 'Lab 302', prof: 'Prof. Reyes', color: '#67d494', note: 'Lab check every Monday', cancelledToday: false },
+        { id: 'cls_3', code: 'ECON 101', title: 'Introductory Economics', day: 'Tue', start: '09:00', end: '10:30', mode: 'Online', room: 'MS Teams', prof: 'Prof. Dela Cruz', color: '#6abcf6', note: 'Check slide deck before lecture', cancelledToday: false },
+        { id: 'cls_4', code: 'GEED 004', title: 'Math in the Modern World', day: 'Tue', start: '13:30', end: '15:00', mode: 'F2F', room: 'East E205', prof: 'Prof. Mendoza', color: '#f48eae', note: '', cancelledToday: false },
+        { id: 'cls_5', code: 'MATH 014', title: 'Differential Calculus', day: 'Wed', start: '07:30', end: '09:00', mode: 'F2F', room: 'Main S404', prof: 'Prof. Santos', color: '#ecb44a', note: '', cancelledToday: false },
+        { id: 'cls_6', code: 'COMP 006', title: 'Data Structures & Algorithms', day: 'Wed', start: '10:30', end: '12:00', mode: 'F2F', room: 'Lab 302', prof: 'Prof. Reyes', color: '#67d494', note: '', cancelledToday: false },
+        { id: 'cls_7', code: 'ECON 101', title: 'Introductory Economics', day: 'Thu', start: '09:00', end: '10:30', mode: 'Online', room: 'MS Teams', prof: 'Prof. Dela Cruz', color: '#6abcf6', note: '', cancelledToday: false },
+        { id: 'cls_8', code: 'GEED 002', title: 'Readings in PH History', day: 'Thu', start: '14:00', end: '15:30', mode: 'F2F', room: 'South W310', prof: 'Prof. Bautista', color: '#a48bf4', note: '', cancelledToday: false },
+        { id: 'cls_9', code: 'PATHFIT 2', title: 'Physical Activity Towards Health', day: 'Fri', start: '08:00', end: '10:00', mode: 'F2F', room: 'PUP Gym', prof: 'Coach Ramos', color: '#55d2c4', note: 'Bring PE uniform & water', cancelledToday: false },
+        { id: 'cls_10', code: 'CWTS 002', title: 'Civic Welfare Training Service', day: 'Sat', start: '08:00', end: '11:00', mode: 'F2F', room: 'Oval / Field', prof: 'NSTP Coord', color: '#e58f48', note: '', cancelledToday: false },
       ],
       tasks: [
-        { id: 't_1', bucket: 'academic', title: 'MATH 014 Midterm Exam — Derivatives & Chain Rule', context: 'MATH 014', kind: 'Exam', dueDate: todayISO(9), fixed: true, effortMins: 45, batchTag: 'math', pinned: false, done: false },
-        { id: 't_2', bucket: 'academic', title: 'COMP 006 Linked List Lab Submission', context: 'COMP 006', kind: 'Lab', dueDate: todayISO(1), fixed: true, effortMins: 60, batchTag: 'coding', pinned: false, done: false },
-        { id: 't_3', bucket: 'academic', title: 'Read ECON 101 Chapter 3 (Supply & Demand)', context: 'ECON 101', kind: 'Reading', dueDate: todayISO(3), fixed: false, effortMins: 25, batchTag: 'reading', pinned: false, done: false },
-        { id: 't_4', bucket: 'academic', title: 'Upload GEED 004 Problem Set 2', context: 'GEED 004', kind: 'Assignment', dueDate: todayISO(2), fixed: false, effortMins: 15, batchTag: 'quick-admin', pinned: false, done: false },
-        { id: 't_5', bucket: 'org', title: 'Finalize pubmat & caption for Org General Assembly', context: 'Student Org · Creatives', kind: 'Org Deliverable', dueDate: todayISO(1), fixed: true, effortMins: 30, batchTag: 'org-comms', pinned: false, done: false },
-        { id: 't_6', bucket: 'org', title: 'Reply to sponsorship email draft', context: 'Student Org · Externals', kind: 'Comms', dueDate: todayISO(2), fixed: false, effortMins: 10, batchTag: 'quick-admin', pinned: false, done: false },
-        { id: 't_7', bucket: 'org', title: 'Update freelance portfolio case study', context: 'Part-time / Freelance', kind: 'Work', dueDate: todayISO(6), fixed: false, effortMins: 40, batchTag: 'coding', pinned: false, done: false },
+        { id: 't_1', bucket: 'academic', kind: 'Exam', title: 'MATH 014 Midterm Exam (Derivatives)', subject: 'MATH 014', dueDate: todayISO(4), fixed: true, easy: false, batchTag: 'Study', mins: 90, done: false },
+        { id: 't_2', bucket: 'academic', kind: 'Lab', title: 'COMP 006 Linked List Lab Submission', subject: 'COMP 006', dueDate: todayISO(1), fixed: true, easy: false, batchTag: 'Coding', mins: 60, done: false },
+        { id: 't_3', bucket: 'academic', kind: 'Quiz', title: 'ECON 101 Demand & Supply Quiz', subject: 'ECON 101', dueDate: todayISO(2), fixed: false, easy: false, batchTag: 'Study', mins: 40, done: false },
+        { id: 't_4', bucket: 'academic', kind: 'Reading', title: 'GEED 002 Primary Source Reflection', subject: 'GEED 002', dueDate: todayISO(6), fixed: false, easy: true, batchTag: 'Writing', mins: 30, done: false },
+        { id: 't_5', bucket: 'org', kind: 'Org', title: 'Finalize pubmat & caption for Org General Assembly', subject: 'Student Org', dueDate: todayISO(1), fixed: true, easy: true, batchTag: 'Creative', mins: 25, done: false },
+        { id: 't_6', bucket: 'org', kind: 'Work', title: 'Reply to sponsor & alumni emails', subject: 'Org Comms', dueDate: todayISO(2), fixed: false, easy: true, batchTag: 'Emails', mins: 15, done: false },
+        { id: 't_7', bucket: 'org', kind: 'Docs', title: 'Upload signed venue request form', subject: 'Admin', dueDate: todayISO(3), fixed: false, easy: true, batchTag: 'Docs', mins: 15, done: false },
       ],
       applications: [
         {
           id: 'app_1',
-          title: 'DOST-JLSS Scholarship Renewal',
-          org: 'DOST-SEI',
+          title: 'CHED / LGU Academic Scholarship Renewal',
+          org: 'City Scholarship Office',
           category: 'Scholarship',
           status: 'Preparing Docs',
           deadline: todayISO(5),
           minGwa: 2.50,
           link: '',
-          notes: 'Request certified true copy of grades early from registrar.',
+          notes: 'Request certified true copy of grades early from registrar. Office hours: Mon–Fri 8AM–4PM.',
           docs: [
             { name: 'Certificate of Registration (COR)', done: true },
             { name: 'Certified Copy of Grades (COG)', done: false },
@@ -213,7 +286,7 @@ export function createStarterState() {
           deadline: todayISO(14),
           minGwa: 2.00,
           link: '',
-          notes: 'Highlight YUJIN’s Desk Rust + WASM architecture!',
+          notes: 'Highlight YUJIN’s Desk Rust + WASM architecture and portfolio projects.',
           docs: [
             { name: '1-Page Updated Resume', done: true },
             { name: 'GitHub Portfolio Links', done: false },
@@ -229,7 +302,7 @@ export function createStarterState() {
           deadline: todayISO(20),
           minGwa: null,
           link: '',
-          notes: 'Waiting for confirmation email.',
+          notes: 'Waiting for confirmation email (check spam folder on Friday).',
           docs: [
             { name: 'Registration Form', done: true },
             { name: 'Valid Student ID', done: true },
@@ -331,6 +404,24 @@ export function hydrateState(parsed) {
     }
   }
 
+  // Normalize applications so every entry has a valid id, notes, link, and docs array!
+  const rawApps = Array.isArray(parsed.academics?.applications)
+    ? parsed.academics.applications
+    : base.academics.applications;
+  const normalizedApps = rawApps.map((a, idx) => normalizeAppRecord(a, idx));
+
+  // Hydrate Mood & "Trying To Be Better" habits safely
+  const rawMoods = Array.isArray(parsed.growth?.moods) ? parsed.growth.moods : base.growth.moods;
+  const rawHabits = Array.isArray(parsed.growth?.habits) ? parsed.growth.habits : base.growth.habits;
+  const normalizedHabits = rawHabits
+    .filter((h) => h && typeof h === 'object')
+    .map((h, idx) => ({
+      id: String(h.id || `gh_${idx}_${Date.now().toString(36)}`),
+      title: String(h.title || 'Personal goal').trim(),
+      why: String(h.why || '').trim(),
+      doneDates: Array.isArray(h.doneDates) ? [...new Set(h.doneDates.map(String))] : [],
+    }));
+
   const merged = {
     version: 5,
     settings: { ...base.settings, ...(parsed.settings || {}) },
@@ -347,6 +438,14 @@ export function hydrateState(parsed) {
     sync: { ...base.sync, ...(parsed.sync || {}) },
     meta: { ...base.meta, ...(parsed.meta || {}) },
     doneHistory: Array.isArray(parsed.doneHistory) ? parsed.doneHistory : base.doneHistory,
+    growth: {
+      moods: rawMoods.filter((m) => m && m.date && m.mood).map((m) => ({
+        date: String(m.date),
+        mood: String(m.mood),
+        note: String(m.note || ''),
+      })),
+      habits: normalizedHabits,
+    },
     academics: {
       activeSemesterId: parsed.academics?.activeSemesterId || base.academics.activeSemesterId,
       targetGwa: Number(parsed.academics?.targetGwa) || base.academics.targetGwa,
@@ -361,7 +460,7 @@ export function hydrateState(parsed) {
         ? parsed.academics.schedule.map((c, idx) => ({ ...c, color: c.color || SUBJECT_COLORS[idx % SUBJECT_COLORS.length] }))
         : base.academics.schedule,
       tasks: Array.isArray(parsed.academics?.tasks) ? parsed.academics.tasks : base.academics.tasks,
-      applications: Array.isArray(parsed.academics?.applications) ? parsed.academics.applications : base.academics.applications,
+      applications: normalizedApps,
       tips: mergedTips,
     },
     finance: {

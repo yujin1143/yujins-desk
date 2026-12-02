@@ -1094,6 +1094,210 @@ svg { pointer-events: none; flex-shrink: 0; }
 .yd-shell[data-compact="true"] .yd-due-row,
 .yd-shell[data-compact="true"] .yd-class-row { padding: 8px 10px; }
 
+/* ---- v5.2: Sectograph Radial Day Clock ---- */
+.yd-secto-card { margin-bottom: 14px; }
+.yd-secto-modes { display: flex; gap: 5px; flex-wrap: wrap; }
+.yd-chip-xs { padding: 4px 8px; font-size: 11px; }
+.yd-input-sm { padding: 7px 10px; font-size: 12.5px; }
+.yd-icon-btn-sm { width: 24px; height: 24px; font-size: 14px; }
+
+.yd-secto-layout {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  margin-top: 12px;
+}
+.yd-secto-dial-wrap { display: flex; justify-content: center; align-items: center; }
+.yd-secto-svg { width: 100%; max-width: 224px; height: auto; display: block; overflow: visible; }
+.yd-secto-ring-bg { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.4; }
+.yd-secto-ring-mid { fill: none; stroke: var(--border); stroke-width: 0.7; stroke-dasharray: 2 3; opacity: 0.55; }
+.yd-secto-tick { stroke: var(--border); stroke-width: 1; }
+.yd-secto-tick-major { stroke: var(--muted); stroke-width: 1.5; }
+.yd-secto-hour { fill: var(--muted); font-family: var(--font-mono); font-size: 9px; font-weight: 700; }
+.yd-secto-slice { cursor: pointer; transition: filter 0.16s var(--ease); }
+.yd-secto-slice:hover { filter: brightness(1.14); }
+.yd-secto-slice-lbl { fill: #0e0b16; font-family: var(--font-mono); font-size: 8px; font-weight: 800; pointer-events: none; }
+.yd-secto-hand { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 0 4px var(--accent)); }
+.yd-secto-hand-dot { fill: var(--accent); stroke: var(--ink); stroke-width: 1.2; }
+.yd-secto-hub { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
+.yd-secto-hub-time { fill: var(--ink); font-family: var(--font-mono); font-size: 13px; font-weight: 800; }
+.yd-secto-hub-sub { fill: var(--accent); font-family: var(--font-mono); font-size: 8px; font-weight: 700; letter-spacing: 0.08em; }
+
+.yd-secto-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.yd-secto-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.yd-secto-day {
+  padding: 5px 2px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.yd-secto-day.is-today { border-color: var(--accent); }
+.yd-secto-day.is-active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+.yd-secto-legend { display: flex; flex-direction: column; gap: 6px; max-height: 176px; overflow-y: auto; }
+.yd-secto-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+  width: 100%;
+  transition: border-color 0.15s var(--ease), transform 0.12s var(--ease);
+}
+.yd-secto-row:hover { border-color: var(--accent); }
+.yd-secto-row.is-now { border-color: var(--good); }
+.yd-secto-row.is-past { opacity: 0.58; }
+.yd-secto-swatch { width: 10px; height: 24px; border-radius: 3px; flex-shrink: 0; }
+.yd-secto-row-title { font-size: 12.5px; font-weight: 700; line-height: 1.25; }
+
+/* ---- v5.2: Mood Tracker & Trying To Be Better ---- */
+.yd-growth-card { margin-bottom: 14px; }
+.yd-mood-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.yd-mood-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s var(--ease), background 0.15s var(--ease), transform 0.1s var(--ease);
+}
+.yd-mood-pill:hover { border-color: var(--mood-c, var(--accent)); }
+.yd-mood-pill.is-active {
+  border-color: var(--mood-c, var(--accent));
+  background: color-mix(in srgb, var(--mood-c, var(--accent)) 18%, var(--surface));
+  font-weight: 700;
+}
+.yd-mood-dot { width: 8px; height: 8px; border-radius: 99px; display: inline-block; flex-shrink: 0; }
+
+.yd-mood-note-form { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+.yd-mood-note-form .yd-input { flex: 1; min-width: 0; }
+
+.yd-mood-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--surface-2);
+}
+.yd-mood-dots-row { display: flex; gap: 6px; align-items: center; }
+.yd-day-mood-pip { width: 11px; height: 11px; border-radius: 99px; border: 1.5px solid var(--border); display: inline-block; }
+.yd-day-mood-pip.is-lg { width: 14px; height: 14px; }
+.yd-mood-grid-14 {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.yd-mood-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 2px; border-radius: 6px; }
+.yd-mood-cell.is-today { outline: 1px solid var(--accent); }
+
+.yd-better-block { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.yd-habit-list { display: flex; flex-direction: column; gap: 8px; }
+.yd-habit-row, .yd-habit-card {
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.yd-habit-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.yd-habit-row.is-done, .yd-habit-card.is-done { border-color: color-mix(in srgb, var(--good) 45%, var(--border)); }
+.yd-habit-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--ink);
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+}
+.yd-habit-title { font-size: 13px; font-weight: 700; line-height: 1.3; word-break: break-word; }
+.yd-habit-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.yd-habit-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.yd-habit-day-btn {
+  padding: 4px 2px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.yd-habit-day-btn.is-hit { background: var(--good); color: #0e1712; border-color: var(--good); }
+
+/* ---- v5.2: Color Noise Lab ---- */
+.yd-noise-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.yd-noise-card {
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 0.16s var(--ease), transform 0.12s var(--ease);
+}
+.yd-noise-card:hover { border-color: var(--accent); }
+.yd-noise-card.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface-2));
+}
+.yd-noise-dot { width: 10px; height: 10px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.25); flex-shrink: 0; }
+.yd-noise-when { margin-top: 2px; font-size: 11.5px; line-height: 1.4; opacity: 0.92; }
+
+/* ---- v5.2: Applications Notes, Doc Rows & Term Arrange ---- */
+.yd-app-card .yd-card-head > .yd-grow { min-width: min(210px, 100%); }
+.yd-app-notes {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  border-left: 3px solid var(--accent);
+  word-break: break-word;
+}
+.yd-doc-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.yd-term-pill.is-util { border-style: dashed; color: var(--muted); }
+.yd-arrange-list { display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto; }
+.yd-arrange-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.yd-arrange-arrows { display: flex; gap: 4px; flex-shrink: 0; }
+
 @media (max-width: 720px) {
   .yd-gpa-hero,
   .yd-stats-grid,
@@ -1105,7 +1309,9 @@ svg { pointer-events: none; flex-shrink: 0; }
   .yd-studio-grid,
   .yd-studio-picks,
   .yd-target-form,
-  .yd-track-grid {
+  .yd-track-grid,
+  .yd-noise-grid,
+  .yd-secto-layout {
     grid-template-columns: 1fr;
   }
   .yd-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

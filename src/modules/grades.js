@@ -190,7 +190,7 @@ export function renderGradesView(state, snap) {
         timeOverride: state.settings?.timeOverride || 'auto',
       })}
 
-      <!-- Semester switcher pills -->
+      <!-- Semester switcher pills + Auto-Sort & Self-Arrange -->
       <div class="yd-term-pills">
         ${semesters.map((s, idx) => `
           <button type="button" class="yd-term-pill ${s.id === activeSem?.id ? 'is-active' : ''}" data-action="select-semester" data-id="${esc(s.id)}">
@@ -198,6 +198,10 @@ export function renderGradesView(state, snap) {
           </button>
         `).join('')}
         <button type="button" class="yd-term-pill is-add" data-action="add-semester">+ Add Term</button>
+        ${semesters.length > 1 ? `
+          <button type="button" class="yd-term-pill is-util" data-action="sort-semesters" title="Automatically sort terms by year & semester ('26, '25...)">↕ Auto-Sort</button>
+          <button type="button" class="yd-term-pill is-util" data-action="arrange-semesters" title="Manually reorder or rename academic terms">Arrange</button>
+        ` : ''}
       </div>
 
       ${isSummer ? `

@@ -7,7 +7,7 @@
    - Zero LaTeX · Zero Cats · Zero native prompt/confirm · Zero click blockers
    ========================================================================== */
 
-import { loadState, saveState, createStarterState, uid, todayISO, SUBJECT_COLORS } from './core/store.js';
+import { loadState, saveState, createStarterState, uid, todayISO, SUBJECT_COLORS, MOOD_OPTIONS } from './core/store.js';
 import {
   initRustEngine,
   computeSnapshot,
@@ -21,7 +21,7 @@ import {
   currentClockInfo,
 } from './core/wasm-bridge.js';
 import { DESK_SECTIONS, pixelIcon } from './core/pixel-art.js';
-import { sound, MUSIC_TRACKS } from './core/sound.js';
+import { sound, MUSIC_TRACKS, NOISE_COLORS } from './core/sound.js';
 import { launchPixelConfetti } from './core/confetti.js';
 import {
   probeDesktopBridge,
@@ -43,6 +43,37 @@ import { renderDeskView } from './modules/desk.js';
 
 const TAB_ORDER = DESK_SECTIONS.map((s) => s.id);
 
+function semesterSortKey(sem) {
+  const name = String(sem?.name || '').trim();
+  const low = name.toLowerCase();
+  // Detect year: 4-digit (2026) or 2-digit ('26 / 26' / 26)
+  let year = 0;
+  const m4 = name.match(/\b(19|20)\d{2}\b/);
+  if (m4) {
+    year = Number(m4[0]);
+  } else {
+    const m2 = name.match(/'(\d{2})\b|\b(\d{2})'/);
+    if (m2) year = 2000 + Number(m2[1] || m2[2]);
+  }
+  if (!year && (low.includes('current') || low === 'this term')) {
+    year = 9999;
+  }
+  let termRank = 0;
+  if (sem?.termType === 'summer' || /sum|mid/i.test(low)) termRank = 4;
+  else if (/3rd|third/i.test(low)) termRank = 3;
+  else if (/2nd|second/i.test(low)) termRank = 2;
+  else if (/1st|first/i.test(low)) termRank = 1;
+  return year * 10 + termRank;
+}
+
+function sortSemestersChrono(semesters, desc = true) {
+  return [...semesters].sort((a, b) => {
+    const diff = semesterSortKey(a) - semesterSortKey(b);
+    if (diff !== 0) return desc ? -diff : diff;
+    return String(a.name || '').localeCompare(String(b.name || ''));
+  });
+}
+
 export async function mountApp(rootEl) {
   await initRustEngine();
   await probeDesktopBridge();
@@ -57,6 +88,9 @@ export async function mountApp(rootEl) {
     slideDir: 'none',
     schedMode: 'day',
     schedDay: snap?.schedule?.todayName || 'Mon',
+    sectoMode: '',
+    sectoDay: '',
+    semSortDesc: true,
     tasksSub: 'priority',
     tipCategory: 'all',
     batchFilter: 'all',
@@ -92,7 +126,7 @@ export async function mountApp(rootEl) {
           <div class="yd-brand-mark">${pixelIcon('today', 22)}</div>
           <div>
             <div class="yd-brand-name">YUJIN's Desk</div>
-            <div class="yd-brand-sub yd-label">RUST DESK v5.1</div>
+            <div class="yd-brand-sub yd-label">RUST DESK v5.2</div>
           </div>
         </div>
         <nav class="yd-side-nav" id="yd-side-nav"></nav>
@@ -173,8 +207,13 @@ export async function mountApp(rootEl) {
 
   function updateMusicPill() {
     const tr = MUSIC_TRACKS.find((x) => x.id === (state.settings?.ambience || 'off')) || MUSIC_TRACKS[0];
-    const playing = tr.id !== 'off';
-    musicLblEl.textContent = playing ? tr.short : 'Music';
+    const ns = NOISE_COLORS.find((x) => x.id === (state.settings?.noiseColor || 'off')) || NOISE_COLORS[0];
+    const playing = tr.id !== 'off' || ns.id !== 'off';
+    let lbl = 'Music';
+    if (tr.id !== 'off' && ns.id !== 'off') lbl = `${tr.short}+${ns.short}`;
+    else if (tr.id !== 'off') lbl = tr.short;
+    else if (ns.id !== 'off') lbl = ns.short;
+    musicLblEl.textContent = lbl;
     musicPillEl.classList.toggle('is-playing', playing);
   }
 
@@ -226,6 +265,8 @@ export async function mountApp(rootEl) {
       volume: Number(state.settings?.sfxVolume ?? 0.52),
       musicVolume: Number(state.settings?.musicVolume ?? 0.55),
       ambience: state.settings?.ambience || 'off',
+      noiseColor: state.settings?.noiseColor || 'off',
+      noiseVolume: Number(state.settings?.noiseVolume ?? 0.32),
     });
     updateMusicPill();
   }
@@ -754,25 +795,34 @@ export async function mountApp(rootEl) {
           </div>
         </form>
       `;
-    } else if (type === 'add-app') {
-      title = 'New Application';
+    } else if (type === 'app-sheet' || type === 'add-app') {
+      const app = payload.id ? (state.academics?.applications || []).find((a) => a.id === payload.id) : null;
+      title = app ? 'Edit Application & Notes' : 'New Application';
       body = `
         <form class="yd-form-stack" data-form="save-app">
-          <input class="yd-input" type="text" name="title" placeholder="Opportunity title (e.g. DOST Scholarship / OJT)" required/>
+          <input type="hidden" name="id" value="${esc(app?.id || '')}"/>
+          <input class="yd-input" type="text" name="title" value="${esc(app?.title || '')}" placeholder="Opportunity title (e.g. DOST Scholarship / OJT)" required/>
           <div class="yd-form-row">
-            <input class="yd-input" type="text" name="org" placeholder="Organization / Company" required/>
+            <input class="yd-input" type="text" name="org" value="${esc(app?.org || '')}" placeholder="Organization / Company" required/>
             <select class="yd-select" name="category">
-              ${['Internship', 'Scholarship', 'OJT', 'Training', 'Competition'].map((c) => `<option value="${c}">${c}</option>`).join('')}
+              ${['Internship', 'Scholarship', 'OJT', 'Training', 'Competition', 'Application'].map((c) => `<option value="${c}" ${(app?.category || 'Internship') === c ? 'selected' : ''}>${c}</option>`).join('')}
             </select>
           </div>
           <div class="yd-form-row">
-            <input class="yd-input" type="date" name="deadline" value="${todayISO(14)}"/>
-            <input class="yd-input" type="number" step="0.05" name="minGwa" placeholder="Max GWA req (optional, e.g. 2.00)"/>
+            <select class="yd-select" name="status">
+              ${['Saved', 'Preparing Docs', 'Applied', 'Interview', 'Accepted', 'Rejected'].map((st) => `<option value="${st}" ${(app?.status || 'Preparing Docs') === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+            <input class="yd-input" type="date" name="deadline" value="${esc(app?.deadline || todayISO(14))}"/>
           </div>
-          <input class="yd-input" type="text" name="docs" placeholder="Required docs (comma-separated: Resume, COR, COG)"/>
+          <div class="yd-form-row">
+            <input class="yd-input" type="number" step="0.05" name="minGwa" value="${app?.minGwa != null ? esc(app.minGwa) : ''}" placeholder="Max GWA req (optional, e.g. 2.00)"/>
+            <input class="yd-input" type="url" name="link" value="${esc(app?.link || '')}" placeholder="Portal URL (optional, https://...)"/>
+          </div>
+          <textarea class="yd-textarea" name="notes" rows="3" placeholder="Notes & info (e.g. office hours, contact email, interview tips, requirements details)...">${esc(app?.notes || '')}</textarea>
+          ${app ? '' : `<input class="yd-input" type="text" name="docs" placeholder="Required docs (comma-separated: Resume, COR, COG)"/>`}
           <div class="yd-modal-foot">
             <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
-            <button type="submit" class="yd-btn yd-btn-accent">Save Application</button>
+            <button type="submit" class="yd-btn yd-btn-accent">${app ? 'Save Changes' : 'Save Application'}</button>
           </div>
         </form>
       `;
@@ -795,14 +845,71 @@ export async function mountApp(rootEl) {
         </form>
       `;
     } else if (type === 'add-doc') {
-      title = 'Add Required Document';
+      const targetApp = (state.academics?.applications || []).find((a) => a.id === payload.appId);
+      title = targetApp ? `Add Doc · ${targetApp.title}` : 'Add Required Document';
       body = `
         <form class="yd-form-stack" data-form="save-doc">
-          <input type="hidden" name="appId" value="${esc(payload.appId || '')}"/>
-          <input class="yd-input" type="text" name="name" placeholder="e.g. Certified True Copy of Grades (COG)" required/>
+          <input type="hidden" name="appId" value="${esc(payload.appId || targetApp?.id || '')}"/>
+          <div class="yd-caption yd-muted">Add one document or separate multiple with commas. Tap a quick chip below to fill fast!</div>
+          <input class="yd-input" id="yd-doc-name" type="text" name="name" placeholder="e.g. Certified True Copy of Grades (COG)" required/>
+          <div class="yd-chip-strip" style="margin:0;">
+            ${['COR', 'Certified Copy of Grades (COG)', 'Resume / CV', 'Valid Student ID', 'Good Moral', 'Endorsement Letter'].map((d) => `
+              <button type="button" class="yd-chip yd-chip-xs" data-action="quick-doc-chip" data-val="${esc(d)}">+ ${esc(d)}</button>
+            `).join('')}
+          </div>
           <div class="yd-modal-foot">
             <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
             <button type="submit" class="yd-btn yd-btn-accent">Add Document</button>
+          </div>
+        </form>
+      `;
+    } else if (type === 'arrange-semesters') {
+      const sems = state.academics?.semesters || [];
+      title = 'Arrange Academic Terms';
+      body = `
+        <div class="yd-form-stack">
+          <div class="yd-caption yd-muted">Auto-sort chronologically (e.g. '26 → '25) or move terms up/down manually. First term is treated as "This term".</div>
+          <div class="yd-row-gap yd-wrap">
+            <button type="button" class="yd-btn yd-btn-accent yd-btn-xs" data-action="apply-sort-semesters" data-dir="desc">Auto-Sort: Newest ('26 → '25)</button>
+            <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="apply-sort-semesters" data-dir="asc">Auto-Sort: Oldest ('25 → '26)</button>
+          </div>
+          <div class="yd-arrange-list">
+            ${sems.map((s, idx) => {
+              const isSum = s.termType === 'summer' || /summer|midyear|mid-year/i.test(s.name || '');
+              return `
+                <div class="yd-arrange-row">
+                  <div class="yd-arrange-arrows">
+                    <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="move-semester" data-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Move term up">↑</button>
+                    <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="move-semester" data-idx="${idx}" data-dir="1" ${idx === sems.length - 1 ? 'disabled' : ''} aria-label="Move term down">↓</button>
+                  </div>
+                  <input class="yd-input yd-input-sm yd-grow" type="text" value="${esc(s.name)}" data-action="rename-semester-inline" data-id="${esc(s.id)}" aria-label="Term name"/>
+                  <button type="button" class="yd-chip yd-chip-xs ${isSum ? 'is-active' : ''}" data-action="toggle-semester-type" data-id="${esc(s.id)}" title="Switch Regular / Summer (2-6u)">
+                    ${isSum ? 'Sum 2–6u' : 'Regular'}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-accent" data-action="close-modal">Done</button>
+          </div>
+        </div>
+      `;
+    } else if (type === 'habit-sheet') {
+      const habit = payload.id ? (state.growth?.habits || []).find((h) => h.id === payload.id) : null;
+      title = habit ? 'Edit Personal Goal' : 'Add "Trying To Be Better" Goal';
+      body = `
+        <form class="yd-form-stack" data-form="save-habit">
+          <input type="hidden" name="id" value="${esc(habit?.id || '')}"/>
+          <div class="yd-caption yd-muted">Pick something realistic, kind, and genuinely helpful to the person you're becoming.</div>
+          <input class="yd-input" id="yd-habit-title" type="text" name="title" value="${esc(habit?.title || '')}" placeholder="e.g. Sleep before 11:30 PM, Drink 6 glasses of water, Read 10 pages..." required/>
+          <input class="yd-input" type="text" name="why" value="${esc(habit?.why || '')}" placeholder="Why this matters to me (optional)"/>
+          <div class="yd-modal-foot">
+            ${habit ? `<button type="button" class="yd-btn yd-btn-bad" data-action="delete-habit" data-id="${esc(habit.id)}">Delete</button>` : '<span></span>'}
+            <div class="yd-row-gap">
+              <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
+              <button type="submit" class="yd-btn yd-btn-accent">${habit ? 'Save Goal' : 'Add Goal'}</button>
+            </div>
           </div>
         </form>
       `;
@@ -843,6 +950,9 @@ export async function mountApp(rootEl) {
         </div>
       </div>
     `;
+
+    if (type === 'add-doc') modalHostEl.querySelector('#yd-doc-name')?.focus();
+    if (type === 'habit-sheet') modalHostEl.querySelector('#yd-habit-title')?.focus();
 
     // Wire live Rust natural-language quick-add preview
     if (type === 'quick-add') {
@@ -1100,6 +1210,47 @@ export async function mountApp(rootEl) {
     } else if (action === 'add-semester') {
       sound.click();
       openModal('add-semester', {});
+    } else if (action === 'sort-semesters') {
+      ui.semSortDesc = !ui.semSortDesc;
+      state.academics.semesters = sortSemestersChrono(state.academics.semesters || [], ui.semSortDesc);
+      sound.tab();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(ui.semSortDesc ? "Auto-sorted terms: Newest first ('26 → '25)" : "Auto-sorted terms: Oldest first ('25 → '26)");
+    } else if (action === 'arrange-semesters') {
+      sound.click();
+      openModal('arrange-semesters', {});
+    } else if (action === 'move-semester') {
+      const idx = Number(btn.dataset.idx);
+      const dir = Number(btn.dataset.dir);
+      const list = state.academics.semesters || [];
+      const target = idx + dir;
+      if (Number.isFinite(idx) && Number.isFinite(target) && target >= 0 && target < list.length) {
+        const [moved] = list.splice(idx, 1);
+        list.splice(target, 0, moved);
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        openModal('arrange-semesters', {});
+      }
+    } else if (action === 'toggle-semester-type') {
+      const sem = (state.academics.semesters || []).find((s) => s.id === btn.dataset.id);
+      if (sem) {
+        sem.termType = sem.termType === 'summer' ? 'regular' : 'summer';
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        openModal('arrange-semesters', {});
+      }
+    } else if (action === 'apply-sort-semesters') {
+      const desc = btn.dataset.dir !== 'asc';
+      ui.semSortDesc = desc;
+      state.academics.semesters = sortSemestersChrono(state.academics.semesters || [], desc);
+      sound.stamp();
+      persist({ resyncReminders: false });
+      renderView();
+      openModal('arrange-semesters', {});
+      showToast(desc ? "Sorted Newest → Oldest ('26 → '25)" : "Sorted Oldest → Newest ('25 → '26)");
     } else if (action === 'delete-semester') {
       if ((state.academics.semesters || []).length <= 1) {
         showToast('Keep at least one semester on your desk.');
@@ -1167,15 +1318,97 @@ export async function mountApp(rootEl) {
       renderView();
     } else if (action === 'open-add-app') {
       sound.click();
-      openModal('add-app', {});
+      openModal('app-sheet', {});
+    } else if (action === 'edit-app') {
+      sound.click();
+      openModal('app-sheet', { id: btn.dataset.id });
     } else if (action === 'add-app-doc') {
       sound.click();
       openModal('add-doc', { appId: btn.dataset.id });
+    } else if (action === 'quick-doc-chip') {
+      const inp = modalHostEl.querySelector('#yd-doc-name');
+      if (inp) {
+        const cur = inp.value.trim();
+        const val = btn.dataset.val || '';
+        inp.value = cur ? `${cur}, ${val}` : val;
+        inp.focus();
+      }
+      sound.click();
+    } else if (action === 'delete-app-doc') {
+      const app = (state.academics.applications || []).find((a) => a.id === btn.dataset.id);
+      const dIdx = Number(btn.dataset.docIdx);
+      if (app && Array.isArray(app.docs) && Number.isFinite(dIdx) && dIdx >= 0 && dIdx < app.docs.length) {
+        app.docs.splice(dIdx, 1);
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast('Document removed');
+      }
     } else if (action === 'delete-app') {
       state.academics.applications = (state.academics.applications || []).filter((a) => a.id !== btn.dataset.id);
       sound.click();
       persist();
       renderView();
+    } else if (action === 'secto-mode') {
+      ui.sectoMode = btn.dataset.mode || 'am';
+      sound.click();
+      renderView();
+    } else if (action === 'secto-day') {
+      ui.sectoDay = btn.dataset.day || 'Mon';
+      sound.click();
+      renderView();
+    } else if (action === 'log-mood') {
+      const mood = btn.dataset.mood || 'calm';
+      const today = todayISO(0);
+      if (!state.growth) state.growth = { moods: [], habits: [] };
+      const existing = state.growth.moods.find((m) => m.date === today);
+      if (existing) existing.mood = mood;
+      else state.growth.moods.push({ date: today, mood, note: '' });
+      sound.tab();
+      persist({ resyncReminders: false });
+      renderView();
+      const meta = MOOD_OPTIONS.find((m) => m.id === mood);
+      showToast(`Mood logged: ${meta ? meta.label : mood}`);
+    } else if (action === 'delete-mood') {
+      const dt = btn.dataset.date;
+      if (state.growth?.moods && dt) {
+        state.growth.moods = state.growth.moods.filter((m) => m.date !== dt);
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast('Mood log removed');
+      }
+    } else if (action === 'toggle-habit' || action === 'toggle-habit-day') {
+      const targetDate = action === 'toggle-habit-day' ? (btn.dataset.date || todayISO(0)) : todayISO(0);
+      const habit = (state.growth?.habits || []).find((h) => h.id === btn.dataset.id);
+      if (habit) {
+        if (!Array.isArray(habit.doneDates)) habit.doneDates = [];
+        const has = habit.doneDates.includes(targetDate);
+        if (has) {
+          habit.doneDates = habit.doneDates.filter((d) => d !== targetDate);
+          sound.click();
+        } else {
+          habit.doneDates.push(targetDate);
+          sound.stamp();
+        }
+        persist({ resyncReminders: false });
+        renderView();
+      }
+    } else if (action === 'open-add-habit') {
+      sound.click();
+      openModal('habit-sheet', {});
+    } else if (action === 'edit-habit') {
+      sound.click();
+      openModal('habit-sheet', { id: btn.dataset.id });
+    } else if (action === 'delete-habit') {
+      if (state.growth?.habits) {
+        state.growth.habits = state.growth.habits.filter((h) => h.id !== btn.dataset.id);
+        closeModal();
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast('Goal removed');
+      }
     } else if (action === 'start-timer') {
       startFocusTimer(Number(btn.dataset.mins || 25));
     } else if (action === 'stop-timer') {
@@ -1276,6 +1509,13 @@ export async function mountApp(rootEl) {
       renderView();
       const tr = sound.getTrack();
       showToast(tr.id === 'off' ? 'Desk music paused' : `Now playing: ${tr.label}`);
+    } else if (action === 'pick-noise') {
+      state.settings.noiseColor = btn.dataset.noise || 'off';
+      configureSound();
+      persist({ resyncReminders: false });
+      renderView();
+      const ns = sound.getNoise();
+      showToast(ns.id === 'off' ? 'Color noise turned off' : `Color noise: ${ns.label}`);
     } else if (action === 'cycle-ambience') {
       const ids = MUSIC_TRACKS.map((t) => t.id);
       const curIdx = ids.indexOf(state.settings.ambience || 'off');
@@ -1408,6 +1648,15 @@ export async function mountApp(rootEl) {
       sound.click();
       persist({ resyncReminders: false });
       renderView();
+    } else if (action === 'rename-semester-inline') {
+      const sem = (state.academics.semesters || []).find((s) => s.id === el.dataset.id);
+      const nextName = String(el.value || '').trim();
+      if (sem && nextName) {
+        sem.name = nextName;
+        persist({ resyncReminders: false });
+        renderView();
+        showToast('Term renamed');
+      }
     } else if (action === 'toggle-note-check') {
       const note = (state.notes.items || []).find((n) => n.id === el.dataset.id);
       if (note) {
@@ -1610,38 +1859,113 @@ export async function mountApp(rootEl) {
       renderView();
       showToast(`Added ${category === 'life' ? 'Life Tip' : 'Academic Tip'}!`);
     } else if (kind === 'save-app') {
-      const docsRaw = String(fd.get('docs') || '').trim();
-      const docs = docsRaw
-        ? docsRaw.split(',').map((d) => d.trim()).filter(Boolean).map((name) => ({ name, done: false }))
-        : [{ name: 'Resume / CV', done: false }, { name: 'Copy of Grades', done: false }];
+      const id = String(fd.get('id') || '').trim();
+      const existing = id ? (state.academics.applications || []).find((a) => a.id === id) : null;
       const minGwaRaw = String(fd.get('minGwa') || '').trim();
-      state.academics.applications.unshift({
-        id: uid('app'),
-        title: String(fd.get('title') || '').trim(),
-        org: String(fd.get('org') || '').trim(),
-        category: String(fd.get('category') || 'Internship'),
-        status: 'Preparing Docs',
-        deadline: String(fd.get('deadline') || todayISO(14)),
-        minGwa: minGwaRaw ? Number(minGwaRaw) : null,
-        docs,
-      });
+      const titleVal = String(fd.get('title') || '').trim();
+      if (!titleVal) return;
+
+      if (existing) {
+        existing.title = titleVal;
+        existing.org = String(fd.get('org') || '').trim();
+        existing.category = String(fd.get('category') || existing.category || 'Internship');
+        existing.status = String(fd.get('status') || existing.status || 'Preparing Docs');
+        existing.deadline = String(fd.get('deadline') || existing.deadline || '');
+        existing.minGwa = minGwaRaw ? Number(minGwaRaw) : null;
+        existing.link = String(fd.get('link') || '').trim();
+        existing.notes = String(fd.get('notes') || '').trim();
+        closeModal();
+        sound.stamp();
+        persist();
+        renderView();
+        showToast('Updated application!');
+      } else {
+        const docsRaw = String(fd.get('docs') || '').trim();
+        const docs = docsRaw
+          ? docsRaw.split(',').map((d) => d.trim()).filter(Boolean).map((name) => ({ name, done: false }))
+          : [{ name: 'Resume / CV', done: false }, { name: 'Copy of Grades', done: false }];
+        state.academics.applications.unshift({
+          id: uid('app'),
+          title: titleVal,
+          org: String(fd.get('org') || '').trim(),
+          category: String(fd.get('category') || 'Internship'),
+          status: String(fd.get('status') || 'Preparing Docs'),
+          deadline: String(fd.get('deadline') || todayISO(14)),
+          minGwa: minGwaRaw ? Number(minGwaRaw) : null,
+          link: String(fd.get('link') || '').trim(),
+          notes: String(fd.get('notes') || '').trim(),
+          docs,
+        });
+        closeModal();
+        sound.stamp();
+        persist();
+        renderView();
+        showToast('Added application!');
+      }
+    } else if (kind === 'save-doc') {
+      const appId = String(fd.get('appId') || ui.modal?.payload?.appId || '').trim();
+      const rawNames = String(fd.get('name') || '').trim();
+      const names = rawNames.split(',').map((s) => s.trim()).filter(Boolean);
+      const apps = state.academics.applications || [];
+      const app = apps.find((a) => String(a.id) === appId) || (apps.length === 1 ? apps[0] : null);
+      if (!names.length) {
+        showToast('Enter a document name first.');
+        return;
+      }
+      if (!app) {
+        closeModal();
+        showToast('Could not find that application — please reopen it.');
+        return;
+      }
+      if (!Array.isArray(app.docs)) app.docs = [];
+      for (const n of names) {
+        app.docs.push({ name: n, done: false });
+      }
       closeModal();
       sound.stamp();
-      persist();
+      persist({ resyncReminders: false });
       renderView();
-      showToast('Added application!');
-    } else if (kind === 'save-doc') {
-      const appId = String(fd.get('appId') || '');
-      const name = String(fd.get('name') || '').trim();
-      const app = (state.academics.applications || []).find((a) => a.id === appId);
-      if (app && name) {
-        app.docs = [...(app.docs || []), { name, done: false }];
-        closeModal();
-        sound.click();
-        persist({ resyncReminders: false });
-        renderView();
-        showToast(`Added document "${name}"`);
+      showToast(names.length === 1 ? `Added "${names[0]}"` : `Added ${names.length} documents!`);
+    } else if (kind === 'save-mood-note') {
+      const today = todayISO(0);
+      const note = String(fd.get('note') || '').trim();
+      if (!state.growth) state.growth = { moods: [], habits: [] };
+      const existing = state.growth.moods.find((m) => m.date === today);
+      if (existing) {
+        existing.note = note;
+      } else {
+        state.growth.moods.push({ date: today, mood: 'calm', note });
       }
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast('Saved mood check-in note');
+    } else if (kind === 'save-habit') {
+      const id = String(fd.get('id') || '').trim();
+      const titleVal = String(fd.get('title') || '').trim();
+      const whyVal = String(fd.get('why') || '').trim();
+      if (!titleVal) return;
+      if (!state.growth) state.growth = { moods: [], habits: [] };
+      if (!Array.isArray(state.growth.habits)) state.growth.habits = [];
+      if (id) {
+        const existing = state.growth.habits.find((h) => h.id === id);
+        if (existing) {
+          existing.title = titleVal;
+          existing.why = whyVal;
+        }
+      } else {
+        state.growth.habits.push({
+          id: uid('gh'),
+          title: titleVal,
+          why: whyVal,
+          doneDates: [],
+        });
+      }
+      closeModal();
+      sound.stamp();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(id ? 'Updated personal goal!' : `Added "${titleVal}"!`);
     } else if (kind === 'add-tx') {
       const amount = Number(fd.get('amount') || 0);
       if (amount <= 0) return;

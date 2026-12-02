@@ -1,14 +1,14 @@
 /* ==========================================================================
-   YUJIN's Desk v5.1 — Desk Studio:
+   YUJIN's Desk v5.2 — Desk Studio:
      1. Theme Picker & Time-of-Day Ambient Lighting
-     2. Lively 6-Track Desk Music Jukebox + Sound & Motion
+     2. Zero-Crackle 9-Track Music Jukebox + 6-Color Noise Lab + Sound & Motion
      3. Outside-the-App Reminders (Android, Windows Rust, Browser)
      4. Multi-Platform Cloud Sync & Backup
    ========================================================================== */
 
 import { esc } from '../core/utils.js';
 import { pixelIcon } from '../core/pixel-art.js';
-import { MUSIC_TRACKS } from '../core/sound.js';
+import { MUSIC_TRACKS, NOISE_COLORS } from '../core/sound.js';
 import { renderDeskBanner } from './desk-banner.js';
 import { detectNotificationPlatform, getPermissionState } from '../core/reminders-client.js';
 import { todayISO } from '../core/store.js';
@@ -22,6 +22,7 @@ export function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}
   const perm = getPermissionState();
   const timeOv = state.settings?.timeOverride || 'auto';
   const curTrack = state.settings?.ambience || 'off';
+  const curNoise = state.settings?.noiseColor || 'off';
 
   const platLabel = {
     'android-native': 'Android Native Alarm + Status Bar',
@@ -245,12 +246,13 @@ export function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}
       </div>
     `;
   } else if (sub === 'motion') {
+    const activeNoiseMeta = NOISE_COLORS.find((n) => n.id === curNoise) || NOISE_COLORS[0];
     bodyHtml = `
       <section class="yd-card yd-notch">
         <div class="yd-card-head">
           <div class="yd-grow">
-            <div class="yd-label yd-accent-text">DESK MUSIC JUKEBOX (100% OFFLINE SYNTH)</div>
-            <div class="yd-caption yd-muted">Tap any lively track below to start playing immediately!</div>
+            <div class="yd-label yd-accent-text">DESK MUSIC JUKEBOX · 9 ZERO-CRACKLE TRACKS</div>
+            <div class="yd-caption yd-muted">Master-limited offline synth — plays smoothly alone or layered with Color Noise below!</div>
           </div>
           <span class="yd-pill ${curTrack !== 'off' ? 'yd-pill-good' : 'yd-pill-muted'}">${curTrack !== 'off' ? 'PLAYING' : 'PAUSED'}</span>
         </div>
@@ -273,6 +275,39 @@ export function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}
             <div class="yd-card-head"><span class="yd-caption">SFX Volume</span><span class="yd-mono yd-caption">${Math.round((state.settings?.sfxVolume ?? 0.52) * 100)}%</span></div>
             <input type="range" min="0" max="100" value="${Math.round((state.settings?.sfxVolume ?? 0.52) * 100)}" data-action="vol-slider" data-field="sfxVolume" class="yd-range"/>
           </label>
+        </div>
+      </section>
+
+      <section class="yd-card yd-notch" style="margin-top:14px;">
+        <div class="yd-card-head">
+          <div class="yd-grow">
+            <div class="yd-label yd-accent-text">COLOR NOISE LAB · 6 CALIBRATED NOISE COLORS</div>
+            <div class="yd-caption yd-muted">Seamless crossfaded audio (zero loop clicks) — use solo or softly under any music track.</div>
+          </div>
+          <span class="yd-pill ${curNoise !== 'off' ? 'yd-pill-good' : 'yd-pill-muted'}">${curNoise !== 'off' ? esc(activeNoiseMeta.short.toUpperCase()) : 'OFF'}</span>
+        </div>
+
+        <div class="yd-noise-grid">
+          ${NOISE_COLORS.map((nc) => `
+            <button type="button" class="yd-noise-card ${curNoise === nc.id ? 'is-active' : ''}" data-action="pick-noise" data-noise="${esc(nc.id)}">
+              <div class="yd-row-gap" style="margin-bottom:4px;">
+                <span class="yd-noise-dot" style="background:${esc(nc.swatch)};"></span>
+                <span class="yd-due-title">${esc(nc.label)}</span>
+              </div>
+              <div class="yd-caption yd-muted" style="font-weight:600;">${esc(nc.tagline)}</div>
+              <div class="yd-caption yd-muted yd-noise-when">${esc(nc.when)}</div>
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="yd-studio-grid" style="margin-top:14px;margin-bottom:4px;">
+          <label class="yd-slider-field">
+            <div class="yd-card-head"><span class="yd-caption">Color Noise Volume</span><span class="yd-mono yd-caption">${Math.round((state.settings?.noiseVolume ?? 0.32) * 100)}%</span></div>
+            <input type="range" min="0" max="100" value="${Math.round((state.settings?.noiseVolume ?? 0.32) * 100)}" data-action="vol-slider" data-field="noiseVolume" class="yd-range"/>
+          </label>
+          <div class="yd-slider-field" style="display:flex;flex-direction:column;justify-content:center;">
+            <div class="yd-caption yd-muted"><strong>Active guide:</strong> ${esc(activeNoiseMeta.when)}</div>
+          </div>
         </div>
       </section>
 

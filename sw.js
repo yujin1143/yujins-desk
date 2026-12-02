@@ -1,5 +1,5 @@
-// YUJIN's Desk v5.1.1 — Offline Cache & Notification Click Handler Service Worker
-const CACHE_NAME = 'yujins-desk-v5.1.1';
+// YUJIN's Desk v5.2.0 — Offline Cache & Notification Click Handler Service Worker
+const CACHE_NAME = 'yujins-desk-v5.2.0';
 const CORE_ASSETS = [
   './',
   './index.html',

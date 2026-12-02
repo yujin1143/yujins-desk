@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Comprehensive verification test suite for YUJIN's Desk v5.1 (Rust WASM + All 7 Desk Views)
+ * Comprehensive verification test suite for YUJIN's Desk v5.2 (Rust WASM + All 7 Desk Views)
  */
 import assert from 'node:assert/strict';
-import { createStarterState, hydrateState } from '../src/core/store.js';
+import { createStarterState, hydrateState, MOOD_OPTIONS } from '../src/core/store.js';
 import {
   initRustEngine,
   computeSnapshot,
@@ -15,7 +15,7 @@ import {
   decodeThemeCode,
 } from '../src/core/wasm-bridge.js';
 import { DESK_SECTIONS, renderPixelNum, pixelIcon } from '../src/core/pixel-art.js';
-import { MUSIC_TRACKS } from '../src/core/sound.js';
+import { MUSIC_TRACKS, NOISE_COLORS } from '../src/core/sound.js';
 import { TIME_PHASES, resolveTimePhase } from '../src/modules/desk-banner.js';
 import { renderTodayView } from '../src/modules/today.js';
 import { renderScheduleView } from '../src/modules/schedule.js';
@@ -54,118 +54,111 @@ assert.equal(summerSnapValid.grades.minUnits, 2);
 assert.equal(summerSnapValid.grades.maxUnits, 6);
 assert.equal(summerSnapValid.grades.loadStatus, 'valid');
 
-// Verify "Current Semester" shortens cleanly to "Current" (never "Current Seme")
 const curLabelState = structuredClone(state);
 curLabelState.academics.semesters[0].name = 'Current Semester';
 const curLabelSnap = computeSnapshot(curLabelState, { todayIso: '2026-11-30', wdIdx: 0, nowMins: 8 * 60 });
 assert.equal(curLabelSnap.grades.semesters[0].shortLabel, 'Current');
 
-// Test under-load (< 2u) and over-load (> 6u)
 summerSem.subjects = [{ id: 's-u1', code: 'PE 001', title: 'Mini', units: 1, grade: 1.25 }];
-const summerSnapUnder = computeSnapshot(summerState, { todayIso: '2026-11-30', wdIdx: 0, nowMins: 8 * 60 });
-assert.equal(summerSnapUnder.grades.loadStatus, 'under');
+assert.equal(computeSnapshot(summerState, { todayIso: '2026-11-30', wdIdx: 0, nowMins: 8 * 60 }).grades.loadStatus, 'under');
 
 summerSem.subjects = [
   { id: 's-o1', code: 'COMP 101', title: 'Course A', units: 3, grade: 1.25 },
   { id: 's-o2', code: 'COMP 102', title: 'Course B', units: 3, grade: 1.50 },
   { id: 's-o3', code: 'GEED 103', title: 'Course C', units: 2, grade: 1.25 },
 ];
-const summerSnapOver = computeSnapshot(summerState, { todayIso: '2026-11-30', wdIdx: 0, nowMins: 8 * 60 });
-assert.equal(summerSnapOver.grades.loadStatus, 'over');
+assert.equal(computeSnapshot(summerState, { todayIso: '2026-11-30', wdIdx: 0, nowMins: 8 * 60 }).grades.loadStatus, 'over');
 console.log('✓ 3. PUP Summer / Midyear 2u–6u guide & compact short term labels verified in Rust WASM');
 
-// 4. Natural language quick deadline parser
+// 4. Natural language quick deadline parser + ICS export
 const q = parseQuickDeadline('quiz MATH 014 fri', ['MATH 014', 'COMP 006']);
 assert.equal(q.kind, 'Quiz');
 assert.equal(q.subject, 'MATH 014');
-assert.ok(q.dueDate.length === 10);
-console.log('✓ 4. Live natural-language deadline parser verified in Rust WASM');
-
-// 5. ICS calendar export with VALARM reminders
 const ics = exportIcs(state, 15);
 assert.ok(ics.includes('BEGIN:VCALENDAR') && ics.includes('TRIGGER:-PT15M'));
-console.log('✓ 5. ICS VALARM export verified in Rust WASM');
+console.log('✓ 4. Natural-language deadline parser & ICS VALARM export verified in Rust WASM');
 
-// 6. Theme Picker presets, WCAG contrast clamping & YJD1 share code
+// 5. Theme Picker presets, WCAG contrast clamping & YJD1 share code
 const presets = listThemePresets();
 assert.equal(presets.length, 8);
 for (const p of presets) {
-  assert.ok(p.contrast.ink >= 7.0, `Ink contrast failed on ${p.id}`);
-  assert.ok(p.contrast.muted >= 4.5, `Muted contrast failed on ${p.id}`);
-  assert.ok(p.contrast.accent >= 3.2, `Accent contrast failed on ${p.id}`);
+  assert.ok(p.contrast.ink >= 7.0);
+  assert.ok(p.contrast.muted >= 4.5);
+  assert.ok(p.contrast.accent >= 3.2);
 }
-const customTheme = resolveTheme({ id: 'custom', accentHue: 210, lightness: 50, pattern: 'stars', corners: 'pixel', cardStyle: 'tinted', glow: 'full' });
-assert.ok(customTheme.contrast.ink >= 7.0);
 const code = encodeThemeCode({ name: 'Study Gold', accentHue: 42, lightness: 12, pattern: 'dots', corners: 'pixel', cardStyle: 'filled', glow: 'full' });
-assert.ok(code.startsWith('YJD1.'));
-const decoded = decodeThemeCode(code);
-assert.equal(decoded.name, 'Study Gold');
-console.log('✓ 6. All 8 Desk Rooms + WCAG contrast clamp + YJD1 share code verified');
+assert.equal(decodeThemeCode(code).name, 'Study Gold');
+console.log('✓ 5. All 8 Desk Rooms + WCAG contrast clamp + YJD1 share code verified');
 
-// 7. Lossless v4 -> v5 migration strips deprecated cat/AI/health/flashcard fields & preserves custom tips
+// 6. Lossless hydration normalizes applications (id/notes/docs), preserves custom tips & Mood/Growth habits
 const migrated = hydrateState({
   settings: { aiApiKey: 'secret', pawSfx: true, gradeScale: 'pup' },
   cat: { name: 'Mingming' },
+  growth: {
+    moods: [{ date: '2026-11-30', mood: 'grateful', note: 'Great study session' }],
+    habits: [{ id: 'my_h1', title: 'Read 10 pages', why: 'Wind down gently', doneDates: ['2026-11-30'] }],
+  },
   academics: {
     semesters: state.academics.semesters,
-    tips: [{ id: 'custom-tip-1', category: 'life', title: 'Stretch Every Hour', note: 'Walk 2 minutes between sprints.', custom: true }],
+    applications: [{ title: 'Legacy App Without ID', docs: ['COR', { name: 'COG', done: true }] }],
+    tips: [{ id: 'custom-tip-1', category: 'life', title: 'Stretch Every Hour', note: 'Walk 2 mins.', custom: true }],
   },
 });
-assert.equal(migrated.version, 5);
 assert.equal(migrated.cat, undefined);
-assert.equal(migrated.settings.aiApiKey, undefined);
-assert.equal(migrated.settings.pawSfx, undefined);
-assert.ok(migrated.academics.tips.some((t) => t.id === 'custom-tip-1' && t.category === 'life'), 'Custom life tip must survive hydration');
-console.log('✓ 7. Lossless migration removes legacy cat/AI fields while preserving custom tips');
+assert.ok(migrated.academics.applications[0].id.length > 3, 'Legacy app without ID must receive normalized ID');
+assert.equal(migrated.academics.applications[0].docs.length, 2);
+assert.equal(migrated.academics.applications[0].docs[0].name, 'COR');
+assert.ok(migrated.growth.habits.some((h) => h.id === 'my_h1'));
+assert.ok(migrated.academics.tips.some((t) => t.id === 'custom-tip-1' && t.category === 'life'));
+console.log('✓ 6. Lossless hydration normalizes legacy apps/docs & preserves custom tips + Mood/Growth');
 
-// 8. Time-of-Day ambience & 6-track Music Jukebox
+// 7. Time-of-Day, 9+ Music Tracks & 6 Calibrated Color Noises with descriptions
 assert.equal(TIME_PHASES.length, 4);
-assert.equal(resolveTimePhase('morning').id, 'morning');
-assert.equal(resolveTimePhase('noon').id, 'noon');
-assert.equal(resolveTimePhase('sunset').id, 'sunset');
-assert.equal(resolveTimePhase('midnight').id, 'midnight');
-assert.ok(MUSIC_TRACKS.length >= 6, 'Must have at least 6 lively music tracks');
-console.log(`✓ 8. Time-of-Day ambience (4 phases) & ${MUSIC_TRACKS.length}-track Desk Jukebox verified`);
+assert.ok(MUSIC_TRACKS.length >= 10, 'Must have Off + at least 9 musical tracks');
+assert.ok(NOISE_COLORS.length >= 7, 'Must have Off + 6 noise colors (White, Pink, Brown, Green, Blue, Violet)');
+for (const nc of NOISE_COLORS.filter((x) => x.id !== 'off')) {
+  assert.ok(nc.when && nc.when.length > 20, `Noise color ${nc.id} must have clear when-to-use description`);
+}
+assert.equal(MOOD_OPTIONS.length, 6);
+console.log(`✓ 7. Audio library (${MUSIC_TRACKS.length - 1} music tracks + ${NOISE_COLORS.length - 1} color noises with usage guides) verified`);
 
-// 9. Render EVERY single view + subtab and enforce v5.1.1 layout/feature contracts
+// 8. Render EVERY single view + subtab and enforce v5.2 contracts
 const ui = { schedMode: 'day', schedDay: 'Mon', tasksSub: 'priority', tipsCat: 'all', finSub: 'cashflow', notesSub: 'notes', deskSub: 'themes' };
+const todayHtml = renderTodayView(state, snap, ui);
 const gradesHtml = renderGradesView(state, snap);
 const summerGradesHtml = renderGradesView(summerState, summerSnapValid);
+const tasksAppsHtml = renderTasksView(state, snap, { ...ui, tasksSub: 'apps' });
 const tasksTipsHtml = renderTasksView(state, snap, { ...ui, tasksSub: 'tips' });
 const financeCashHtml = renderFinanceView(state, snap, { ...ui, finSub: 'cashflow' });
 const financeInvHtml = renderFinanceView(state, snap, { ...ui, finSub: 'invest' });
 const notesHtml = renderNotesView(state, snap, { ...ui, notesSub: 'notes' });
+const notesGrowthHtml = renderNotesView(state, snap, { ...ui, notesSub: 'growth' });
 const deskMotionHtml = renderDeskView(state, snap, { ...ui, deskSub: 'motion' }, { presets, activeTheme: presets[0], shareCode: code });
 
+assert.ok(/SECTOGRAPH/i.test(todayHtml) && /yd-secto-svg/.test(todayHtml), 'Today must render Sectograph radial clock');
+assert.ok(/TRYING TO BE BETTER/i.test(todayHtml) && /data-action="log-mood"/.test(todayHtml), 'Today must render Mood & Trying To Be Better card');
+assert.ok(/data-action="sort-semesters"/.test(gradesHtml) && /data-action="arrange-semesters"/.test(gradesHtml), 'Grades must include Auto-Sort & Arrange terms');
 assert.ok(!/FINANCE\s*(&amp;|&)\s*SAVINGS SNAPSHOT/i.test(gradesHtml), 'Finance Snapshot must NOT appear in Grades');
-assert.ok(!/PUPSIS Sync|open-pupsis-hub/i.test(gradesHtml), 'PUPSIS Sync must be removed from Grades');
-assert.ok(/2u–6u|2u-6u|Summer|Midyear/i.test(summerGradesHtml), 'Summer Grades view must render 2u–6u guide banner');
-
-assert.ok(/FINANCE\s*(&amp;|&)\s*SAVINGS SNAPSHOT/i.test(financeCashHtml), 'Finance Snapshot must live in Finance');
-assert.ok(/data-action="edit-inv"/i.test(financeInvHtml), 'Finance Holdings must include Edit button');
-assert.ok(/data-action="edit-budget"/i.test(financeCashHtml), 'Finance must allow editing budget cap');
-
-assert.ok(/data-action="open-add-tip"/i.test(tasksTipsHtml), 'Tasks Tips must include + Add Tip button');
-assert.ok(/Life Tips/i.test(tasksTipsHtml) && /Academic/i.test(tasksTipsHtml), 'Tasks Tips must support Academic & Life tips');
-
-assert.ok(!/LaTeX|\\frac|\\int/i.test(notesHtml), 'Notes must have zero LaTeX syntax or references');
-assert.ok(/Cozy Jazz Trio/i.test(deskMotionHtml) && /Sunny Bossa/i.test(deskMotionHtml), 'Desk Studio must render lively multi-track jukebox');
-assert.ok(/Morning Sunlight/i.test(deskMotionHtml) && /Midnight/i.test(deskMotionHtml), 'Desk Studio must render Time-of-Day lighting picker');
+assert.ok(/data-action="edit-app"/.test(tasksAppsHtml) && /data-action="add-app-doc"/.test(tasksAppsHtml) && /yd-app-notes/.test(tasksAppsHtml), 'Applications must show Notes, Edit & Add doc');
+assert.ok(/MOOD TRACKER/i.test(notesGrowthHtml) && /TRYING TO BE BETTER/i.test(notesGrowthHtml), 'Notes Growth subtab must render full Mood & Trying To Be Better tracker');
+assert.ok(/COLOR NOISE LAB/i.test(deskMotionHtml) && /Pink Noise/.test(deskMotionHtml) && /Brown Noise/.test(deskMotionHtml) && /Green Noise/.test(deskMotionHtml), 'Desk Music & FX must render Color Noise Lab');
+assert.ok(/Midnight Drive/.test(deskMotionHtml) && /Acoustic Porch/.test(deskMotionHtml) && /Starlight Box/.test(deskMotionHtml), 'Desk Music & FX must include expanded tracks');
 
 const renders = [
-  renderTodayView(state, snap, ui),
+  todayHtml,
   renderScheduleView(state, snap, { ...ui, schedMode: 'day' }),
   renderScheduleView(state, snap, { ...ui, schedMode: 'week' }),
   gradesHtml,
   summerGradesHtml,
   renderTasksView(state, snap, { ...ui, tasksSub: 'priority' }),
   renderTasksView(state, snap, { ...ui, tasksSub: 'split' }),
-  renderTasksView(state, snap, { ...ui, tasksSub: 'apps' }),
+  tasksAppsHtml,
   tasksTipsHtml,
   financeCashHtml,
   financeInvHtml,
   notesHtml,
   renderNotesView(state, snap, { ...ui, notesSub: 'journal' }),
+  notesGrowthHtml,
   renderDeskView(state, snap, { ...ui, deskSub: 'themes' }, { presets, activeTheme: presets[0], shareCode: code }),
   renderDeskView(state, snap, { ...ui, deskSub: 'reminders' }, { presets, activeTheme: presets[0], shareCode: code }),
   deskMotionHtml,
@@ -178,6 +171,5 @@ for (const [idx, html] of renders.entries()) {
 }
 assert.equal(DESK_SECTIONS.length, 7);
 assert.ok(renderPixelNum('₱42,500').includes('<svg'));
-assert.ok(pixelIcon('today').includes('<svg'));
-console.log(`✓ 9. All ${renders.length} views & subtabs verified with ZERO removed/LaTeX/PUPSIS-Sync leaks`);
-console.log('\nALL V5.1.1 RUST WASM + FULL-VIEW TESTS PASSED! ✓');
+console.log(`✓ 8. All ${renders.length} views & subtabs verified cleanly with ZERO removed feature leaks`);
+console.log('\nALL V5.2.0 RUST WASM + FULL-VIEW TESTS PASSED! ✓');

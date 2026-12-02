@@ -4,18 +4,18 @@ version = 4
 
 [[package]]
 name = "yujin-core"
-version = "5.1.1"
+version = "5.2.0"
 
 [[package]]
 name = "yujin-desktop"
-version = "5.1.1"
+version = "5.2.0"
 dependencies = [
  "yujin-core",
 ]
 
 [[package]]
 name = "yujin-wasm"
-version = "5.1.1"
+version = "5.2.0"
 dependencies = [
  "yujin-core",
 ]

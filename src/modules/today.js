@@ -1,15 +1,108 @@
 /* ==========================================================================
-   YUJIN's Desk v5.1 — Today (Study Desk Hub)
-   Clean spacing, zero text overlaps, live data-reflecting Rust Study Desk.
+   YUJIN's Desk v5.2 — Today (Study Desk Hub + Sectograph + Mood & Growth)
+   Clean spacing, zero text overlaps, live Sectograph radial day clock,
+   and warm Mood + "Trying To Be Better" daily check-in.
    ========================================================================== */
 
 import { esc, fmtMoney } from '../core/utils.js';
 import { renderPixelNum, pixelIcon } from '../core/pixel-art.js';
+import { todayISO, MOOD_OPTIONS } from '../core/store.js';
 import { renderDeskBanner } from './desk-banner.js';
+import { renderSectographCard } from './sectograph.js';
 
 function formatHeaderDate() {
   const d = new Date();
   return d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+function renderTodayGrowthCard(state) {
+  const today = todayISO(0);
+  const moods = Array.isArray(state.growth?.moods) ? state.growth.moods : [];
+  const habits = Array.isArray(state.growth?.habits) ? state.growth.habits : [];
+  const todayMoodEntry = moods.find((m) => m.date === today) || null;
+  const activeMoodId = todayMoodEntry?.mood || '';
+  const activeMoodObj = MOOD_OPTIONS.find((m) => m.id === activeMoodId) || null;
+
+  const last7 = Array.from({ length: 7 }, (_, i) => todayISO(i - 6));
+  const doneHabitsToday = habits.filter((h) => (h.doneDates || []).includes(today)).length;
+
+  return `
+    <section class="yd-card yd-notch yd-growth-card">
+      <div class="yd-card-head">
+        <div class="yd-grow">
+          <div class="yd-label yd-accent-text">MOOD &amp; TRYING TO BE BETTER</div>
+          <div class="yd-caption yd-muted">
+            ${activeMoodObj ? `Today: <strong>${esc(activeMoodObj.label)}</strong> — ${esc(activeMoodObj.desc)}` : 'Quick gentle check-in — how are you feeling today?'}
+          </div>
+        </div>
+        <button type="button" class="yd-link-btn yd-muted" data-action="nav" data-tab="notes" data-sub="growth">Full tracker →</button>
+      </div>
+
+      <div class="yd-mood-pills">
+        ${MOOD_OPTIONS.map((m) => `
+          <button type="button"
+                  class="yd-mood-pill ${activeMoodId === m.id ? 'is-active' : ''}"
+                  style="--mood-c:${m.color};"
+                  data-action="log-mood"
+                  data-mood="${esc(m.id)}">
+            <span class="yd-mood-dot" style="background:${m.color};"></span>
+            <span>${esc(m.label)}</span>
+          </button>
+        `).join('')}
+      </div>
+
+      <form class="yd-mood-note-form" data-form="save-mood-note">
+        <input class="yd-input yd-input-sm" type="text" name="note" value="${esc(todayMoodEntry?.note || '')}" placeholder="Optional 1-line check-in note (e.g. slept late, feeling proud after quiz)..."/>
+        <button type="submit" class="yd-btn yd-btn-ghost yd-btn-xs">Save note</button>
+      </form>
+
+      <div class="yd-mood-strip" aria-label="Last 7 days mood rhythm">
+        <span class="yd-label yd-muted">7-DAY RHYTHM</span>
+        <div class="yd-mood-dots-row">
+          ${last7.map((d) => {
+            const entry = moods.find((m) => m.date === d);
+            const meta = entry ? MOOD_OPTIONS.find((x) => x.id === entry.mood) : null;
+            return `<span class="yd-day-mood-pip" title="${esc(d)}: ${esc(meta ? meta.label : 'No log')}" style="background:${meta ? meta.color : 'var(--surface-2)'};border-color:${meta ? meta.color : 'var(--border)'};"></span>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="yd-better-block">
+        <div class="yd-card-head" style="margin-bottom:8px;">
+          <div class="yd-grow">
+            <div class="yd-label yd-muted">TRYING TO BE BETTER · ${doneHabitsToday}/${habits.length} TODAY</div>
+          </div>
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="open-add-habit">
+            ${pixelIcon('plus', 12)} Add Goal
+          </button>
+        </div>
+
+        <div class="yd-habit-list">
+          ${habits.length === 0 ? `
+            <div class="yd-caption yd-muted">Add small daily intentions you want to work on — 100% customizable to your life.</div>
+          ` : habits.map((h) => {
+            const done = (h.doneDates || []).includes(today);
+            const weekDone = last7.filter((d) => (h.doneDates || []).includes(d)).length;
+            return `
+              <div class="yd-habit-row ${done ? 'is-done' : ''}">
+                <button type="button" class="yd-habit-check" data-action="toggle-habit" data-id="${esc(h.id)}" aria-label="Toggle ${esc(h.title)}">
+                  <span class="yd-checkbox ${done ? 'is-checked' : ''}">${done ? pixelIcon('check', 12) : ''}</span>
+                  <div class="yd-grow" style="text-align:left;">
+                    <div class="yd-habit-title ${done ? 'yd-strike yd-muted' : ''}">${esc(h.title)}</div>
+                    ${h.why ? `<div class="yd-caption yd-muted">${esc(h.why)}</div>` : ''}
+                  </div>
+                </button>
+                <div class="yd-habit-right">
+                  <span class="yd-tag-mini" title="Days checked in the last 7 days">${weekDone}/7</span>
+                  <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="edit-habit" data-id="${esc(h.id)}">Edit</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </section>
+  `;
 }
 
 export function renderTodayView(state, snap, ui) {
@@ -41,7 +134,7 @@ export function renderTodayView(state, snap, ui) {
           <div class="yd-grow">
             <div class="yd-label yd-muted">DESK STATUS</div>
             <div class="yd-hero-title">All clear on today's schedule</div>
-            <div class="yd-caption yd-muted">Add classes in Schedule to see your live countdown and timeline.</div>
+            <div class="yd-caption yd-muted">Add classes in Schedule to see your live countdown and radial clock.</div>
           </div>
           <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="nav" data-tab="schedule">
             ${pixelIcon('schedule', 14)} Schedule
@@ -183,6 +276,9 @@ export function renderTodayView(state, snap, ui) {
 
       ${heroHtml}
 
+      <!-- Sectograph Radial Day Clock for intuitive visual schedule navigation -->
+      ${renderSectographCard(state, snap, ui)}
+
       <section class="yd-card yd-notch yd-due-card">
         <div class="yd-card-head">
           <div class="yd-label yd-muted">DUE SOON</div>
@@ -207,6 +303,9 @@ export function renderTodayView(state, snap, ui) {
           </div>
         ` : '')}
       </section>
+
+      <!-- Mood Tracker & Editable "Trying To Be Better" Daily Goals -->
+      ${renderTodayGrowthCard(state)}
 
       <section class="yd-section">
         <div class="yd-section-head">
