@@ -185,6 +185,7 @@ const notesGrowthHtml = renderNotesView(state, snap, { ...ui, notesSub: 'growth'
 const deskMotionHtml = renderDeskView(state, snap, { ...ui, deskSub: 'motion' }, { presets, activeTheme: presets[0], shareCode: code });
 
 assert.ok(/SECTOGRAPH/i.test(todayHtml) && /yd-secto-svg/.test(todayHtml) && /yd-secto-hatch/.test(todayHtml), 'Today must render Sectograph with hatched commute buffers');
+assert.ok(/class="yd-secto-head"/.test(todayHtml) && /class="yd-secto-head-info"/.test(todayHtml), 'Sectograph must use responsive .yd-secto-head & .yd-secto-head-info header wrapper');
 assert.ok(/data-action="secto-mode" data-mode="live"/.test(todayHtml), 'Sectograph must include 12h Live rolling mode');
 assert.ok(/data-action="cycle-commute-buffer"/.test(todayHtml) && /data-action="secto-style"/.test(todayHtml), 'Sectograph must include commute buffer & Rounded/Crisp toggles');
 assert.ok(/data-action="secto-scrub"/.test(todayHtml) && /data-action="open-add-block"/.test(todayHtml), 'Sectograph must include time scrubber & Time Block creator');
@@ -223,18 +224,21 @@ const renders = [
   renderDeskView(state, snap, { ...ui, deskSub: 'themes' }, { presets, activeTheme: presets[0], shareCode: code }),
   renderDeskView(state, snap, { ...ui, deskSub: 'reminders' }, { presets, activeTheme: presets[0], shareCode: code }),
   deskMotionHtml,
-  renderDeskView(state, snap, { ...ui, deskSub: 'sync' }, { presets, activeTheme: presets[0], shareCode: code }),
+  renderDeskView(state, snap, { ...ui, deskSub: 'account' }, { presets, activeTheme: presets[0], shareCode: code }),
 ];
 
 for (const [idx, html] of renders.entries()) {
   assert.ok(html.length > 400, `Render #${idx} unexpectedly short`);
-  assert.ok(!/Mingming|Body & Mind|Personal Trainer|Flashcards|Decision Helper|Ask AI|LaTeX|PUPSIS Sync|open-pupsis-hub/i.test(html), `Removed feature leaked in render #${idx}`);
+  assert.ok(
+    !/Mingming|Body & Mind|Personal Trainer|Flashcards|Decision Helper|Ask AI|LaTeX|PUPSIS Sync|open-pupsis-hub|Sign in with Google|google-signin|save-google-config|appDataFolder|data-provider="gdrive"/i.test(html),
+    `Removed feature or Google OAuth leaked in render #${idx}`,
+  );
 }
 assert.equal(DESK_SECTIONS.length, 7);
 assert.ok(renderPixelNum('₱42,500').includes('<svg'));
-console.log(`✓ 8. All ${renders.length} views & subtabs verified cleanly with ZERO removed feature leaks`);
+console.log(`✓ 8. All ${renders.length} views & subtabs verified cleanly with ZERO removed feature or Google OAuth leaks`);
 
-// 9. v5.5 Google Calendar (.ics + Deep Link) & Conflict-Free Multi-Platform Smart Merge
+// 9. Calendar (.ics + Deep Link) & Conflict-Free Multi-Platform Smart Merge (GitHub Gist / Supabase / Zero-Cloud)
 const todayCompact = todayISO(0).replace(/-/g, '');
 const sampleIcs = [
   'BEGIN:VCALENDAR',
@@ -300,7 +304,7 @@ assert.ok(merged.finance.transactions.some((t) => t.id === 'tx_android_only'), '
 assert.ok(merged.growth.habits[0].doneDates.includes('2026-12-01'), 'Windows habit check-in must survive merge');
 assert.ok(merged.growth.habits[0].graceDates.includes('2026-12-02'), 'Android habit grace day must survive merge');
 assert.ok(merged.growth.moods.some((m) => m.date === '2026-12-01') && merged.growth.moods.some((m) => m.date === '2026-12-02'), 'Both devices moods must union cleanly');
-assert.ok(merged.academics.gcalEvents.some((e) => e.title === 'Thesis Advising with Prof. Reyes'), 'Synced GCal events must merge cleanly');
+assert.ok(merged.academics.gcalEvents.some((e) => e.title === 'Thesis Advising with Prof. Reyes'), 'Imported .ics events must merge cleanly');
 
 // Instant Zero-Cloud Transfer Code (YJD-DESK1.) strips secret tokens & roundtrips cleanly
 const transferCode = encodeDeskTransferCode(devA);
@@ -309,21 +313,30 @@ const decodedTransfer = decodeDeskTransferCode(transferCode);
 assert.ok(!JSON.stringify(decodedTransfer).includes('ghp_secret_local_token_never_leak'), 'Transfer code must NEVER embed secret sync tokens');
 assert.ok(decodedTransfer.academics.tasks.some((t) => t.id === 't_win_only'));
 
-// Pairing Code supports Google Drive provider + Google Client ID / .ics URL
-devA.sync.provider = 'gdrive';
-devA.google.clientId = '12345.apps.googleusercontent.com';
+// Legacy gdrive state hydrates cleanly to github and strips clientId
+const legacyGdrive = hydrateState({
+  sync: { provider: 'gdrive', deviceName: 'Old Phone' },
+  google: { clientId: 'legacy.apps.googleusercontent.com', icsUrl: 'https://calendar.google.com/calendar/ical/test/basic.ics' },
+});
+assert.equal(legacyGdrive.sync.provider, 'github', 'Legacy gdrive provider must migrate cleanly to github');
+assert.equal(legacyGdrive.google.clientId, undefined, 'Legacy OAuth clientId must be stripped on hydrate');
+assert.equal(legacyGdrive.google.icsUrl, 'https://calendar.google.com/calendar/ical/test/basic.ics');
+
+// Pairing Code supports GitHub Private Gist + Calendar .ics URL
+devA.sync.provider = 'github';
+devA.sync.gistId = 'gist_abc123';
 devA.google.icsUrl = 'https://calendar.google.com/calendar/ical/test/basic.ics';
 const pairCode = createPairingCode(devA);
 const parsedPair = parsePairingCode(pairCode);
-assert.equal(parsedPair.provider, 'gdrive');
-assert.equal(parsedPair._google.clientId, '12345.apps.googleusercontent.com');
+assert.equal(parsedPair.provider, 'github');
+assert.equal(parsedPair.ghToken, 'ghp_secret_local_token_never_leak');
+assert.equal(parsedPair.gistId, 'gist_abc123');
 assert.equal(parsedPair._google.icsUrl, 'https://calendar.google.com/calendar/ical/test/basic.ics');
 
 // UI Assertions: Sync & Calendar view + Sectograph GCAL event + "+ GCal ↗"
 const deskSyncHtml = renders[renders.length - 1];
-assert.ok(/Sign in with Google/.test(deskSyncHtml) && /data-action="google-signin"/.test(deskSyncHtml), 'Sync view must render Sign in with Google button');
-assert.ok(/data-action="import-gcal-ics"/.test(deskSyncHtml) && /data-form="sync-gcal-ics-url"/.test(deskSyncHtml), 'Sync view must render 0-setup .ics import & URL sync');
-assert.ok(/data-action="sync-provider" data-provider="gdrive"/.test(deskSyncHtml) && /data-action="copy-transfer-code"/.test(deskSyncHtml), 'Sync view must render Google Drive provider & Instant Transfer Code');
+assert.ok(/data-action="import-gcal-ics"/.test(deskSyncHtml) && /data-form="sync-gcal-ics-url"/.test(deskSyncHtml), 'Account & Sync view must render 0-setup .ics import & URL sync');
+assert.ok(/data-action="sync-provider" data-provider="github"/.test(deskSyncHtml) && /data-action="sync-provider" data-provider="supabase"/.test(deskSyncHtml) && /data-action="copy-transfer-code"/.test(deskSyncHtml), 'Account & Sync view must render GitHub Gist, Supabase & Instant Transfer Code');
 
 const gcalState = createStarterState();
 gcalState.academics.gcalEvents = parsedIcs;
@@ -333,12 +346,12 @@ const sectoGcalHtml = renderTodayView(gcalState, snap, {
   sectoMode: 'pm',
   sectoSelectedId: parsedIcs.find((e) => e.day === 'Mon').id,
 });
-assert.ok(/Org Weekly Sync/.test(sectoGcalHtml) && /is-gcal/.test(sectoGcalHtml), 'Sectograph must plot synced Google Calendar events with GCAL badge');
-assert.ok(/data-action="delete-gcal-event"/.test(sectoGcalHtml), 'Sectograph inspector must allow hiding a synced GCal event');
+assert.ok(/Org Weekly Sync/.test(sectoGcalHtml) && /is-gcal/.test(sectoGcalHtml), 'Sectograph must plot imported calendar events with GCAL badge');
+assert.ok(/data-action="delete-gcal-event"/.test(sectoGcalHtml), 'Sectograph inspector must allow hiding an imported calendar event');
 assert.ok(/calendar\.google\.com\/calendar\/render/.test(todaySectoMonScrubHtml), 'Sectograph inspector must offer 1-tap + GCal link on classes/blocks');
-console.log('✓ 9. Google Calendar (.ics + Deep Link), Conflict-Free Smart Merge, YJD-DESK1. Transfer & UI verified');
+console.log('✓ 9. Calendar (.ics + Deep Link), Conflict-Free Smart Merge, Legacy Migration, YJD-DESK1. Transfer & UI verified');
 
-// 10. v5.6 You Hub, Offline QR SVG Generator, Fresh Empty State, Collapsible Today & Sectograph Resize Knob
+// 10. v5.6.1 You Hub, Offline QR SVG Generator, Fresh Empty State, Collapsible Today & Sectograph Resize Knob
 const qrShort = renderQrSvg(pairCode, { size: 196 });
 assert.ok(qrShort.startsWith('<svg') && qrShort.includes('yd-qr-svg') && qrShort.includes('<path'), 'QR generator must render crisp SVG for pairing codes');
 const qrBlock = renderQrSvg(blockCode, { size: 176 });
@@ -351,7 +364,8 @@ assert.equal(fresh.settings.dismissedWelcome, true);
 assert.equal(fresh.academics.schedule.length, 0);
 assert.equal(fresh.academics.tasks.length, 0);
 assert.equal(fresh.finance.transactions.length, 0);
-assert.equal(fresh.google.clientId, '12345.apps.googleusercontent.com', 'Fresh Empty State must preserve Google & Sync settings');
+assert.equal(fresh.google.icsUrl, 'https://calendar.google.com/calendar/ical/test/basic.ics', 'Fresh Empty State must preserve Calendar .ics & Sync settings');
+assert.equal(fresh.sync.ghToken, 'ghp_secret_local_token_never_leak', 'Fresh Empty State must preserve Sync credentials');
 
 markDeletedId(fresh, 'undo_test_1');
 assert.ok(fresh.meta.deletedIds.includes('undo_test_1'));
@@ -372,4 +386,4 @@ const todayCollapsedHtml = renderTodayView(collapsedState, snap, ui);
 assert.ok((todayCollapsedHtml.match(/yd-ribbon-card/g) || []).length >= 3, 'Collapsed Today sections must render sleek 1-line summary ribbons');
 assert.ok(/id="yd-secto-resize-knob"/.test(todaySectoMonScrubHtml), 'Selected Time Block on Sectograph must render direct end-edge drag resize knob');
 console.log('✓ 10. You Hub, Offline QR SVG, Fresh Start, Universal Undo, Collapsible Ribbons & Sectograph Resize Knob verified');
-console.log('\nALL V5.6.0 RUST WASM + YOU HUB + FLAGSHIP UX TESTS PASSED! ✓');
+console.log('\nALL V5.6.1 RUST WASM + YOU HUB + ZERO-OAUTH + SECTOGRAPH TESTS PASSED! ✓');

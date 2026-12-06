@@ -817,8 +817,8 @@ export function renderSectographCard(state, snap, ui) {
 
   return `
     <section class="yd-card yd-notch yd-secto-card">
-      <div class="yd-card-head">
-        <div class="yd-grow">
+      <div class="yd-secto-head">
+        <div class="yd-secto-head-info">
           <div class="yd-label yd-accent-text">SECTOGRAPH · CHRONOGRAPH DAY PLANNER</div>
           <div class="yd-caption yd-muted" id="yd-secto-status">${statusLine}</div>
         </div>
@@ -966,8 +966,8 @@ export function renderSectographCard(state, snap, ui) {
               + Time Block${isScrubbing ? ` (${sectoFmtShortClock(refMins)})` : ''}
             </button>
             <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="open-add-class">+ Class</button>
-            <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="nav" data-tab="desk" data-sub="sync">
-              ${totalGcalCount ? `GCal (${totalGcalCount})` : 'Google Cal'}
+            <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="nav" data-tab="desk" data-sub="account">
+              ${totalGcalCount ? `Cal (${totalGcalCount})` : 'Calendar .ics'}
             </button>
             <button type="button" class="yd-link-btn yd-muted" data-action="nav" data-tab="schedule">Full Schedule →</button>
           </div>

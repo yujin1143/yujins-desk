@@ -652,6 +652,7 @@ svg { pointer-events: none; flex-shrink: 0; }
 
 /* ---- Card Heads, Toolbars & Sections ---- */
 .yd-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.yd-card-head > .yd-grow { flex: 1 1 190px; min-width: min(190px, 100%); }
 .yd-section { margin-top: 18px; }
 .yd-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .yd-row-gap { display: flex; align-items: center; gap: 8px; }
@@ -1098,7 +1099,30 @@ svg { pointer-events: none; flex-shrink: 0; }
 
 /* ---- v5.2: Sectograph Radial Day Clock ---- */
 .yd-secto-card { margin-bottom: 14px; }
-.yd-secto-modes { display: flex; gap: 5px; flex-wrap: wrap; }
+.yd-secto-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+.yd-secto-head-info {
+  flex: 1 1 280px;
+  min-width: min(280px, 100%);
+  line-height: 1.4;
+}
+.yd-secto-head-info .yd-caption {
+  margin-top: 2px;
+  overflow-wrap: break-word;
+}
+.yd-secto-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  flex: 0 1 auto;
+  max-width: 100%;
+}
 .yd-chip-xs { padding: 4px 8px; font-size: 11px; }
 .yd-input-sm { padding: 7px 10px; font-size: 12.5px; }
 .yd-icon-btn-sm { width: 24px; height: 24px; font-size: 14px; }
@@ -1480,7 +1504,6 @@ svg { pointer-events: none; flex-shrink: 0; }
 .yd-arrange-arrows { display: flex; gap: 4px; flex-shrink: 0; }
 
 /* ---- v5.3: Human-Centric Upgrades (Low-Battery, Exam Pace, Small Wins, Grace Days, Quick Presets, Waitlist, Sunday Reset) ---- */
-.yd-secto-modes { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .yd-secto-buffer { pointer-events: none; }
 
 .yd-btn.is-lowbat-active {
@@ -1701,53 +1724,9 @@ svg { pointer-events: none; flex-shrink: 0; }
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
 }
 
-/* ---------- v5.5 Google Sign-In, Google Calendar & Multi-Platform Smart Sync ---------- */
+/* ---------- v5.5–v5.6.1 Calendar .ics & Multi-Platform Smart Sync ---------- */
 .yd-gcal-card {
-  border-top: 2px solid color-mix(in srgb, #4285f4 55%, var(--border));
-}
-.yd-btn-google {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: #ffffff;
-  color: #1f1f1f;
-  border: 1px solid color-mix(in srgb, #1f1f1f 18%, var(--border));
-  font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
-}
-.yd-btn-google:hover {
-  background: #f8fafc;
-  color: #111827;
-  border-color: #4285f4;
-  transform: translateY(-1px);
-}
-.yd-btn-google svg {
-  flex-shrink: 0;
-}
-.yd-setup-details {
-  margin-top: 10px;
-  padding: 9px 12px;
-  border-radius: 9px;
-  border: 1px dashed var(--border);
-  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
-}
-.yd-setup-details summary {
-  list-style: none;
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  line-height: 1.45;
-}
-.yd-setup-details summary::-webkit-details-marker {
-  display: none;
-}
-.yd-setup-details summary::before {
-  content: '▸';
-  font-size: 11px;
-  margin-top: 2px;
-  flex-shrink: 0;
-  transition: transform 0.16s var(--ease);
+  border-top: 2px solid color-mix(in srgb, #6abcf6 55%, var(--border));
 }
 .yd-form-row-btn {
   display: grid;
@@ -1759,31 +1738,6 @@ svg { pointer-events: none; flex-shrink: 0; }
   .yd-form-row-btn {
     grid-template-columns: 1fr;
   }
-}
-.yd-setup-details[open] summary::before {
-  transform: rotate(90deg);
-}
-.yd-setup-body {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.yd-setup-body code {
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  word-break: break-all;
-}
-.yd-gcal-ics-box {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
 }
 .yd-provider-pills {
   display: flex;

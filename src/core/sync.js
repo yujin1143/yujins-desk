@@ -1,15 +1,12 @@
 /* ==========================================================================
-   YUJIN's Desk v5.5 — Conflict-Free Multi-Platform Sync Engine
+   YUJIN's Desk v5.6.1 — Conflict-Free Multi-Platform Sync Engine
    (Windows .exe ↔ Android .apk ↔ Web)
-   1. Google Drive Private AppData Sync (Recommended — 1 Sign-In with Google!)
-   2. Private GitHub Gist Sync (Free, zero SQL, auto-creates secret Gist)
-   3. Free Supabase PostgREST Sync (Real-time table snapshot)
-   4. True Record-Level Smart Merge (CRDT-style union for habits, moods, tasks,
+   1. Private GitHub Gist Sync (Recommended — free, zero SQL, auto-creates secret Gist)
+   2. Free Supabase PostgREST Sync (Real-time table snapshot)
+   3. True Record-Level Smart Merge (CRDT-style union for habits, moods, tasks,
       transactions, notes, time blocks & schedules — never clobbers other device!)
-   5. Offline 1-Tap Desk Transfer Code (YJD-DESK1.) + Pairing Code (YUJIN-PAIR:)
+   4. Offline 1-Tap Desk Transfer Code (YJD-DESK1.) + Pairing Code/QR (YUJIN-PAIR:)
    ========================================================================== */
-
-import { getGoogleSession, gdrivePullSnapshot, gdrivePushSnapshot } from './gcal.js';
 
 export const SUPABASE_SQL_SETUP = `-- Run once in Supabase SQL Editor (free tier works great):
 create table if not exists public.mingming_sync (
@@ -33,9 +30,6 @@ function nowTimeLabel() {
 
 export function isSyncConfigured(state) {
   const s = state?.sync || {};
-  if (s.provider === 'gdrive') {
-    return Boolean(getGoogleSession()?.accessToken);
-  }
   if (s.provider === 'supabase') {
     return Boolean(s.url && s.anonKey && s.syncId);
   }
@@ -174,12 +168,10 @@ export function smartMergeStates(localState, remotePayload, remoteUpdatedAtMs = 
     custom: syncMergeById(localState?.reminders?.custom, remotePayload?.reminders?.custom, delSet, preferRemote),
   };
 
-  // Preserve local device credentials & Google config cleanly
+  // Preserve local calendar .ics feed URL cleanly
   baseObj.google = {
-    ...(remotePayload?.google || {}),
-    ...(localState?.google || {}),
-    clientId: localState?.google?.clientId || remotePayload?.google?.clientId || '',
     icsUrl: localState?.google?.icsUrl || remotePayload?.google?.icsUrl || '',
+    lastSynced: localState?.google?.lastSynced || remotePayload?.google?.lastSynced || '',
   };
 
   const ts = nowTimeLabel();
@@ -351,42 +343,16 @@ async function fetchFromSupabaseRaw(state) {
   return { payload, remoteUpdatedAt };
 }
 
-/* ---------- Google Drive AppData Backend ---------- */
-async function pushToGoogleDrive(state) {
-  const sess = getGoogleSession();
-  if (!sess?.accessToken) {
-    throw new Error('Sign in with Google first to sync via your private Google Drive AppData folder.');
-  }
-  const safePayload = makeSanitizedPayload(state);
-  await gdrivePushSnapshot(sess.accessToken, safePayload);
-  const ts = nowTimeLabel();
-  if (state.sync) {
-    state.sync.lastSynced = ts;
-    state.sync.lastSyncedAt = Date.now();
-  }
-  return ts;
-}
-
-async function fetchFromGoogleDrive() {
-  const sess = getGoogleSession();
-  if (!sess?.accessToken) {
-    throw new Error('Sign in with Google first to pull from Google Drive AppData.');
-  }
-  return gdrivePullSnapshot(sess.accessToken);
-}
-
 /* ---------- Unified Public Sync API ---------- */
 export async function pushStateToCloud(state) {
-  if (state.sync?.provider === 'gdrive') return pushToGoogleDrive(state);
   if (state.sync?.provider === 'supabase') return pushToSupabaseRaw(state);
   return pushToGitHubGist(state);
 }
 
 export async function pullStateFromCloud(state) {
-  let remote = null;
-  if (state.sync?.provider === 'gdrive') remote = await fetchFromGoogleDrive();
-  else if (state.sync?.provider === 'supabase') remote = await fetchFromSupabaseRaw(state);
-  else remote = await fetchFromGitHubGist(state);
+  const remote = state.sync?.provider === 'supabase'
+    ? await fetchFromSupabaseRaw(state)
+    : await fetchFromGitHubGist(state);
 
   if (!remote || !remote.payload) {
     throw new Error('No cloud snapshot found yet. Sync from one device first!');
@@ -401,13 +367,12 @@ export async function pullStateFromCloud(state) {
  */
 export async function smartSync(state) {
   if (!isSyncConfigured(state)) {
-    throw new Error('Sign in with Google (Drive AppData) or configure GitHub Gist / Supabase first.');
+    throw new Error('Configure GitHub Private Gist or Supabase first.');
   }
 
-  let remote = null;
-  if (state.sync?.provider === 'gdrive') remote = await fetchFromGoogleDrive();
-  else if (state.sync?.provider === 'supabase') remote = await fetchFromSupabaseRaw(state);
-  else remote = await fetchFromGitHubGist(state);
+  const remote = state.sync?.provider === 'supabase'
+    ? await fetchFromSupabaseRaw(state)
+    : await fetchFromGitHubGist(state);
 
   if (!remote || !remote.payload) {
     const time = await pushStateToCloud(state);
@@ -429,20 +394,15 @@ export async function smartSync(state) {
 /* ---------- 1-Tap Cross-Device Pairing Code (Credentials Only) ---------- */
 export function createPairingCode(state) {
   const s = state?.sync || {};
-  const gCid = state?.google?.clientId || '';
   const gIcs = state?.google?.icsUrl || '';
 
   let bundle = null;
-  if (s.provider === 'gdrive' && (gCid || gIcs)) {
-    bundle = { p: 'gdrive', gc: gCid, gi: gIcs, a: s.autoSync !== false };
-  } else if (s.provider === 'supabase' && s.url && s.anonKey && s.syncId) {
-    bundle = { p: 'supabase', u: s.url, k: s.anonKey, i: s.syncId, gc: gCid, gi: gIcs, a: s.autoSync !== false };
+  if (s.provider === 'supabase' && s.url && s.anonKey && s.syncId) {
+    bundle = { p: 'supabase', u: s.url, k: s.anonKey, i: s.syncId, gi: gIcs, a: s.autoSync !== false };
   } else if (s.ghToken) {
-    bundle = { p: 'github', t: s.ghToken, g: s.gistId || '', gc: gCid, gi: gIcs, a: s.autoSync !== false };
-  } else if (gCid || gIcs) {
-    bundle = { p: 'gdrive', gc: gCid, gi: gIcs, a: s.autoSync !== false };
+    bundle = { p: 'github', t: s.ghToken, g: s.gistId || '', gi: gIcs, a: s.autoSync !== false };
   } else {
-    throw new Error('Connect Google Sign-In, GitHub Gist, or Supabase first before creating a Pairing Code.');
+    throw new Error('Configure GitHub Private Gist or Supabase first before creating a Pairing Code.');
   }
 
   const json = JSON.stringify(bundle);
@@ -469,12 +429,8 @@ export function parsePairingCode(rawCode = '') {
   }
   const data = JSON.parse(json);
   const googlePatch = {
-    ...(data.gc ? { clientId: String(data.gc) } : {}),
     ...(data.gi ? { icsUrl: String(data.gi) } : {}),
   };
-  if (data.p === 'gdrive') {
-    return { provider: 'gdrive', autoSync: data.a !== false, _google: googlePatch };
-  }
   if (data.p === 'supabase' && data.u && data.k && data.i) {
     return {
       provider: 'supabase',

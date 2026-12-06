@@ -175,15 +175,11 @@ export function createStarterState() {
       ],
     },
     google: {
-      clientId: '',
-      calendarId: 'primary',
       icsUrl: '',
-      email: '',
       lastSynced: '',
-      autoPull: true,
     },
     sync: {
-      provider: 'gdrive',
+      provider: 'github',
       autoSync: true,
       deviceName,
       ghToken: '',
@@ -518,8 +514,15 @@ export function hydrateState(parsed) {
       ...(parsed.reminders || {}),
       custom: Array.isArray(parsed.reminders?.custom) ? parsed.reminders.custom : base.reminders.custom,
     },
-    google: { ...base.google, ...(parsed.google || {}) },
-    sync: { ...base.sync, ...(parsed.sync || {}) },
+    google: {
+      icsUrl: String(parsed.google?.icsUrl || base.google.icsUrl || ''),
+      lastSynced: String(parsed.google?.lastSynced || base.google.lastSynced || ''),
+    },
+    sync: {
+      ...base.sync,
+      ...(parsed.sync || {}),
+      provider: parsed.sync?.provider === 'supabase' ? 'supabase' : 'github',
+    },
     meta: {
       ...base.meta,
       ...(parsed.meta || {}),
@@ -576,7 +579,7 @@ export function hydrateState(parsed) {
               location: String(ev.location || '').trim(),
               note: String(ev.note || '').trim(),
               color: String(ev.color || '#6abcf6'),
-              source: String(ev.source || 'google'),
+              source: String(ev.source || 'ics'),
             }))
         : [],
       tasks: Array.isArray(parsed.academics?.tasks) ? parsed.academics.tasks : base.academics.tasks,
@@ -618,8 +621,15 @@ export function createFreshEmptyState(existing = null) {
       dismissedWelcome: true,
     },
     theme: { ...base.theme, ...(prev.theme || {}) },
-    google: { ...base.google, ...(prev.google || {}) },
-    sync: { ...base.sync, ...(prev.sync || {}) },
+    google: {
+      icsUrl: String(prev.google?.icsUrl || ''),
+      lastSynced: String(prev.google?.lastSynced || ''),
+    },
+    sync: {
+      ...base.sync,
+      ...(prev.sync || {}),
+      provider: prev.sync?.provider === 'supabase' ? 'supabase' : 'github',
+    },
     reminders: {
       ...base.reminders,
       ...(prev.reminders || {}),

@@ -19,7 +19,7 @@ use yujin_core::json::{self, JsonValue};
 
 const APP_HTML: &[u8] = include_bytes!("../../../dist/yujins-desk-standalone.html");
 const APP_ICON: &[u8] = include_bytes!("../../../icon.svg");
-const APP_VERSION: &str = "5.6.0";
+const APP_VERSION: &str = "5.6.1";
 
 #[derive(Debug, Clone)]
 struct ScheduledAlert {
@@ -113,25 +113,6 @@ fn now_epoch_ms() -> u64 {
         .unwrap_or(0)
 }
 
-const OAUTH_CALLBACK_HTML: &[u8] = br#"<!doctype html>
-<html><head><meta charset="utf-8"><title>YUJIN's Desk Sign-In</title></head>
-<body style="font-family:system-ui;background:#0d0914;color:#f6efe4;display:grid;place-items:center;min-height:100vh;margin:0;">
-<div style="text-align:center;padding:24px;">
-  <h2 style="margin:0 0 8px;">Google Sign-In Connected</h2>
-  <p style="opacity:.75;margin:0;">Returning to YUJIN's Desk...</p>
-</div>
-<script>
-(function(){
-  try {
-    if (window.opener) {
-      window.opener.postMessage({ type: 'yujin-google-oauth', hash: window.location.hash, search: window.location.search }, window.location.origin);
-    }
-  } catch (e) {}
-  setTimeout(function(){ window.close(); }, 350);
-})();
-</script>
-</body></html>"#;
-
 fn handle_client(mut stream: TcpStream, reminders: &Arc<Mutex<SharedReminders>>) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let mut buf = vec![0_u8; 65536];
@@ -160,15 +141,12 @@ fn handle_client(mut stream: TcpStream, reminders: &Arc<Mutex<SharedReminders>>)
         ("GET", "/") | ("GET", "/index.html") => {
             write_http(&mut stream, "200 OK", "text/html; charset=utf-8", APP_HTML);
         }
-        ("GET", "/oauth/callback") => {
-            write_http(&mut stream, "200 OK", "text/html; charset=utf-8", OAUTH_CALLBACK_HTML);
-        }
         ("GET", "/icon.svg") => {
             write_http(&mut stream, "200 OK", "image/svg+xml", APP_ICON);
         }
         ("GET", "/api/health") => {
             let payload = format!(
-                "{{\"ok\":true,\"host\":\"yujin-desktop-rust\",\"version\":\"{APP_VERSION}\",\"nativeNotifications\":true,\"oauthCallback\":\"/oauth/callback\"}}"
+                "{{\"ok\":true,\"host\":\"yujin-desktop-rust\",\"version\":\"{APP_VERSION}\",\"nativeNotifications\":true}}"
             );
             write_http(&mut stream, "200 OK", "application/json", payload.as_bytes());
         }

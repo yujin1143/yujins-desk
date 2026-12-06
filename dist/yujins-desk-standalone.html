@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>YUJIN's Desk v5.6 — Rust Student Workspace</title>
+  <title>YUJIN's Desk v5.6.1 — Rust Student Workspace</title>
   <meta name="theme-color" content="#0d0914" />
   <style>
 /* ==========================================================================
@@ -660,6 +660,7 @@ svg { pointer-events: none; flex-shrink: 0; }
 
 /* ---- Card Heads, Toolbars & Sections ---- */
 .yd-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.yd-card-head > .yd-grow { flex: 1 1 190px; min-width: min(190px, 100%); }
 .yd-section { margin-top: 18px; }
 .yd-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .yd-row-gap { display: flex; align-items: center; gap: 8px; }
@@ -1106,7 +1107,30 @@ svg { pointer-events: none; flex-shrink: 0; }
 
 /* ---- v5.2: Sectograph Radial Day Clock ---- */
 .yd-secto-card { margin-bottom: 14px; }
-.yd-secto-modes { display: flex; gap: 5px; flex-wrap: wrap; }
+.yd-secto-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+.yd-secto-head-info {
+  flex: 1 1 280px;
+  min-width: min(280px, 100%);
+  line-height: 1.4;
+}
+.yd-secto-head-info .yd-caption {
+  margin-top: 2px;
+  overflow-wrap: break-word;
+}
+.yd-secto-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  flex: 0 1 auto;
+  max-width: 100%;
+}
 .yd-chip-xs { padding: 4px 8px; font-size: 11px; }
 .yd-input-sm { padding: 7px 10px; font-size: 12.5px; }
 .yd-icon-btn-sm { width: 24px; height: 24px; font-size: 14px; }
@@ -1488,7 +1512,6 @@ svg { pointer-events: none; flex-shrink: 0; }
 .yd-arrange-arrows { display: flex; gap: 4px; flex-shrink: 0; }
 
 /* ---- v5.3: Human-Centric Upgrades (Low-Battery, Exam Pace, Small Wins, Grace Days, Quick Presets, Waitlist, Sunday Reset) ---- */
-.yd-secto-modes { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .yd-secto-buffer { pointer-events: none; }
 
 .yd-btn.is-lowbat-active {
@@ -1709,53 +1732,9 @@ svg { pointer-events: none; flex-shrink: 0; }
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
 }
 
-/* ---------- v5.5 Google Sign-In, Google Calendar & Multi-Platform Smart Sync ---------- */
+/* ---------- v5.5–v5.6.1 Calendar .ics & Multi-Platform Smart Sync ---------- */
 .yd-gcal-card {
-  border-top: 2px solid color-mix(in srgb, #4285f4 55%, var(--border));
-}
-.yd-btn-google {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: #ffffff;
-  color: #1f1f1f;
-  border: 1px solid color-mix(in srgb, #1f1f1f 18%, var(--border));
-  font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
-}
-.yd-btn-google:hover {
-  background: #f8fafc;
-  color: #111827;
-  border-color: #4285f4;
-  transform: translateY(-1px);
-}
-.yd-btn-google svg {
-  flex-shrink: 0;
-}
-.yd-setup-details {
-  margin-top: 10px;
-  padding: 9px 12px;
-  border-radius: 9px;
-  border: 1px dashed var(--border);
-  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
-}
-.yd-setup-details summary {
-  list-style: none;
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  line-height: 1.45;
-}
-.yd-setup-details summary::-webkit-details-marker {
-  display: none;
-}
-.yd-setup-details summary::before {
-  content: '▸';
-  font-size: 11px;
-  margin-top: 2px;
-  flex-shrink: 0;
-  transition: transform 0.16s var(--ease);
+  border-top: 2px solid color-mix(in srgb, #6abcf6 55%, var(--border));
 }
 .yd-form-row-btn {
   display: grid;
@@ -1767,31 +1746,6 @@ svg { pointer-events: none; flex-shrink: 0; }
   .yd-form-row-btn {
     grid-template-columns: 1fr;
   }
-}
-.yd-setup-details[open] summary::before {
-  transform: rotate(90deg);
-}
-.yd-setup-body {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.yd-setup-body code {
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  word-break: break-all;
-}
-.yd-gcal-ics-box {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
 }
 .yd-provider-pills {
   display: flex;
@@ -2546,15 +2500,11 @@ function createStarterState() {
       ],
     },
     google: {
-      clientId: '',
-      calendarId: 'primary',
       icsUrl: '',
-      email: '',
       lastSynced: '',
-      autoPull: true,
     },
     sync: {
-      provider: 'gdrive',
+      provider: 'github',
       autoSync: true,
       deviceName,
       ghToken: '',
@@ -2887,8 +2837,15 @@ function hydrateState(parsed) {
       ...(parsed.reminders || {}),
       custom: Array.isArray(parsed.reminders?.custom) ? parsed.reminders.custom : base.reminders.custom,
     },
-    google: { ...base.google, ...(parsed.google || {}) },
-    sync: { ...base.sync, ...(parsed.sync || {}) },
+    google: {
+      icsUrl: String(parsed.google?.icsUrl || base.google.icsUrl || ''),
+      lastSynced: String(parsed.google?.lastSynced || base.google.lastSynced || ''),
+    },
+    sync: {
+      ...base.sync,
+      ...(parsed.sync || {}),
+      provider: parsed.sync?.provider === 'supabase' ? 'supabase' : 'github',
+    },
     meta: {
       ...base.meta,
       ...(parsed.meta || {}),
@@ -2945,7 +2902,7 @@ function hydrateState(parsed) {
               location: String(ev.location || '').trim(),
               note: String(ev.note || '').trim(),
               color: String(ev.color || '#6abcf6'),
-              source: String(ev.source || 'google'),
+              source: String(ev.source || 'ics'),
             }))
         : [],
       tasks: Array.isArray(parsed.academics?.tasks) ? parsed.academics.tasks : base.academics.tasks,
@@ -2986,8 +2943,15 @@ function createFreshEmptyState(existing = null) {
       dismissedWelcome: true,
     },
     theme: { ...base.theme, ...(prev.theme || {}) },
-    google: { ...base.google, ...(prev.google || {}) },
-    sync: { ...base.sync, ...(prev.sync || {}) },
+    google: {
+      icsUrl: String(prev.google?.icsUrl || ''),
+      lastSynced: String(prev.google?.lastSynced || ''),
+    },
+    sync: {
+      ...base.sync,
+      ...(prev.sync || {}),
+      provider: prev.sync?.provider === 'supabase' ? 'supabase' : 'github',
+    },
     reminders: {
       ...base.reminders,
       ...(prev.reminders || {}),
@@ -4982,229 +4946,13 @@ function renderQrSvg(text, { size = 188, label = 'QR Code' } = {}) {
 
 /* ==== src/core/gcal.js ==== */
 /* ==========================================================================
-   YUJIN's Desk v5.5 — Google Sign-In, Google Calendar 2-Way Sync,
-   Google Drive Private AppData Sync & RFC-5545 .ics Calendar Parser
-   - Zero external npm dependencies (100% pure browser + Rust desktop safe)
-   - Never stores access tokens inside localStorage or cloud sync snapshots
+   YUJIN's Desk v5.6.1 — Zero-Setup Calendar .ics Parser & 1-Tap Event Links
+   - 100% pure offline RFC-5545 .ics parser (one-off + weekly RRULE support)
+   - Works identically across Windows .exe, Android .apk & Web (zero OAuth!)
    ========================================================================== */
-
-const GCAL_SESS_KEY = 'yujin_google_sess_v1';
-const GOOGLE_SCOPES = [
-  'openid',
-  'email',
-  'profile',
-  'https://www.googleapis.com/auth/calendar.events',
-  'https://www.googleapis.com/auth/drive.appdata',
-].join(' ');
-
-const GCAL_COLOR_MAP = {
-  '1': '#7986cb',  // Lavender
-  '2': '#67d494',  // Sage
-  '3': '#a48bf4',  // Grape
-  '4': '#f48eae',  // Flamingo
-  '5': '#ecb44a',  // Banana
-  '6': '#e58f48',  // Tangerine
-  '7': '#55d2c4',  // Peacock
-  '8': '#94a3b8',  // Graphite
-  '9': '#6abcf6',  // Blueberry
-  '10': '#34d399', // Basil
-  '11': '#f87171', // Tomato
-};
 
 const GCAL_WD_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const GCAL_BYDAY_MAP = { MO: 'Mon', TU: 'Tue', WE: 'Wed', TH: 'Thu', FR: 'Fri', SA: 'Sat', SU: 'Sun' };
-
-let gcalMemSession = null;
-function getGoogleSession() {
-  if (!gcalMemSession) {
-    try {
-      const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(GCAL_SESS_KEY) : null;
-      if (raw) gcalMemSession = JSON.parse(raw);
-    } catch (_) {}
-  }
-  if (gcalMemSession && Number(gcalMemSession.expiresAt || 0) <= Date.now() + 30_000) {
-    gcalMemSession = null;
-    try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(GCAL_SESS_KEY); } catch (_) {}
-  }
-  return gcalMemSession;
-}
-function setGoogleSession(sess) {
-  gcalMemSession = sess || null;
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      if (sess) sessionStorage.setItem(GCAL_SESS_KEY, JSON.stringify(sess));
-      else sessionStorage.removeItem(GCAL_SESS_KEY);
-    }
-  } catch (_) {}
-}
-function clearGoogleSession() {
-  setGoogleSession(null);
-}
-function isGoogleSignedIn() {
-  return Boolean(getGoogleSession()?.accessToken);
-}
-function getOAuthEnvironmentInfo() {
-  if (typeof window === 'undefined' || !window.location) {
-    return { canPopupOAuth: false, origin: '', redirectUri: '', envLabel: 'Offline Runtime', hint: 'Use .ics import or transfer code.' };
-  }
-  const proto = window.location.protocol;
-  const origin = window.location.origin || '';
-  const isLoopback = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(origin);
-  const isHttps = proto === 'https:';
-  const canPopupOAuth = isHttps || isLoopback;
-  const redirectUri = isLoopback ? `${origin}/oauth/callback` : `${origin}${window.location.pathname || '/'}`;
-  const envLabel = isLoopback
-    ? `Desktop Loopback (${origin})`
-    : (isHttps ? `Secure Web (${origin})` : 'Offline File / Android WebView');
-  const hint = canPopupOAuth
-    ? `Add "${origin}" as an Authorized JavaScript Origin (and "${redirectUri}" as Authorized Redirect URI) in Google Cloud Console.`
-    : 'Android WebView & local file:// block Google OAuth popups directly — use the 0-setup Google Calendar .ics Import + Encrypted Sync below, or sign in via your Desktop/Web browser!';
-  return { canPopupOAuth, origin, redirectUri, envLabel, hint };
-}
-
-function gcalLoadGisScript() {
-  return new Promise((resolve, reject) => {
-    if (typeof window === 'undefined' || typeof document === 'undefined') {
-      reject(new Error('No browser document available'));
-      return;
-    }
-    if (window.google?.accounts?.oauth2?.initTokenClient) {
-      resolve(window.google.accounts.oauth2);
-      return;
-    }
-    const existing = document.querySelector('script[data-yujin-gis="1"]');
-    if (existing) {
-      existing.addEventListener('load', () => resolve(window.google?.accounts?.oauth2), { once: true });
-      existing.addEventListener('error', () => reject(new Error('GIS script failed to load')), { once: true });
-      return;
-    }
-    const s = document.createElement('script');
-    s.src = 'https://accounts.google.com/gsi/client';
-    s.async = true;
-    s.defer = true;
-    s.dataset.yujinGis = '1';
-    const timer = setTimeout(() => reject(new Error('Google Sign-In script timed out (check internet)')), 8000);
-    s.onload = () => {
-      clearTimeout(timer);
-      if (window.google?.accounts?.oauth2?.initTokenClient) resolve(window.google.accounts.oauth2);
-      else reject(new Error('Google Identity Services unavailable'));
-    };
-    s.onerror = () => {
-      clearTimeout(timer);
-      reject(new Error('Could not reach accounts.google.com (offline?)'));
-    };
-    document.head.appendChild(s);
-  });
-}
-
-function gcalPopupOAuthFallback(clientId, redirectUri) {
-  return new Promise((resolve, reject) => {
-    const stateTok = `yd_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-    const params = new URLSearchParams({
-      client_id: clientId,
-      redirect_uri: redirectUri,
-      response_type: 'token',
-      scope: GOOGLE_SCOPES,
-      include_granted_scopes: 'true',
-      prompt: 'select_account',
-      state: stateTok,
-    });
-    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
-    const popup = window.open(authUrl, 'yujin_google_oauth', 'width=500,height=640,noopener=no');
-    if (!popup) {
-      reject(new Error('Popup was blocked by browser — allow popups for this app and retry.'));
-      return;
-    }
-
-    let settled = false;
-    const finish = (err, val) => {
-      if (settled) return;
-      settled = true;
-      window.removeEventListener('message', onMsg);
-      clearInterval(poll);
-      try { if (!popup.closed) popup.close(); } catch (_) {}
-      if (err) reject(err);
-      else resolve(val);
-    };
-
-    const onMsg = (ev) => {
-      if (ev.origin !== window.location.origin) return;
-      if (ev.data?.type !== 'yujin-google-oauth') return;
-      const hashParams = new URLSearchParams(String(ev.data.hash || '').replace(/^#/, ''));
-      const err = hashParams.get('error');
-      if (err) {
-        finish(new Error(`Google Sign-In cancelled or denied (${err}).`));
-        return;
-      }
-      const token = hashParams.get('access_token');
-      const expiresIn = Number(hashParams.get('expires_in') || 3500);
-      if (token) finish(null, { access_token: token, expires_in: expiresIn });
-      else finish(new Error('No access token returned by Google.'));
-    };
-
-    window.addEventListener('message', onMsg);
-    const poll = setInterval(() => {
-      if (popup.closed) finish(new Error('Sign-in window was closed before completing.'));
-    }, 500);
-  });
-}
-async function signInWithGoogle(clientId) {
-  const cleanId = String(clientId || '').trim();
-  if (!cleanId) {
-    throw new Error('Paste your Google OAuth Client ID first (see the 2-minute setup guide below).');
-  }
-  const env = getOAuthEnvironmentInfo();
-  if (!env.canPopupOAuth) {
-    throw new Error(env.hint);
-  }
-
-  let tokResp = null;
-  try {
-    const oauth2 = await gcalLoadGisScript();
-    tokResp = await new Promise((resolve, reject) => {
-      const client = oauth2.initTokenClient({
-        client_id: cleanId,
-        scope: GOOGLE_SCOPES,
-        callback: (resp) => {
-          if (resp?.error) reject(new Error(`Google Sign-In error: ${resp.error_description || resp.error}`));
-          else if (resp?.access_token) resolve(resp);
-          else reject(new Error('Google did not return an access token.'));
-        },
-        error_callback: (err) => reject(new Error(err?.message || 'Google Sign-In popup closed.')),
-      });
-      client.requestAccessToken({ prompt: 'select_account' });
-    });
-  } catch (gisErr) {
-    // Fallback to standard OAuth 2.0 loopback popup when GIS cannot initialize
-    if (/accounts\.google\.com|unavailable|timed out/i.test(String(gisErr?.message || ''))) {
-      tokResp = await gcalPopupOAuthFallback(cleanId, env.redirectUri);
-    } else {
-      throw gisErr;
-    }
-  }
-
-  const accessToken = tokResp.access_token;
-  const expiresAt = Date.now() + Math.max(600, Number(tokResp.expires_in || 3500)) * 1000;
-
-  let profile = { email: 'Signed-in Google Account', name: 'Google User', picture: '' };
-  try {
-    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    if (res.ok) {
-      const u = await res.json();
-      profile = {
-        email: String(u.email || profile.email),
-        name: String(u.name || profile.name),
-        picture: String(u.picture || ''),
-      };
-    }
-  } catch (_) {}
-
-  const session = { accessToken, expiresAt, ...profile };
-  setGoogleSession(session);
-  return session;
-}
 
 function gcalPad2(n) {
   return String(n).padStart(2, '0');
@@ -5217,149 +4965,7 @@ function gcalLocalDateISO(d) {
 function gcalLocalHHMM(d) {
   return `${gcalPad2(d.getHours())}:${gcalPad2(d.getMinutes())}`;
 }
-async function pullGoogleCalendarEvents(accessToken, { calendarId = 'primary', daysAhead = 14 } = {}) {
-  if (!accessToken) throw new Error('Sign in with Google first.');
-  const now = new Date();
-  const timeMin = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 2, 0, 0, 0).toISOString();
-  const timeMax = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysAhead, 23, 59, 59).toISOString();
-  const qs = new URLSearchParams({
-    singleEvents: 'true',
-    orderBy: 'startTime',
-    timeMin,
-    timeMax,
-    maxResults: '120',
-  });
-  const res = await fetch(
-    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?${qs.toString()}`,
-    { headers: { Authorization: `Bearer ${accessToken}` } },
-  );
-  if (res.status === 401) {
-    clearGoogleSession();
-    throw new Error('Google session expired — tap Sign in with Google again.');
-  }
-  if (!res.ok) {
-    const txt = await res.text().catch(() => '');
-    throw new Error(`Google Calendar fetch failed (HTTP ${res.status}): ${txt.slice(0, 120)}`);
-  }
-  const data = await res.json();
-  const items = Array.isArray(data?.items) ? data.items : [];
-  const normalized = [];
 
-  for (const ev of items) {
-    if (!ev || ev.status === 'cancelled') continue;
-    const isAllDay = Boolean(ev.start?.date && !ev.start?.dateTime);
-    if (isAllDay) continue; // Sectograph plots timed sectors
-    const sDate = new Date(ev.start?.dateTime);
-    const eDate = new Date(ev.end?.dateTime || (sDate.getTime() + 60 * 60 * 1000));
-    if (Number.isNaN(sDate.getTime()) || Number.isNaN(eDate.getTime())) continue;
-    const dateIso = gcalLocalDateISO(sDate);
-    const startHHMM = gcalLocalHHMM(sDate);
-    let endHHMM = gcalLocalHHMM(eDate);
-    if (gcalLocalDateISO(eDate) !== dateIso || endHHMM <= startHHMM) {
-      endHHMM = '23:55';
-    }
-    normalized.push({
-      id: `gc_${String(ev.id || '').slice(0, 32)}`,
-      gcalId: String(ev.id || ''),
-      title: String(ev.summary || 'Google Calendar Event').trim(),
-      date: dateIso,
-      day: GCAL_WD_NAMES[sDate.getDay()],
-      start: startHHMM,
-      end: endHHMM,
-      location: String(ev.location || '').trim(),
-      note: String(ev.description || '').replace(/<[^>]+>/g, '').trim().slice(0, 140),
-      color: GCAL_COLOR_MAP[String(ev.colorId || '')] || '#6abcf6',
-      source: 'google',
-    });
-  }
-  return normalized;
-}
-async function pushDeskToGoogleCalendar(state, accessToken, { calendarId = 'primary' } = {}) {
-  if (!accessToken) throw new Error('Sign in with Google first.');
-  const now = new Date();
-  const todayStr = gcalLocalDateISO(now);
-  const todayWd = GCAL_WD_NAMES[now.getDay()];
-
-  // Fetch existing Google events tagged with yujinDeskId today to avoid duplicates
-  const existingIds = new Set();
-  try {
-    const qs = new URLSearchParams({
-      singleEvents: 'true',
-      timeMin: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).toISOString(),
-      timeMax: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 23, 59, 59).toISOString(),
-    });
-    const listRes = await fetch(
-      `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?${qs.toString()}`,
-      { headers: { Authorization: `Bearer ${accessToken}` } },
-    );
-    if (listRes.ok) {
-      const data = await listRes.json();
-      for (const ev of (data.items || [])) {
-        const tag = ev?.extendedProperties?.private?.yujinDeskId;
-        if (tag) existingIds.add(tag);
-      }
-    }
-  } catch (_) {}
-
-  const tzOffsetMins = -now.getTimezoneOffset();
-  const sign = tzOffsetMins >= 0 ? '+' : '-';
-  const absOff = Math.abs(tzOffsetMins);
-  const tzStr = `${sign}${gcalPad2(Math.floor(absOff / 60))}:${gcalPad2(absOff % 60)}`;
-
-  const toPush = [];
-  for (const c of (state.academics?.schedule || [])) {
-    if (c.day !== todayWd || c.cancelledToday || !c.start || !c.end) continue;
-    const key = `${c.id}_${todayStr}`;
-    if (existingIds.has(key)) continue;
-    toPush.push({
-      key,
-      summary: `${c.code} — ${c.title || c.code}`,
-      location: c.room || c.mode || '',
-      description: [c.prof, c.note, "Synced from YUJIN's Desk"].filter(Boolean).join(' · '),
-      start: `${todayStr}T${c.start}:00${tzStr}`,
-      end: `${todayStr}T${c.end}:00${tzStr}`,
-    });
-  }
-  for (const b of (state.academics?.timeBlocks || [])) {
-    if ((b.day !== todayWd && b.day !== 'Daily') || !b.start || !b.end) continue;
-    const key = `${b.id}_${todayStr}`;
-    if (existingIds.has(key)) continue;
-    toPush.push({
-      key,
-      summary: b.title,
-      location: b.tag || 'Time Block',
-      description: [b.note, "Synced from YUJIN's Desk"].filter(Boolean).join(' · '),
-      start: `${todayStr}T${b.start}:00${tzStr}`,
-      end: `${todayStr}T${b.end}:00${tzStr}`,
-    });
-  }
-
-  let created = 0;
-  for (const item of toPush) {
-    const res = await fetch(
-      `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          summary: item.summary,
-          location: item.location,
-          description: item.description,
-          start: { dateTime: item.start },
-          end: { dateTime: item.end },
-          extendedProperties: { private: { yujinDeskId: item.key } },
-        }),
-      },
-    );
-    if (res.ok) created++;
-  }
-  return { created, skipped: existingIds.size };
-}
-
-/* ---------- RFC-5545 .ics Calendar Parser (0-Setup Offline & Android Friendly!) ---------- */
 function gcalParseIcsTimestamp(rawVal) {
   const clean = String(rawVal || '').trim();
   const m = clean.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z)?$/);
@@ -5390,7 +4996,6 @@ function parseIcsCalendar(icsText) {
   if (!/BEGIN:VEVENT/i.test(raw)) {
     throw new Error('No calendar events (VEVENT) found in that .ics file.');
   }
-  // Unfold folded RFC-5545 lines (CRLF + space/tab)
   const unfolded = raw.replace(/\r?\n[ \t]/g, '');
   const blocks = unfolded.split(/BEGIN:VEVENT/i).slice(1);
   const nowMs = Date.now();
@@ -5434,7 +5039,6 @@ function parseIcsCalendar(icsText) {
     };
     const endHHMM = eParsed.hhmm > sParsed.hhmm ? eParsed.hhmm : '23:55';
 
-    // Handle recurring weekly events cleanly (maps onto recurring days on Sectograph!)
     if (rrule.includes('FREQ=WEEKLY')) {
       const byMatch = rrule.match(/BYDAY=([A-Z,]+)/);
       const days = byMatch
@@ -5457,7 +5061,6 @@ function parseIcsCalendar(icsText) {
       return;
     }
 
-    // One-off timed event within window (-3d .. +21d)
     if (sParsed.ms >= minMs && sParsed.ms <= maxMs) {
       events.push({
         id: `ics_${(uidVal || idx).toString().slice(0, 24)}`,
@@ -5481,7 +5084,7 @@ function parseIcsCalendar(icsText) {
 }
 async function fetchIcsFeedUrl(url) {
   const clean = String(url || '').trim();
-  if (!/^https?:\/\//i.test(clean)) throw new Error('Enter a valid https:// Google Calendar Secret .ics URL.');
+  if (!/^https?:\/\//i.test(clean)) throw new Error('Enter a valid https:// calendar .ics feed URL.');
   const res = await fetch(clean);
   if (!res.ok) throw new Error(`Could not fetch .ics feed (HTTP ${res.status}).`);
   const txt = await res.text();
@@ -5489,112 +5092,28 @@ async function fetchIcsFeedUrl(url) {
 }
 function buildGoogleCalendarTemplateUrl({ title, date, start, end, location = '', details = '' }) {
   const dStr = (date || gcalLocalDateISO(new Date())).replace(/-/g, '');
-  const sStr = String(start || '09:00').replace(':', '') + '00';
-  const eStr = String(end || '10:00').replace(':', '') + '00';
-  const params = new URLSearchParams({
+  const sClean = String(start || '09:00').replace(/:/g, '').slice(0, 4).padEnd(4, '0');
+  const eClean = String(end || '10:00').replace(/:/g, '').slice(0, 4).padEnd(4, '0');
+  const qs = new URLSearchParams({
     action: 'TEMPLATE',
-    text: String(title || "YUJIN's Desk Event"),
-    dates: `${dStr}T${sStr}/${dStr}T${eStr}`,
+    text: String(title || "YUJIN's Desk Block"),
+    dates: `${dStr}T${sClean}00/${dStr}T${eClean}00`,
     location: String(location || ''),
     details: String(details || "Added from YUJIN's Desk"),
   });
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
-}
-
-/* ---------- Google Drive Private AppData Folder Backend (For Multi-Platform Sync!) ---------- */
-const GDRIVE_SYNC_FILENAME = 'yujins-desk-sync.json';
-
-async function gdriveFindAppDataFileId(accessToken) {
-  const qs = new URLSearchParams({
-    spaces: 'appDataFolder',
-    q: `name='${GDRIVE_SYNC_FILENAME}' and trashed=false`,
-    fields: 'files(id, modifiedTime)',
-    pageSize: '5',
-  });
-  const res = await fetch(`https://www.googleapis.com/drive/v3/files?${qs.toString()}`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  if (res.status === 401) {
-    clearGoogleSession();
-    throw new Error('Google session expired — tap Sign in with Google again.');
-  }
-  if (!res.ok) throw new Error(`Google Drive lookup failed (HTTP ${res.status})`);
-  const data = await res.json();
-  return data?.files?.[0] || null;
-}
-async function gdrivePullSnapshot(accessToken) {
-  const fileMeta = await gdriveFindAppDataFileId(accessToken);
-  if (!fileMeta?.id) return null;
-  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileMeta.id)}?alt=media`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  if (!res.ok) throw new Error(`Google Drive pull failed (HTTP ${res.status})`);
-  const payload = await res.json();
-  const remoteUpdatedAt = Math.max(
-    Number(payload?.meta?.updatedAt) || 0,
-    fileMeta.modifiedTime ? Date.parse(fileMeta.modifiedTime) || 0 : 0,
-  );
-  return { payload, remoteUpdatedAt, fileId: fileMeta.id };
-}
-async function gdrivePushSnapshot(accessToken, safePayload) {
-  const existing = await gdriveFindAppDataFileId(accessToken);
-  const bodyJson = JSON.stringify(safePayload);
-
-  if (existing?.id) {
-    const res = await fetch(
-      `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existing.id)}?uploadType=media`,
-      {
-        method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: bodyJson,
-      },
-    );
-    if (!res.ok) throw new Error(`Google Drive update failed (HTTP ${res.status})`);
-    return existing.id;
-  }
-
-  // Create new hidden file inside private appDataFolder using multipart/related
-  const boundary = `yujin_desk_${Date.now()}`;
-  const metadata = JSON.stringify({ name: GDRIVE_SYNC_FILENAME, parents: ['appDataFolder'] });
-  const multipart = [
-    `--${boundary}`,
-    'Content-Type: application/json; charset=UTF-8',
-    '',
-    metadata,
-    `--${boundary}`,
-    'Content-Type: application/json',
-    '',
-    bodyJson,
-    `--${boundary}--`,
-  ].join('\r\n');
-
-  const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': `multipart/related; boundary=${boundary}`,
-    },
-    body: multipart,
-  });
-  if (!res.ok) throw new Error(`Google Drive create failed (HTTP ${res.status})`);
-  const created = await res.json();
-  return created?.id || '';
+  return `https://calendar.google.com/calendar/render?${qs.toString()}`;
 }
 
 
 /* ==== src/core/sync.js ==== */
 /* ==========================================================================
-   YUJIN's Desk v5.5 — Conflict-Free Multi-Platform Sync Engine
+   YUJIN's Desk v5.6.1 — Conflict-Free Multi-Platform Sync Engine
    (Windows .exe ↔ Android .apk ↔ Web)
-   1. Google Drive Private AppData Sync (Recommended — 1 Sign-In with Google!)
-   2. Private GitHub Gist Sync (Free, zero SQL, auto-creates secret Gist)
-   3. Free Supabase PostgREST Sync (Real-time table snapshot)
-   4. True Record-Level Smart Merge (CRDT-style union for habits, moods, tasks,
+   1. Private GitHub Gist Sync (Recommended — free, zero SQL, auto-creates secret Gist)
+   2. Free Supabase PostgREST Sync (Real-time table snapshot)
+   3. True Record-Level Smart Merge (CRDT-style union for habits, moods, tasks,
       transactions, notes, time blocks & schedules — never clobbers other device!)
-   5. Offline 1-Tap Desk Transfer Code (YJD-DESK1.) + Pairing Code (YUJIN-PAIR:)
+   4. Offline 1-Tap Desk Transfer Code (YJD-DESK1.) + Pairing Code/QR (YUJIN-PAIR:)
    ========================================================================== */
 const SUPABASE_SQL_SETUP = `-- Run once in Supabase SQL Editor (free tier works great):
 create table if not exists public.mingming_sync (
@@ -5617,9 +5136,6 @@ function nowTimeLabel() {
 }
 function isSyncConfigured(state) {
   const s = state?.sync || {};
-  if (s.provider === 'gdrive') {
-    return Boolean(getGoogleSession()?.accessToken);
-  }
   if (s.provider === 'supabase') {
     return Boolean(s.url && s.anonKey && s.syncId);
   }
@@ -5757,12 +5273,10 @@ function smartMergeStates(localState, remotePayload, remoteUpdatedAtMs = 0) {
     custom: syncMergeById(localState?.reminders?.custom, remotePayload?.reminders?.custom, delSet, preferRemote),
   };
 
-  // Preserve local device credentials & Google config cleanly
+  // Preserve local calendar .ics feed URL cleanly
   baseObj.google = {
-    ...(remotePayload?.google || {}),
-    ...(localState?.google || {}),
-    clientId: localState?.google?.clientId || remotePayload?.google?.clientId || '',
     icsUrl: localState?.google?.icsUrl || remotePayload?.google?.icsUrl || '',
+    lastSynced: localState?.google?.lastSynced || remotePayload?.google?.lastSynced || '',
   };
 
   const ts = nowTimeLabel();
@@ -5934,41 +5448,15 @@ async function fetchFromSupabaseRaw(state) {
   return { payload, remoteUpdatedAt };
 }
 
-/* ---------- Google Drive AppData Backend ---------- */
-async function pushToGoogleDrive(state) {
-  const sess = getGoogleSession();
-  if (!sess?.accessToken) {
-    throw new Error('Sign in with Google first to sync via your private Google Drive AppData folder.');
-  }
-  const safePayload = makeSanitizedPayload(state);
-  await gdrivePushSnapshot(sess.accessToken, safePayload);
-  const ts = nowTimeLabel();
-  if (state.sync) {
-    state.sync.lastSynced = ts;
-    state.sync.lastSyncedAt = Date.now();
-  }
-  return ts;
-}
-
-async function fetchFromGoogleDrive() {
-  const sess = getGoogleSession();
-  if (!sess?.accessToken) {
-    throw new Error('Sign in with Google first to pull from Google Drive AppData.');
-  }
-  return gdrivePullSnapshot(sess.accessToken);
-}
-
 /* ---------- Unified Public Sync API ---------- */
 async function pushStateToCloud(state) {
-  if (state.sync?.provider === 'gdrive') return pushToGoogleDrive(state);
   if (state.sync?.provider === 'supabase') return pushToSupabaseRaw(state);
   return pushToGitHubGist(state);
 }
 async function pullStateFromCloud(state) {
-  let remote = null;
-  if (state.sync?.provider === 'gdrive') remote = await fetchFromGoogleDrive();
-  else if (state.sync?.provider === 'supabase') remote = await fetchFromSupabaseRaw(state);
-  else remote = await fetchFromGitHubGist(state);
+  const remote = state.sync?.provider === 'supabase'
+    ? await fetchFromSupabaseRaw(state)
+    : await fetchFromGitHubGist(state);
 
   if (!remote || !remote.payload) {
     throw new Error('No cloud snapshot found yet. Sync from one device first!');
@@ -5983,13 +5471,12 @@ async function pullStateFromCloud(state) {
  */
 async function smartSync(state) {
   if (!isSyncConfigured(state)) {
-    throw new Error('Sign in with Google (Drive AppData) or configure GitHub Gist / Supabase first.');
+    throw new Error('Configure GitHub Private Gist or Supabase first.');
   }
 
-  let remote = null;
-  if (state.sync?.provider === 'gdrive') remote = await fetchFromGoogleDrive();
-  else if (state.sync?.provider === 'supabase') remote = await fetchFromSupabaseRaw(state);
-  else remote = await fetchFromGitHubGist(state);
+  const remote = state.sync?.provider === 'supabase'
+    ? await fetchFromSupabaseRaw(state)
+    : await fetchFromGitHubGist(state);
 
   if (!remote || !remote.payload) {
     const time = await pushStateToCloud(state);
@@ -6011,20 +5498,15 @@ async function smartSync(state) {
 /* ---------- 1-Tap Cross-Device Pairing Code (Credentials Only) ---------- */
 function createPairingCode(state) {
   const s = state?.sync || {};
-  const gCid = state?.google?.clientId || '';
   const gIcs = state?.google?.icsUrl || '';
 
   let bundle = null;
-  if (s.provider === 'gdrive' && (gCid || gIcs)) {
-    bundle = { p: 'gdrive', gc: gCid, gi: gIcs, a: s.autoSync !== false };
-  } else if (s.provider === 'supabase' && s.url && s.anonKey && s.syncId) {
-    bundle = { p: 'supabase', u: s.url, k: s.anonKey, i: s.syncId, gc: gCid, gi: gIcs, a: s.autoSync !== false };
+  if (s.provider === 'supabase' && s.url && s.anonKey && s.syncId) {
+    bundle = { p: 'supabase', u: s.url, k: s.anonKey, i: s.syncId, gi: gIcs, a: s.autoSync !== false };
   } else if (s.ghToken) {
-    bundle = { p: 'github', t: s.ghToken, g: s.gistId || '', gc: gCid, gi: gIcs, a: s.autoSync !== false };
-  } else if (gCid || gIcs) {
-    bundle = { p: 'gdrive', gc: gCid, gi: gIcs, a: s.autoSync !== false };
+    bundle = { p: 'github', t: s.ghToken, g: s.gistId || '', gi: gIcs, a: s.autoSync !== false };
   } else {
-    throw new Error('Connect Google Sign-In, GitHub Gist, or Supabase first before creating a Pairing Code.');
+    throw new Error('Configure GitHub Private Gist or Supabase first before creating a Pairing Code.');
   }
 
   const json = JSON.stringify(bundle);
@@ -6050,12 +5532,8 @@ function parsePairingCode(rawCode = '') {
   }
   const data = JSON.parse(json);
   const googlePatch = {
-    ...(data.gc ? { clientId: String(data.gc) } : {}),
     ...(data.gi ? { icsUrl: String(data.gi) } : {}),
   };
-  if (data.p === 'gdrive') {
-    return { provider: 'gdrive', autoSync: data.a !== false, _google: googlePatch };
-  }
   if (data.p === 'supabase' && data.u && data.k && data.i) {
     return {
       provider: 'supabase',
@@ -6982,8 +6460,8 @@ function renderSectographCard(state, snap, ui) {
 
   return `
     <section class="yd-card yd-notch yd-secto-card">
-      <div class="yd-card-head">
-        <div class="yd-grow">
+      <div class="yd-secto-head">
+        <div class="yd-secto-head-info">
           <div class="yd-label yd-accent-text">SECTOGRAPH · CHRONOGRAPH DAY PLANNER</div>
           <div class="yd-caption yd-muted" id="yd-secto-status">${statusLine}</div>
         </div>
@@ -7131,8 +6609,8 @@ function renderSectographCard(state, snap, ui) {
               + Time Block${isScrubbing ? ` (${sectoFmtShortClock(refMins)})` : ''}
             </button>
             <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="open-add-class">+ Class</button>
-            <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="nav" data-tab="desk" data-sub="sync">
-              ${totalGcalCount ? `GCal (${totalGcalCount})` : 'Google Cal'}
+            <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="nav" data-tab="desk" data-sub="account">
+              ${totalGcalCount ? `Cal (${totalGcalCount})` : 'Calendar .ics'}
             </button>
             <button type="button" class="yd-link-btn yd-muted" data-action="nav" data-tab="schedule">Full Schedule →</button>
           </div>
@@ -9237,8 +8715,8 @@ function renderNotesView(state, snap, ui) {
 
 /* ==== src/modules/desk.js ==== */
 /* ==========================================================================
-   YUJIN's Desk v5.6 — You (Account, Sign-In, Preferences & Studio):
-     1. Account & Sync (Profile, App Configuration, Google Sign-In, Smart Sync, QR & Data)
+   YUJIN's Desk v5.6.1 — You (Account, Preferences, Sync & Studio):
+     1. Account & Sync (Profile, App Configuration, Calendar .ics Import, Smart Sync, QR & Data)
      2. Themes & Time-of-Day Ambient Lighting
      3. Zero-Crackle 9-Track Music Jukebox + 6-Color Noise Lab + Sound & Motion
      4. Outside-the-App Reminders (Android, Windows Rust, Browser)
@@ -9568,10 +9046,9 @@ function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}, share
     const sy = state.sync || {};
     const gc = state.google || {};
     const st = state.settings || {};
-    const gSess = getGoogleSession();
-    const oauthEnv = getOAuthEnvironmentInfo();
+    const syncConnected = isSyncConfigured(state);
     const gcalCount = (state.academics?.gcalEvents || []).length;
-    const activeProvider = sy.provider || 'gdrive';
+    const activeProvider = sy.provider === 'supabase' ? 'supabase' : 'github';
     const ownerName = String(st.deskOwner || 'YUJIN').trim() || 'YUJIN';
     const ownerInitial = ownerName.slice(0, 1).toUpperCase();
     const courseLabel = String(st.profileCourse || 'BSCS · PUP').trim();
@@ -9579,23 +9056,22 @@ function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}, share
     const curSym = st.currency || '₱';
     const scaleVal = st.gradeScale || 'pup';
     const bufVal = Number(st.commuteBufferMins ?? 45);
-
-    const googleGIcon = `<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.9-5H1.1v3.1C3.1 21.3 7.2 24 12 24z"/><path fill="#FBBC05" d="M5.1 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.7H1.1C.4 8.3 0 10.1 0 12s.4 3.7 1.1 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.2 0 3.1 2.7 1.1 6.7l4 3.1c1-2.9 3.7-5 6.9-5z"/></svg>`;
+    const providerLabel = activeProvider === 'supabase' ? 'Supabase' : 'GitHub Private Gist';
 
     bodyHtml = `
       <!-- 0. Your Profile & Core App Configuration -->
       <section class="yd-card yd-notch yd-you-hero">
         <div class="yd-you-head">
-          <div class="yd-you-avatar ${gSess ? 'is-connected' : ''}" aria-hidden="true">
+          <div class="yd-you-avatar ${syncConnected ? 'is-connected' : ''}" aria-hidden="true">
             <span>${esc(ownerInitial)}</span>
             <i class="yd-you-status-dot"></i>
           </div>
           <div class="yd-grow" style="min-width:0;">
             <div class="yd-row-gap yd-wrap">
               <div class="yd-hero-title">${esc(ownerName)}'s Desk</div>
-              <span class="yd-pill ${gSess ? 'yd-pill-good' : 'yd-pill-muted'}">${gSess ? 'GOOGLE CONNECTED' : 'LOCAL DESK'}</span>
+              <span class="yd-pill ${syncConnected ? 'yd-pill-good' : 'yd-pill-muted'}">${syncConnected ? 'CLOUD SYNCED' : 'LOCAL DESK'}</span>
             </div>
-            <div class="yd-caption yd-muted">${esc(gSess?.email || courseLabel || 'Personal Student Workspace')}${tagline ? ` · ${esc(tagline)}` : ''}</div>
+            <div class="yd-caption yd-muted">${esc(courseLabel || 'Personal Student Workspace')}${syncConnected ? ` · ${providerLabel}` : ''}${tagline ? ` · ${esc(tagline)}` : ''}</div>
           </div>
         </div>
 
@@ -9665,73 +9141,8 @@ function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}, share
         </div>
       </section>
 
-      <!-- 1. Google Sign-In & 2-Way Google Calendar Sync -->
-      <section class="yd-card yd-notch yd-gcal-card" id="yd-you-sync" style="margin-top:14px;">
-        <div class="yd-card-head">
-          <div class="yd-grow">
-            <div class="yd-label yd-accent-text">GOOGLE SIGN-IN · CALENDAR &amp; DRIVE SYNC</div>
-            <div class="yd-caption yd-muted">
-              ${gSess
-                ? `Signed in as <strong>${esc(gSess.email)}</strong> · ${gcalCount} calendar event${gcalCount === 1 ? '' : 's'} on Sectograph${gc.lastSynced ? ` · Synced ${esc(gc.lastSynced)}` : ''}`
-                : (gcalCount
-                    ? `${gcalCount} synced calendar event${gcalCount === 1 ? '' : 's'} cached offline on your Sectograph.`
-                    : 'Sign in with Google for 2-way Google Calendar ↔ Sectograph sync + private Google Drive backup.')}
-            </div>
-          </div>
-          <span class="yd-pill ${gSess ? 'yd-pill-good' : 'yd-pill-muted'}">${gSess ? 'CONNECTED' : 'OFFLINE'}</span>
-        </div>
-
-        <div class="yd-row-gap yd-wrap" style="margin-top:12px;">
-          ${gSess ? `
-            <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="google-pull-cal">Pull Google Calendar</button>
-            <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="google-push-cal">Push Today → GCal</button>
-            <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="google-signout">Sign Out</button>
-          ` : `
-            <button type="button" class="yd-btn yd-btn-google yd-btn-sm" data-action="google-signin">
-              ${googleGIcon} <span>Sign in with Google</span>
-            </button>
-          `}
-          ${gcalCount > 0 ? `<button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="clear-gcal-events">Clear (${gcalCount})</button>` : ''}
-        </div>
-
-        <form class="yd-form-stack" data-form="save-google-config" style="margin-top:12px;">
-          <div class="yd-form-row-btn">
-            <input class="yd-input yd-input-sm yd-mono" type="text" name="clientId" value="${esc(gc.clientId || '')}" placeholder="Google OAuth Web Client ID (xxxx.apps.googleusercontent.com)"/>
-            <button type="submit" class="yd-btn yd-btn-ghost yd-btn-sm">Save Client ID</button>
-          </div>
-        </form>
-
-        <details class="yd-setup-details">
-          <summary class="yd-caption yd-accent-text" style="cursor:pointer;font-weight:700;">First-time Google Sign-In setup (free, 2 mins) · Runtime: ${esc(oauthEnv.envLabel)}</summary>
-          <div class="yd-setup-body yd-caption yd-muted">
-            <div>1. Open <strong>console.cloud.google.com</strong> → Create free project → Enable <strong>Google Calendar API</strong> &amp; <strong>Google Drive API</strong>.</div>
-            <div>2. Go to <strong>APIs &amp; Services → Credentials → Create OAuth Client ID (Web application)</strong>.</div>
-            <div>3. Add your Authorized JavaScript Origin: <code class="yd-mono">${esc(oauthEnv.origin || 'http://127.0.0.1:47321')}</code>
-              ${oauthEnv.origin ? `<button type="button" class="yd-link-btn yd-accent-text" data-action="copy-oauth-origin" style="margin-left:6px;">Copy Origin</button>` : ''}
-            </div>
-            <div>4. Paste the Client ID above and click <strong>Sign in with Google</strong>!</div>
-            ${!oauthEnv.canPopupOAuth ? `<div class="yd-warn" style="margin-top:4px;">${esc(oauthEnv.hint)}</div>` : ''}
-          </div>
-        </details>
-
-        <div class="yd-gcal-ics-box">
-          <div class="yd-label yd-muted" style="margin-bottom:6px;">ZERO-SETUP GOOGLE CALENDAR .ICS SYNC (WORKS ON ANDROID APK &amp; OFFLINE!)</div>
-          <div class="yd-caption yd-muted" style="margin-bottom:8px;">In Google Calendar Settings → Export or copy your <em>Secret address in iCal format (.ics)</em> — plots straight onto your Sectograph!</div>
-          <div class="yd-row-gap yd-wrap" style="margin-bottom:8px;">
-            <label class="yd-btn yd-btn-ghost yd-btn-sm" style="cursor:pointer;">
-              Import Calendar (.ics file)
-              <input type="file" accept=".ics,text/calendar" data-action="import-gcal-ics" style="display:none;"/>
-            </label>
-          </div>
-          <form class="yd-form-row-btn" data-form="sync-gcal-ics-url">
-            <input class="yd-input yd-input-sm" type="url" name="icsUrl" value="${esc(gc.icsUrl || '')}" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"/>
-            <button type="submit" class="yd-btn yd-btn-ghost yd-btn-sm">Fetch .ics URL</button>
-          </form>
-        </div>
-      </section>
-
-      <!-- 2. Conflict-Free Multi-Platform Auto-Sync -->
-      <section class="yd-card yd-notch" style="margin-top:14px;">
+      <!-- 1. Conflict-Free Multi-Platform Auto-Sync -->
+      <section class="yd-card yd-notch" id="yd-you-sync" style="margin-top:14px;">
         <div class="yd-card-head">
           <div class="yd-grow">
             <div class="yd-label yd-accent-text">MULTI-PLATFORM SMART SYNC (WINDOWS · ANDROID · WEB)</div>
@@ -9745,32 +9156,54 @@ function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}, share
         </div>
 
         <div class="yd-provider-pills" style="margin-top:12px;">
-          <button type="button" class="yd-chip yd-chip-xs ${activeProvider === 'gdrive' ? 'is-active' : ''}" data-action="sync-provider" data-provider="gdrive">Google Drive (Recommended)</button>
-          <button type="button" class="yd-chip yd-chip-xs ${activeProvider === 'github' ? 'is-active' : ''}" data-action="sync-provider" data-provider="github">GitHub Private Gist</button>
+          <button type="button" class="yd-chip yd-chip-xs ${activeProvider === 'github' ? 'is-active' : ''}" data-action="sync-provider" data-provider="github">GitHub Private Gist (Recommended)</button>
           <button type="button" class="yd-chip yd-chip-xs ${activeProvider === 'supabase' ? 'is-active' : ''}" data-action="sync-provider" data-provider="supabase">Supabase</button>
         </div>
 
         <form class="yd-form-stack" data-form="save-sync" style="margin-top:10px;">
           <input type="hidden" name="provider" value="${esc(activeProvider)}"/>
           <input class="yd-input" type="text" name="deviceName" value="${esc(sy.deviceName || '')}" placeholder="Device name (e.g. YUJIN Windows, YUJIN Phone)"/>
-          ${activeProvider === 'gdrive' ? `
-            <div class="yd-caption yd-muted" style="padding:8px 10px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);">
-              Uses your private hidden <strong>Google Drive AppData folder</strong> (zero clutter in Drive, zero tokens to manage). ${gSess ? '<strong class="yd-good">Ready — tap Smart Sync above!</strong>' : 'Tap <strong>Sign in with Google</strong> above to activate.'}
-            </div>
-          ` : (activeProvider === 'supabase' ? `
+          ${activeProvider === 'supabase' ? `
             <input class="yd-input" type="url" name="url" value="${esc(sy.url || '')}" placeholder="Supabase Project URL"/>
             <input class="yd-input" type="password" name="anonKey" value="${esc(sy.anonKey || '')}" placeholder="Supabase Anon Key"/>
             <input class="yd-input" type="text" name="syncId" value="${esc(sy.syncId || '')}" placeholder="Shared Sync ID (e.g. yujin-desk)"/>
           ` : `
             <input class="yd-input" type="password" name="ghToken" value="${esc(sy.ghToken || '')}" placeholder="GitHub Personal Access Token (gist scope)"/>
             <input class="yd-input" type="text" name="gistId" value="${esc(sy.gistId || '')}" placeholder="Gist ID (leave blank to auto-create)"/>
-          `)}
+          `}
           <div class="yd-row-gap yd-wrap">
             <button class="yd-btn yd-btn-accent yd-btn-sm" type="submit">Save &amp; Smart Sync</button>
             <button class="yd-btn yd-btn-ghost yd-btn-sm" type="button" data-action="show-pairing-qr">${pixelIcon('qr', 14)} Pairing QR</button>
             <button class="yd-btn yd-btn-ghost yd-btn-sm" type="button" data-action="copy-pairing">Copy Pairing Code</button>
             <button class="yd-btn yd-btn-ghost yd-btn-sm" type="button" data-action="paste-pairing">Paste Pairing Code</button>
           </div>
+        </form>
+      </section>
+
+      <!-- 2. Zero-Setup Calendar .ics Import (Sectograph) -->
+      <section class="yd-card yd-notch yd-gcal-card" style="margin-top:14px;">
+        <div class="yd-card-head">
+          <div class="yd-grow">
+            <div class="yd-label yd-accent-text">CALENDAR .ICS IMPORT · SECTOGRAPH DIAL</div>
+            <div class="yd-caption yd-muted">
+              ${gcalCount
+                ? `${gcalCount} imported calendar event${gcalCount === 1 ? '' : 's'} plotted on your Sectograph${gc.lastSynced ? ` · Updated ${esc(gc.lastSynced)}` : ''}.`
+                : 'Zero sign-in required — import any Google, Apple, or Outlook .ics file or iCal URL straight onto your Sectograph.'}
+            </div>
+          </div>
+          <span class="yd-pill ${gcalCount > 0 ? 'yd-pill-good' : 'yd-pill-muted'}">${gcalCount > 0 ? `${gcalCount} EVENTS` : 'OFFLINE READY'}</span>
+        </div>
+
+        <div class="yd-row-gap yd-wrap" style="margin-top:12px;margin-bottom:8px;">
+          <label class="yd-btn yd-btn-accent yd-btn-sm" style="cursor:pointer;">
+            Import Calendar (.ics file)
+            <input type="file" accept=".ics,text/calendar" data-action="import-gcal-ics" style="display:none;"/>
+          </label>
+          ${gcalCount > 0 ? `<button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="clear-gcal-events">Clear (${gcalCount})</button>` : ''}
+        </div>
+        <form class="yd-form-row-btn" data-form="sync-gcal-ics-url">
+          <input class="yd-input yd-input-sm" type="url" name="icsUrl" value="${esc(gc.icsUrl || '')}" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"/>
+          <button type="submit" class="yd-btn yd-btn-ghost yd-btn-sm">Fetch .ics URL</button>
         </form>
       </section>
 
@@ -9810,7 +9243,7 @@ function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}, share
       <header class="yd-page-head">
         <div class="yd-grow">
           <h1 class="yd-title">You</h1>
-          <div class="yd-caption yd-muted">${esc(ownerTop)} · Account &amp; Sign-In · Preferences · Themes · Music &amp; Reminders</div>
+          <div class="yd-caption yd-muted">${esc(ownerTop)} · Profile &amp; Preferences · Multi-Platform Sync · Themes · Music &amp; Reminders</div>
         </div>
       </header>
 
@@ -9953,7 +9386,7 @@ async function mountApp(rootEl) {
           <div class="yd-brand-mark">${pixelIcon('today', 22)}</div>
           <div>
             <div class="yd-brand-name" id="yd-brand-name">YUJIN's Desk</div>
-            <div class="yd-brand-sub yd-label">RUST DESK v5.6</div>
+            <div class="yd-brand-sub yd-label">RUST DESK v5.6.1</div>
           </div>
         </div>
         <nav class="yd-side-nav" id="yd-side-nav"></nav>
@@ -10132,14 +9565,14 @@ async function mountApp(rootEl) {
     if (topTitleEl) topTitleEl.textContent = `${owner}'s Desk`;
     if (youInitEl) youInitEl.textContent = initial;
 
-    const gSess = getGoogleSession();
+    const syncReady = isSyncConfigured(state);
     if (youPillEl) {
-      youPillEl.classList.toggle('is-connected', Boolean(gSess));
+      youPillEl.classList.toggle('is-connected', syncReady);
       youPillEl.classList.toggle('is-active', ui.tab === 'desk');
     }
 
     if (syncPillEl && syncDotEl && syncTxtEl) {
-      const configured = isSyncConfigured(state);
+      const configured = syncReady;
       let mode = 'local';
       let txt = 'Local';
       if (ui.syncing) {
@@ -10158,8 +9591,8 @@ async function mountApp(rootEl) {
       syncPillEl.dataset.syncState = mode;
       syncTxtEl.textContent = txt;
       syncPillEl.title = configured
-        ? `Cloud Sync (${state.sync?.provider || 'gdrive'})${state.sync?.lastSynced ? ` · Last: ${state.sync.lastSynced}` : ''} — Tap to Smart Sync`
-        : 'Local-only offline mode — Tap to configure Google Drive / GitHub / Supabase sync in You';
+        ? `Cloud Sync (${state.sync?.provider === 'supabase' ? 'Supabase' : 'GitHub Gist'})${state.sync?.lastSynced ? ` · Last: ${state.sync.lastSynced}` : ''} — Tap to Smart Sync`
+        : 'Local-only offline mode — Tap to configure GitHub Private Gist or Supabase sync in You';
     }
     updateFloatingDock();
   }
@@ -10269,13 +9702,13 @@ async function mountApp(rootEl) {
 
   function renderNavs() {
     const dueCount = snap?.deadlines?.activeCount || 0;
-    const gSess = getGoogleSession();
+    const syncReady = isSyncConfigured(state);
     sideNavEl.innerHTML = DESK_SECTIONS.map((s) => `
       <button type="button" class="yd-nav-item ${ui.tab === s.id ? 'is-active' : ''}" data-action="nav" data-tab="${s.id}">
         <span class="yd-nav-ico">${pixelIcon(s.icon, 18)}</span>
         <span class="yd-nav-txt">${esc(s.label)}</span>
         ${s.id === 'tasks' && dueCount > 0 ? `<span class="yd-nav-badge">${dueCount}</span>` : ''}
-        ${s.id === 'desk' && gSess ? `<span class="yd-nav-online-dot" title="Google Connected"></span>` : ''}
+        ${s.id === 'desk' && syncReady ? `<span class="yd-nav-online-dot" title="Cloud Sync Active"></span>` : ''}
       </button>
     `).join('');
 
@@ -11512,14 +10945,14 @@ async function mountApp(rootEl) {
       { group: 'QUICK CREATE', title: 'Start 25m Focus Sprint', meta: 'Persistent focus bar across all tabs', kw: 'focus timer pomodoro sprint', run: () => { closeModal(); startFocusTimer(25, 'Deep Focus'); } },
       { group: 'QUICK CREATE', title: 'Toggle Low-Battery Day Mode', meta: state.settings?.lowBatteryMode ? 'Currently ON → show full desk' : 'Focus on top 2 essentials only', kw: 'low battery tired stressed calm', run: () => { closeModal(); state.settings.lowBatteryMode = !state.settings.lowBatteryMode; sound.tab(); persist({ resyncReminders: false }); renderView(); showToast(state.settings.lowBatteryMode ? 'Low-Battery Mode ON' : 'Full desk restored'); } },
       { group: 'QUICK CREATE', title: 'Open 5-Minute Sunday Reset', meta: '4-step weekly calm planning ritual', kw: 'sunday reset weekly review', run: () => { closeModal(); openModal('sunday-reset', { step: 1 }); } },
-      { group: 'QUICK CREATE', title: 'Smart Sync Now', meta: 'Conflict-free cross-device merge', kw: 'sync cloud google drive github supabase', run: () => { closeModal(); rootEl.querySelector('[data-action="sync-pill-click"]')?.click(); } },
+      { group: 'QUICK CREATE', title: 'Smart Sync Now', meta: 'Conflict-free cross-device merge', kw: 'sync cloud github gist supabase transfer', run: () => { closeModal(); rootEl.querySelector('[data-action="sync-pill-click"]')?.click(); } },
       { group: 'NAVIGATE', title: 'Go to Today', meta: 'Sectograph, Due Soon, Mood & Small Wins', kw: 'today home dashboard sectograph', run: () => { closeModal(); navigate('today'); } },
       { group: 'NAVIGATE', title: 'Go to Schedule', meta: 'Day & Pixel Week grid + Share Block', kw: 'schedule timetable classes', run: () => { closeModal(); navigate('schedule'); } },
       { group: 'NAVIGATE', title: 'Go to Grades & GWA', meta: 'PUP 1.00–5.00, Summer 2–6u, What Do I Need?', kw: 'grades gwa gpa target summer', run: () => { closeModal(); navigate('grades'); } },
       { group: 'NAVIGATE', title: 'Go to Tasks & Applications', meta: 'Priority queue, Split & Batch, Docs & Tips', kw: 'tasks applications docs tips', run: () => { closeModal(); navigate('tasks'); } },
       { group: 'NAVIGATE', title: 'Go to Money & Vault', meta: '1-Tap Expenses, 48h Waitlist, Budgets & Investments', kw: 'money finance budget expenses savings', run: () => { closeModal(); navigate('finance'); } },
       { group: 'NAVIGATE', title: 'Go to Notes, Journal & Better Me', meta: 'Tagged notes, 3-line journal & habit tracker', kw: 'notes journal mood habits growth', run: () => { closeModal(); navigate('notes'); } },
-      { group: 'NAVIGATE', title: 'Go to You (Account, Sign-In & Settings)', meta: 'Profile, Google Calendar, Sync, QR, Themes & Audio', kw: 'you account settings profile sign in google calendar sync preferences', run: () => { closeModal(); navigate('desk', 'account'); } },
+      { group: 'NAVIGATE', title: 'Go to You (Profile, Sync & Settings)', meta: 'Profile, Calendar .ics, Smart Sync, QR, Themes & Audio', kw: 'you account settings profile calendar ics sync preferences', run: () => { closeModal(); navigate('desk', 'account'); } },
       { group: 'THEME & AUDIO', title: 'Roll Theme Dice', meta: 'Generate a fresh WCAG-checked desk room', kw: 'theme dice random color palette', run: () => { closeModal(); rollThemeDice(); } },
       { group: 'THEME & AUDIO', title: 'Lighting: Golden Sunset', meta: 'Switch desk sky & window lighting', kw: 'sunset dusk lighting time of day', run: () => { closeModal(); state.settings.timeOverride = 'sunset'; sound.lamp(); applyTheme(state.theme); persist({ resyncReminders: false }); renderView(); } },
       { group: 'THEME & AUDIO', title: 'Lighting: Midnight', meta: 'Cozy night lamp ambiance', kw: 'midnight dark night lighting', run: () => { closeModal(); state.settings.timeOverride = 'midnight'; sound.lamp(); applyTheme(state.theme); persist({ resyncReminders: false }); renderView(); } },
@@ -12542,100 +11975,13 @@ async function mountApp(rootEl) {
       sound.click();
       persist({ resyncReminders: true });
       renderView();
-    } else if (action === 'google-signin') {
-      const clientId = String(state.google?.clientId || '').trim();
-      if (!clientId) {
-        const inp = viewEl.querySelector('form[data-form="save-google-config"] input[name="clientId"]');
-        if (inp) inp.focus();
-        showToast('Paste your free Google OAuth Client ID first (open the 2-min guide below, or use 0-setup .ics Import!).', { duration: 4800 });
-        return;
-      }
-      showToast('Opening Google Sign-In...');
-      try {
-        const sess = await signInWithGoogle(clientId);
-        if (!state.google) state.google = {};
-        state.google.email = sess.email || '';
-        sound.celebrate();
-        let pulledCount = 0;
-        try {
-          const pulled = await pullGoogleCalendarEvents(sess.accessToken, {
-            calendarId: state.google.calendarId || 'primary',
-          });
-          const keptIcs = (state.academics.gcalEvents || []).filter((e) => e.source === 'ics');
-          state.academics.gcalEvents = [...keptIcs, ...pulled];
-          state.google.lastSynced = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-          pulledCount = pulled.length;
-        } catch (_) {}
-        persist({ resyncReminders: true });
-        renderView();
-        showToast(
-          pulledCount > 0
-            ? `Signed in as ${sess.email} · Synced ${pulledCount} Google Calendar events!`
-            : `Signed in as ${sess.email}! Google Calendar & Drive Sync ready.`,
-          { duration: 4600 },
-        );
-      } catch (err) {
-        showToast(`Google Sign-In: ${err?.message || err}`, { duration: 5200 });
-      }
-    } else if (action === 'google-signout') {
-      clearGoogleSession();
-      sound.click();
-      renderView();
-      showToast('Signed out of Google (cached calendar events kept offline).');
-    } else if (action === 'google-pull-cal') {
-      const sess = getGoogleSession();
-      if (!sess?.accessToken) {
-        showToast('Sign in with Google first.');
-        return;
-      }
-      showToast('Pulling Google Calendar events...');
-      try {
-        const pulled = await pullGoogleCalendarEvents(sess.accessToken, {
-          calendarId: state.google?.calendarId || 'primary',
-        });
-        const keptIcs = (state.academics.gcalEvents || []).filter((e) => e.source === 'ics');
-        state.academics.gcalEvents = [...keptIcs, ...pulled];
-        if (!state.google) state.google = {};
-        state.google.lastSynced = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        sound.stamp();
-        persist({ resyncReminders: true });
-        renderView();
-        showToast(`Pulled ${pulled.length} event${pulled.length === 1 ? '' : 's'} onto your Sectograph!`);
-      } catch (err) {
-        renderView();
-        showToast(`Calendar pull failed: ${err?.message || err}`, { duration: 4800 });
-      }
-    } else if (action === 'google-push-cal') {
-      const sess = getGoogleSession();
-      if (!sess?.accessToken) {
-        showToast('Sign in with Google first.');
-        return;
-      }
-      showToast('Pushing today\'s schedule to Google Calendar...');
-      try {
-        const res = await pushDeskToGoogleCalendar(state, sess.accessToken, {
-          calendarId: state.google?.calendarId || 'primary',
-        });
-        if (!state.google) state.google = {};
-        state.google.lastSynced = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        sound.celebrate();
-        persist({ resyncReminders: false });
-        renderView();
-        showToast(
-          res.created > 0
-            ? `Pushed ${res.created} item${res.created === 1 ? '' : 's'} to Google Calendar!`
-            : `All of today's classes & blocks are already in Google Calendar (${res.skipped} synced).`,
-        );
-      } catch (err) {
-        showToast(`Calendar push failed: ${err?.message || err}`, { duration: 4800 });
-      }
     } else if (action === 'clear-gcal-events') {
       state.academics.gcalEvents = [];
       ui.sectoSelectedId = null;
       sound.click();
       persist({ resyncReminders: false });
       renderView();
-      showToast('Cleared synced Google Calendar events from Sectograph.');
+      showToast('Cleared imported calendar events from Sectograph.');
     } else if (action === 'delete-gcal-event') {
       const delId = btn.dataset.id;
       if (delId) {
@@ -12656,11 +12002,6 @@ async function mountApp(rootEl) {
           showToast('Hidden calendar event from Sectograph');
         }
       }
-    } else if (action === 'copy-oauth-origin') {
-      const origin = getOAuthEnvironmentInfo().origin || 'http://127.0.0.1:47321';
-      try { await navigator.clipboard.writeText(origin); } catch (_) {}
-      sound.click();
-      showToast(`Copied Origin: ${origin}`);
     } else if (action === 'open-command-palette') {
       ui.cmdQuery = '';
       ui.cmdIdx = 0;
@@ -12685,7 +12026,7 @@ async function mountApp(rootEl) {
       sound.click();
       openModal('confirm-action', {
         title: 'Start Fresh Empty Desk?',
-        message: 'Clears sample classes, tasks, grades, transactions & notes so you can add your real semester. Your Profile, Theme, Music, Google & Sync settings stay intact!',
+        message: 'Clears sample classes, tasks, grades, transactions & notes so you can add your real semester. Your Profile, Theme, Music, Calendar & Sync settings stay intact!',
         confirmLabel: 'Start Fresh',
         onConfirm: () => {
           state = createFreshEmptyState(state);
@@ -12698,14 +12039,14 @@ async function mountApp(rootEl) {
         },
       });
     } else if (action === 'sync-provider') {
-      state.sync.provider = btn.dataset.provider || 'gdrive';
+      state.sync.provider = btn.dataset.provider === 'supabase' ? 'supabase' : 'github';
       sound.tab();
       persist({ resyncReminders: false, silentSync: false });
       renderView();
     } else if (action === 'sync-pill-click') {
       if (!isSyncConfigured(state)) {
         navigate('desk', 'account');
-        showToast('Connect Google Sign-In, GitHub Gist, or Supabase in You → Account & Sync.');
+        showToast('Configure GitHub Private Gist or Supabase in You → Account & Sync.');
         return;
       }
       if (ui.syncing) return;
@@ -12730,7 +12071,7 @@ async function mountApp(rootEl) {
       }
     } else if (action === 'sync-now') {
       if (!isSyncConfigured(state)) {
-        showToast('Sign in with Google (Drive AppData) or configure GitHub Gist / Supabase first.');
+        showToast('Configure GitHub Private Gist or Supabase first.');
         return;
       }
       ui.syncing = true;
@@ -12758,7 +12099,7 @@ async function mountApp(rootEl) {
         sound.click();
         openModal('pairing-qr', { code });
       } catch (err) {
-        showToast(err?.message || 'Configure Google, GitHub Gist, or Supabase first to show a Pairing QR.');
+        showToast(err?.message || 'Configure GitHub Private Gist or Supabase first to show a Pairing QR.');
       }
     } else if (action === 'copy-pairing') {
       try {
@@ -13422,13 +12763,6 @@ async function mountApp(rootEl) {
       persist({ resyncReminders: false });
       renderView();
       showToast(`Saved profile for ${nextName}!`);
-    } else if (kind === 'save-google-config') {
-      if (!state.google) state.google = {};
-      state.google.clientId = String(fd.get('clientId') || '').trim();
-      sound.click();
-      persist({ resyncReminders: false });
-      renderView();
-      showToast(state.google.clientId ? 'Saved Google Client ID — tap Sign in with Google!' : 'Cleared Google Client ID');
     } else if (kind === 'sync-gcal-ics-url') {
       const icsUrl = String(fd.get('icsUrl') || '').trim();
       if (!state.google) state.google = {};
@@ -13439,7 +12773,7 @@ async function mountApp(rootEl) {
         showToast('Cleared .ics feed URL');
         return;
       }
-      showToast('Fetching Google Calendar .ics feed...');
+      showToast('Fetching Calendar .ics feed...');
       try {
         const parsed = await fetchIcsFeedUrl(icsUrl);
         const existingMap = new Map((state.academics.gcalEvents || []).map((ev) => [ev.id, ev]));
@@ -13483,22 +12817,18 @@ async function mountApp(rootEl) {
         sound.click();
         persist({ resyncReminders: false });
         renderView();
-        showToast(
-          syncPatch.provider === 'gdrive'
-            ? 'Pairing code loaded! Tap Sign in with Google & Smart Sync.'
-            : 'Pairing code loaded! Tap Smart Sync.',
-        );
+        showToast('Pairing code loaded! Tap Smart Sync.');
       } catch (err) {
         showToast(`Invalid pairing code: ${err?.message || err}`);
       }
     } else if (kind === 'save-sync') {
-      state.sync.provider = String(fd.get('provider') || 'gdrive');
+      state.sync.provider = String(fd.get('provider') || 'github') === 'supabase' ? 'supabase' : 'github';
       state.sync.deviceName = String(fd.get('deviceName') || state.sync.deviceName || 'Desk');
       if (state.sync.provider === 'supabase') {
         state.sync.url = String(fd.get('url') || '').trim();
         state.sync.anonKey = String(fd.get('anonKey') || '').trim();
         state.sync.syncId = String(fd.get('syncId') || '').trim();
-      } else if (state.sync.provider === 'github') {
+      } else {
         state.sync.ghToken = String(fd.get('ghToken') || '').trim();
         state.sync.gistId = String(fd.get('gistId') || '').trim();
       }
@@ -13524,11 +12854,7 @@ async function mountApp(rootEl) {
           updateShellIndicators();
         }
       } else {
-        showToast(
-          state.sync.provider === 'gdrive'
-            ? 'Saved! Tap "Sign in with Google" above to enable Google Drive Smart Sync.'
-            : 'Saved sync settings',
-        );
+        showToast('Saved sync settings');
       }
     }
   });
