@@ -1128,10 +1128,14 @@ svg { pointer-events: none; flex-shrink: 0; }
   display: block;
   overflow: visible;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
   cursor: grab;
   pointer-events: auto;
 }
-.yd-secto-svg:active { cursor: grabbing; }
+.yd-secto-svg:active,
+.yd-secto-svg.is-dragging { cursor: grabbing; }
 .yd-secto-bezel-bg {
   fill: color-mix(in srgb, var(--surface-2) 70%, var(--ground));
   stroke: var(--border);
@@ -1156,7 +1160,8 @@ svg { pointer-events: none; flex-shrink: 0; }
 }
 .yd-secto-slice { cursor: pointer; pointer-events: auto; transition: filter 0.16s var(--ease); }
 .yd-secto-slice:hover { filter: brightness(1.13); }
-.yd-secto-slice.is-selected { filter: brightness(1.16) drop-shadow(0 0 6px rgba(255, 255, 255, 0.28)); }
+.yd-secto-slice.is-selected,
+.yd-secto-slice.is-scrub-hit { filter: brightness(1.18) drop-shadow(0 0 7px rgba(255, 255, 255, 0.32)); }
 .yd-secto-slice-lbl {
   fill: #0b0a14;
   font-family: var(--font-mono);
@@ -1191,6 +1196,17 @@ svg { pointer-events: none; flex-shrink: 0; }
   filter: drop-shadow(0 0 4px var(--accent));
 }
 .yd-secto-hands.is-scrub .yd-secto-hour-hand { fill: var(--accent); }
+.yd-secto-hand-halo {
+  fill: var(--accent);
+  fill-opacity: 0.22;
+  stroke: var(--accent);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+}
+.yd-secto-svg.is-dragging .yd-secto-hand-halo {
+  fill-opacity: 0.38;
+  stroke-opacity: 0.95;
+}
 .yd-secto-min-hand {
   stroke: var(--ink);
   stroke-opacity: 0.52;

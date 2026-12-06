@@ -33,7 +33,7 @@ export function sectoFmtHHMM(mins) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-function sectoFmt12(mins) {
+export function sectoFmt12(mins) {
   const safe = ((Math.round(mins) % 1440) + 1440) % 1440;
   const h24 = Math.floor(safe / 60) % 24;
   const m = safe % 60;
@@ -50,7 +50,7 @@ function sectoFmtShortClock(mins) {
   return `${h12}:${String(m).padStart(2, '0')}`;
 }
 
-function sectoFmtDur(mins) {
+export function sectoFmtDur(mins) {
   const r = Math.max(0, Math.round(mins));
   if (r <= 0) return '0m';
   const h = Math.floor(r / 60);
@@ -534,7 +534,8 @@ export function renderSectographCard(state, snap, ui) {
 
     return `
       <g class="yd-secto-slice ${s.isNow ? 'is-now' : ''} ${s.isSelected ? 'is-selected' : ''}"
-         data-action="secto-select" data-kind="${esc(s.kind)}" data-id="${esc(s.id)}" role="button" tabindex="0">
+         data-action="secto-select" data-kind="${esc(s.kind)}" data-id="${esc(s.id)}"
+         data-start-mins="${s.startMins}" data-end-mins="${s.endMins}" role="button" tabindex="0">
         <title>${esc(s.kind === 'class' ? `${s.code} — ${s.displayTitle}` : s.displayTitle)} (${sectoFmt12(s.startMins)}–${sectoFmt12(s.endMins)}, ${sectoFmtDur(durMins)})</title>
         ${baseFillSvg}
         ${edgeLblSvg}
@@ -561,36 +562,30 @@ export function renderSectographCard(state, snap, ui) {
     `;
   }).join('');
 
-  // Dual Watch Hands (Hour Hand + Minute Hand + Live Second Hand)
+  // Dual Watch Hands (ALWAYS mounted so 60fps drag-scrubbing appears instantly on any day!)
   const handVisible = showRefHand && (dialMode === 'live' || (refMins >= winStart && refMins < winEnd));
-  let handsSvg = '';
-  if (handVisible) {
-    const hourDeg = dialMode === 'live'
-      ? sectoNormDeg((refMins / 720) * 360)
-      : ((refMins - winStart) / (winEnd - winStart)) * 360;
-    const minDeg = (refMins % 60) * 6;
-    const secDeg = realSecs * 6;
+  const hourDeg = dialMode === 'live'
+    ? sectoNormDeg((refMins / 720) * 360)
+    : ((refMins - winStart) / Math.max(1, winEnd - winStart)) * 360;
+  const minDeg = (refMins % 60) * 6;
+  const secDeg = realSecs * 6;
 
-    handsSvg = `
-      <g class="yd-secto-hands ${isScrubbing ? 'is-scrub' : ''}" pointer-events="none">
-        ${!is24 ? `
-          <g id="yd-secto-hand-min" transform="rotate(${minDeg.toFixed(2)} ${cx} ${cy})">
-            <line x1="${cx}" y1="${cy - rHub + 3}" x2="${cx}" y2="${cy - rTickIn + 1}" class="yd-secto-min-hand"/>
-          </g>
-        ` : ''}
-        <g id="yd-secto-hand-hour" transform="rotate(${hourDeg.toFixed(2)} ${cx} ${cy})">
-          <polygon points="${cx - 2.6},${cy - rHub + 3} ${cx + 2.6},${cy - rHub + 3} ${cx + 1.1},${cy - rOuter - 2} ${cx - 1.1},${cy - rOuter - 2}"
-                   class="yd-secto-hour-hand"/>
-          <circle cx="${cx}" cy="${cy - rOuter - 2}" r="3.8" class="yd-secto-hand-dot"/>
-        </g>
-        ${!isScrubbing && isToday ? `
-          <g id="yd-secto-hand-sec" transform="rotate(${secDeg.toFixed(1)} ${cx} ${cy})">
-            <line x1="${cx}" y1="${cy - rHub + 2}" x2="${cx}" y2="${cy - rTickOut + 2}" class="yd-secto-sec-hand"/>
-          </g>
-        ` : ''}
+  const handsSvg = `
+    <g id="yd-secto-hands" class="yd-secto-hands ${isScrubbing ? 'is-scrub' : ''}" style="${handVisible ? '' : 'display:none;'}" pointer-events="none">
+      <g id="yd-secto-hand-min" transform="rotate(${minDeg.toFixed(2)} ${cx} ${cy})" style="${is24 ? 'display:none;' : ''}">
+        <line x1="${cx}" y1="${cy - rHub + 3}" x2="${cx}" y2="${cy - rTickIn + 1}" class="yd-secto-min-hand"/>
       </g>
-    `;
-  }
+      <g id="yd-secto-hand-hour" transform="rotate(${hourDeg.toFixed(2)} ${cx} ${cy})">
+        <polygon points="${cx - 2.6},${cy - rHub + 3} ${cx + 2.6},${cy - rHub + 3} ${cx + 1.1},${cy - rOuter - 2} ${cx - 1.1},${cy - rOuter - 2}"
+                 class="yd-secto-hour-hand"/>
+        <circle cx="${cx}" cy="${cy - rOuter - 2}" r="7.5" class="yd-secto-hand-halo"/>
+        <circle cx="${cx}" cy="${cy - rOuter - 2}" r="3.8" class="yd-secto-hand-dot"/>
+      </g>
+      <g id="yd-secto-hand-sec" transform="rotate(${secDeg.toFixed(1)} ${cx} ${cy})" style="${!isScrubbing && isToday ? '' : 'display:none;'}">
+        <line x1="${cx}" y1="${cy - rHub + 2}" x2="${cx}" y2="${cy - rTickOut + 2}" class="yd-secto-sec-hand"/>
+      </g>
+    </g>
+  `;
 
   // Center Hub Live Progress Ring + Digital Readout
   let hubProgressPct = 0;
@@ -759,7 +754,7 @@ export function renderSectographCard(state, snap, ui) {
       <div class="yd-card-head">
         <div class="yd-grow">
           <div class="yd-label yd-accent-text">SECTOGRAPH · CHRONOGRAPH DAY PLANNER</div>
-          <div class="yd-caption yd-muted">${statusLine}</div>
+          <div class="yd-caption yd-muted" id="yd-secto-status">${statusLine}</div>
         </div>
         <div class="yd-secto-modes">
           <button type="button" class="yd-chip yd-chip-xs ${dialMode === 'live' ? 'is-active' : ''}" data-action="secto-mode" data-mode="live" title="Rolling 12-hour analog clock (1h past + 11h ahead)">12h Live</button>
@@ -782,6 +777,7 @@ export function renderSectographCard(state, snap, ui) {
                  id="yd-secto-svg"
                  viewBox="0 0 320 320"
                  data-mode="${esc(dialMode)}"
+                 data-active-day="${esc(activeDay)}"
                  data-win-start="${winStart}"
                  data-win-end="${winEnd}"
                  data-ref-mins="${refMins}"
@@ -839,14 +835,12 @@ export function renderSectographCard(state, snap, ui) {
                           stroke-dasharray="${hubCirc.toFixed(1)}" stroke-dashoffset="${hubDashOffset.toFixed(1)}"
                           transform="rotate(-90 ${cx} ${cy})"/>
                 ` : ''}
-                <text x="${cx}" y="${cy - 17}" text-anchor="middle" class="yd-secto-hub-tag ${isScrubbing ? 'is-scrub' : ''}">${esc(hubTopTag)}</text>
+                <text x="${cx}" y="${cy - 17}" text-anchor="middle" id="yd-secto-hub-tag" class="yd-secto-hub-tag ${isScrubbing ? 'is-scrub' : ''}">${esc(hubTopTag)}</text>
                 <text x="${cx}" y="${cy + 3}" text-anchor="middle" class="yd-secto-hub-time" id="yd-secto-hub-time">${esc(hubTimeStr)}</text>
-                ${showRefHand ? `
-                  <text x="${cx}" y="${cy + 14}" text-anchor="middle" class="yd-secto-hub-ampm">
-                    <tspan id="yd-secto-hub-sec">${esc(hubSecStr)}</tspan>${hubSecStr ? ' ' : ''}${esc(hubAmPm)}
-                  </text>
-                ` : ''}
-                <text x="${cx}" y="${cy + 27}" text-anchor="middle" class="yd-secto-hub-sub">${esc(hubSubStr)}</text>
+                <text x="${cx}" y="${cy + 14}" text-anchor="middle" class="yd-secto-hub-ampm" id="yd-secto-hub-ampm" style="${showRefHand ? '' : 'display:none;'}">
+                  <tspan id="yd-secto-hub-sec">${esc(hubSecStr)}</tspan><tspan id="yd-secto-hub-meridiem">${hubSecStr ? ' ' : ''}${esc(hubAmPm)}</tspan>
+                </text>
+                <text x="${cx}" y="${cy + 27}" text-anchor="middle" id="yd-secto-hub-sub" class="yd-secto-hub-sub">${esc(hubSubStr)}</text>
               </g>
             </svg>
           </div>

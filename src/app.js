@@ -44,7 +44,7 @@ import { smartSync, createPairingCode, parsePairingCode, isSyncConfigured } from
 import { esc, fmtMoney } from './core/utils.js';
 
 import { resolveTimePhase } from './modules/desk-banner.js';
-import { sectoParseMins, sectoFmtHHMM } from './modules/sectograph.js';
+import { sectoParseMins, sectoFmtHHMM, sectoFmt12, sectoFmtDur } from './modules/sectograph.js';
 import { renderTodayView } from './modules/today.js';
 import { renderScheduleView } from './modules/schedule.js';
 import { renderGradesView } from './modules/grades.js';
@@ -2749,70 +2749,198 @@ export async function mountApp(rootEl) {
     }
   });
 
-  // ---- Sectograph Direct Dial Drag-Scrubber & Live Analog Second Sweep ----
+  // ---- Sectograph 60fps Direct Dial Drag-Scrubber & Live Analog Second Sweep ----
   let sectoDrag = null;
   let suppressNextSectoClick = false;
 
+  function getSectoDayItems(dayName) {
+    const cls = (state.academics?.schedule || [])
+      .filter((c) => c.day === dayName && !c.cancelledToday)
+      .map((c) => ({
+        id: c.id,
+        label: c.code || c.title || 'Class',
+        startMins: sectoParseMins(c.start),
+        endMins: sectoParseMins(c.end),
+      }))
+      .filter((x) => x.startMins !== null && x.endMins !== null && x.endMins > x.startMins);
+
+    const blks = (state.academics?.timeBlocks || [])
+      .filter((b) => b.day === dayName || b.day === 'Daily')
+      .map((b) => ({
+        id: b.id,
+        label: b.title || 'Block',
+        startMins: sectoParseMins(b.start),
+        endMins: sectoParseMins(b.end),
+      }))
+      .filter((x) => x.startMins !== null && x.endMins !== null && x.endMins > x.startMins);
+
+    return [...cls, ...blks].sort((a, b) => a.startMins - b.startMins);
+  }
+
+  function applySectographScrubFrame(svg, rawMins, mode, activeDay) {
+    const mins = ((Math.round(rawMins) % 1440) + 1440) % 1440;
+    const is24 = mode === '24h';
+    const hourDeg = is24
+      ? (mins / 1440) * 360
+      : (((mins % 720) / 720) * 360);
+    const minDeg = (mins % 60) * 6;
+
+    const handsGroup = svg.querySelector('#yd-secto-hands');
+    if (handsGroup) {
+      handsGroup.style.display = '';
+      handsGroup.classList.add('is-scrub');
+    }
+    const hourHand = svg.querySelector('#yd-secto-hand-hour');
+    if (hourHand) hourHand.setAttribute('transform', `rotate(${hourDeg.toFixed(2)} 160 160)`);
+    const minHand = svg.querySelector('#yd-secto-hand-min');
+    if (minHand) {
+      minHand.style.display = is24 ? 'none' : '';
+      minHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 160 160)`);
+    }
+    const secHand = svg.querySelector('#yd-secto-hand-sec');
+    if (secHand) secHand.style.display = 'none';
+
+    const h24 = Math.floor(mins / 60) % 24;
+    const mm = mins % 60;
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    const meridiem = h24 >= 12 ? 'PM' : 'AM';
+
+    const tagEl = svg.querySelector('#yd-secto-hub-tag');
+    if (tagEl) {
+      tagEl.textContent = 'PREVIEW';
+      tagEl.classList.add('is-scrub');
+    }
+    const timeEl = svg.querySelector('#yd-secto-hub-time');
+    if (timeEl) timeEl.textContent = `${h12}:${String(mm).padStart(2, '0')}`;
+    const ampmEl = svg.querySelector('#yd-secto-hub-ampm');
+    if (ampmEl) ampmEl.style.display = '';
+    const secEl = svg.querySelector('#yd-secto-hub-sec');
+    if (secEl) secEl.textContent = '';
+    const merEl = svg.querySelector('#yd-secto-hub-meridiem');
+    if (merEl) merEl.textContent = meridiem;
+
+    const items = getSectoDayItems(activeDay);
+    const hitItem = items.find((it) => mins >= it.startMins && mins < it.endMins) || null;
+    const nextItem = !hitItem ? (items.find((it) => it.startMins > mins) || null) : null;
+
+    const subEl = svg.querySelector('#yd-secto-hub-sub');
+    if (subEl) {
+      subEl.textContent = hitItem
+        ? `${sectoFmtDur(hitItem.endMins - mins)} LEFT`
+        : (nextItem ? `IN ${sectoFmtDur(nextItem.startMins - mins)}` : (items.length ? 'ALL DONE' : 'OPEN DAY'));
+    }
+
+    const statusEl = viewEl.querySelector('#yd-secto-status');
+    if (statusEl) {
+      if (hitItem) {
+        statusEl.innerHTML = `Scrubbing <strong>${sectoFmt12(mins)}</strong> · inside <strong>${esc(hitItem.label)}</strong> (${sectoFmtDur(hitItem.endMins - mins)} left)`;
+      } else if (nextItem) {
+        statusEl.innerHTML = `Scrubbing <strong>${sectoFmt12(mins)}</strong> · free gap (${sectoFmtDur(nextItem.startMins - mins)} until <strong>${esc(nextItem.label)}</strong>)`;
+      } else {
+        statusEl.innerHTML = `Scrubbing <strong>${sectoFmt12(mins)}</strong> · open dial ahead`;
+      }
+    }
+
+    for (const slice of svg.querySelectorAll('.yd-secto-slice')) {
+      const sm = Number(slice.dataset.startMins);
+      const em = Number(slice.dataset.endMins);
+      slice.classList.toggle('is-scrub-hit', Number.isFinite(sm) && Number.isFinite(em) && mins >= sm && mins < em);
+    }
+  }
+
+  function pointerDegFromCenter(clientX, clientY, cx, cy) {
+    return (((Math.atan2(clientY - cy, clientX - cx) * 180) / Math.PI + 90) % 360 + 360) % 360;
+  }
+
   viewEl.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
     const svg = e.target.closest('#yd-secto-svg');
     if (!svg || e.target.closest('.yd-secto-hub-group')) return;
     const rect = svg.getBoundingClientRect();
     sectoDrag = {
+      svg,
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
       cx: rect.left + rect.width / 2,
       cy: rect.top + rect.height / 2,
       mode: svg.dataset.mode || 'live',
-      winStart: Number(svg.dataset.winStart || 0),
-      winEnd: Number(svg.dataset.winEnd || 720),
+      activeDay: svg.dataset.activeDay || 'Mon',
+      refMins: Number(svg.dataset.refMins || 0),
       moved: false,
-      lastSnap: null,
+      prevDeg: 0,
+      accMins: Number(svg.dataset.refMins || 0),
     };
   });
 
   window.addEventListener('pointermove', (e) => {
     if (!sectoDrag || e.pointerId !== sectoDrag.pointerId) return;
     const dist = Math.hypot(e.clientX - sectoDrag.startX, e.clientY - sectoDrag.startY);
-    if (!sectoDrag.moved && dist < 8) return;
-    sectoDrag.moved = true;
+    const deg = pointerDegFromCenter(e.clientX, e.clientY, sectoDrag.cx, sectoDrag.cy);
 
-    const dx = e.clientX - sectoDrag.cx;
-    const dy = e.clientY - sectoDrag.cy;
-    const deg = (((Math.atan2(dy, dx) * 180) / Math.PI + 90) % 360 + 360) % 360;
+    if (!sectoDrag.moved) {
+      if (dist < 5) return;
+      sectoDrag.moved = true;
+      sectoDrag.svg.classList.add('is-dragging');
+      try { sectoDrag.svg.setPointerCapture(e.pointerId); } catch (_) {}
 
-    let targetMins = 0;
-    if (sectoDrag.mode === '24h') {
-      targetMins = Math.round(((deg / 360) * 1440) / 5) * 5;
-    } else if (sectoDrag.mode === 'am') {
-      targetMins = Math.round(((deg / 360) * 720) / 5) * 5;
-    } else if (sectoDrag.mode === 'pm') {
-      targetMins = 720 + Math.round(((deg / 360) * 720) / 5) * 5;
-    } else {
-      const raw12 = Math.round(((deg / 360) * 720) / 5) * 5;
-      let cand = Math.floor(sectoDrag.winStart / 720) * 720 + raw12;
-      if (cand < sectoDrag.winStart) cand += 720;
-      if (cand >= sectoDrag.winEnd) cand -= 720;
-      targetMins = ((cand % 1440) + 1440) % 1440;
+      // Place hand right under the user's pointer smoothly, picking nearest AM/PM in live mode
+      if (sectoDrag.mode === '24h') {
+        sectoDrag.accMins = (deg / 360) * 1440;
+      } else if (sectoDrag.mode === 'am') {
+        sectoDrag.accMins = (deg / 360) * 720;
+      } else if (sectoDrag.mode === 'pm') {
+        sectoDrag.accMins = 720 + (deg / 360) * 720;
+      } else {
+        const raw12 = (deg / 360) * 720;
+        const c1 = raw12;
+        const c2 = raw12 + 720;
+        const d1 = Math.min(Math.abs(c1 - sectoDrag.refMins), 1440 - Math.abs(c1 - sectoDrag.refMins));
+        const d2 = Math.min(Math.abs(c2 - sectoDrag.refMins), 1440 - Math.abs(c2 - sectoDrag.refMins));
+        sectoDrag.accMins = d1 <= d2 ? c1 : c2;
+      }
+      sectoDrag.prevDeg = deg;
+      applySectographScrubFrame(sectoDrag.svg, sectoDrag.accMins, sectoDrag.mode, sectoDrag.activeDay);
+      return;
     }
-    targetMins = ((targetMins % 1440) + 1440) % 1440;
-    if (targetMins !== sectoDrag.lastSnap) {
-      sectoDrag.lastSnap = targetMins;
-      ui.sectoScrubMins = targetMins;
+
+    // Continuous shortest-arc angular delta so rotating past 12:00 glides smoothly with zero wall!
+    let deltaDeg = deg - sectoDrag.prevDeg;
+    if (deltaDeg > 180) deltaDeg -= 360;
+    if (deltaDeg < -180) deltaDeg += 360;
+    sectoDrag.prevDeg = deg;
+
+    if (sectoDrag.mode === '24h') {
+      sectoDrag.accMins = (((sectoDrag.accMins + (deltaDeg / 360) * 1440) % 1440) + 1440) % 1440;
+    } else if (sectoDrag.mode === 'am') {
+      sectoDrag.accMins = (((sectoDrag.accMins + (deltaDeg / 360) * 720) % 720) + 720) % 720;
+    } else if (sectoDrag.mode === 'pm') {
+      sectoDrag.accMins = 720 + ((((sectoDrag.accMins - 720) + (deltaDeg / 360) * 720) % 720) + 720) % 720;
+    } else {
+      sectoDrag.accMins = (((sectoDrag.accMins + (deltaDeg / 360) * 720) % 1440) + 1440) % 1440;
+    }
+
+    applySectographScrubFrame(sectoDrag.svg, sectoDrag.accMins, sectoDrag.mode, sectoDrag.activeDay);
+  });
+
+  function finishSectoDrag(e) {
+    if (!sectoDrag || (e && e.pointerId !== undefined && e.pointerId !== sectoDrag.pointerId)) return;
+    const finished = sectoDrag;
+    sectoDrag = null;
+    finished.svg.classList.remove('is-dragging');
+    try { finished.svg.releasePointerCapture(finished.pointerId); } catch (_) {}
+
+    if (finished.moved) {
+      suppressNextSectoClick = true;
+      setTimeout(() => { suppressNextSectoClick = false; }, 120);
+      ui.sectoScrubMins = ((Math.round(finished.accMins) % 1440) + 1440) % 1440;
+      sound.click();
       renderView();
     }
-  });
+  }
 
-  window.addEventListener('pointerup', (e) => {
-    if (!sectoDrag || e.pointerId !== sectoDrag.pointerId) return;
-    if (sectoDrag.moved) {
-      suppressNextSectoClick = true;
-      setTimeout(() => { suppressNextSectoClick = false; }, 60);
-    }
-    sectoDrag = null;
-  });
-
-  window.addEventListener('pointercancel', () => { sectoDrag = null; });
+  window.addEventListener('pointerup', finishSectoDrag);
+  window.addEventListener('pointercancel', finishSectoDrag);
 
   viewEl.addEventListener('click', (e) => {
     if (suppressNextSectoClick && e.target.closest('#yd-secto-svg')) {
@@ -2823,7 +2951,7 @@ export async function mountApp(rootEl) {
   }, true);
 
   function tickSectographHands() {
-    if (document.hidden || ui.tab !== 'today') return;
+    if (document.hidden || ui.tab !== 'today' || sectoDrag?.moved) return;
     const svg = viewEl.querySelector('#yd-secto-svg');
     if (!svg || svg.dataset.live !== 'true') return;
     const d = new Date();

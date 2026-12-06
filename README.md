@@ -29,13 +29,13 @@ Offline-first, human-centric student desk powered by **Rust + WebAssembly** — 
 
 ---
 
-## Direct Downloads (v5.4.0)
+## Direct Downloads (v5.4.1)
 
 | Platform | File | Notes |
 | --- | --- | --- |
 | **Windows Installer (Recommended)** | `dist/YUJINs-Desk-v5-Setup.exe` | 1-click user install, Start Menu & Desktop shortcut, native Rust Windows Toast reminders |
 | **Windows Portable** | `dist/YUJINs-Desk-v5-Portable.exe` | Single pure-Rust `.exe` (no install needed) |
-| **Android 8.0+ (Signed APK)** | `dist/YUJINs-Desk-v5.apk` | `versionCode 540` — upgrades cleanly in place without losing local data |
+| **Android 8.0+ (Signed APK)** | `dist/YUJINs-Desk-v5.apk` | `versionCode 541` — upgrades cleanly in place without losing local data |
 
 ---
 
