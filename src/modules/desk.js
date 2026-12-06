@@ -12,6 +12,7 @@ import { MUSIC_TRACKS, NOISE_COLORS } from '../core/sound.js';
 import { renderDeskBanner } from './desk-banner.js';
 import { detectNotificationPlatform, getPermissionState } from '../core/reminders-client.js';
 import { todayISO } from '../core/store.js';
+import { getGoogleSession, getOAuthEnvironmentInfo } from '../core/gcal.js';
 
 export function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}, shareCode = '' } = {}) {
   const sub = ui.deskSub || 'themes';
@@ -335,41 +336,138 @@ export function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}
     `;
   } else {
     const sy = state.sync || {};
+    const gc = state.google || {};
+    const gSess = getGoogleSession();
+    const oauthEnv = getOAuthEnvironmentInfo();
+    const gcalCount = (state.academics?.gcalEvents || []).length;
+    const activeProvider = sy.provider || 'gdrive';
+
+    const googleGIcon = `<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.9-5H1.1v3.1C3.1 21.3 7.2 24 12 24z"/><path fill="#FBBC05" d="M5.1 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.7H1.1C.4 8.3 0 10.1 0 12s.4 3.7 1.1 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.2 0 3.1 2.7 1.1 6.7l4 3.1c1-2.9 3.7-5 6.9-5z"/></svg>`;
+
     bodyHtml = `
-      <section class="yd-card yd-notch">
+      <!-- 1. Google Sign-In & 2-Way Google Calendar Sync -->
+      <section class="yd-card yd-notch yd-gcal-card">
         <div class="yd-card-head">
           <div class="yd-grow">
-            <div class="yd-label yd-muted">MULTI-PLATFORM AUTO-SYNC (WINDOWS · ANDROID · WEB)</div>
-            <div class="yd-caption yd-muted">${sy.lastSynced ? `Last synced: ${esc(sy.lastSynced)}` : 'Connect a free GitHub Private Gist or Supabase row to sync across devices.'}</div>
+            <div class="yd-label yd-accent-text">GOOGLE SIGN-IN · CALENDAR &amp; DRIVE SYNC</div>
+            <div class="yd-caption yd-muted">
+              ${gSess
+                ? `Signed in as <strong>${esc(gSess.email)}</strong> · ${gcalCount} calendar event${gcalCount === 1 ? '' : 's'} on Sectograph${gc.lastSynced ? ` · Synced ${esc(gc.lastSynced)}` : ''}`
+                : (gcalCount
+                    ? `${gcalCount} synced calendar event${gcalCount === 1 ? '' : 's'} cached offline on your Sectograph.`
+                    : 'Sign in with Google for 2-way Google Calendar ↔ Sectograph sync + private Google Drive backup.')}
+            </div>
           </div>
-          <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="sync-now">${pixelIcon('sync', 14)} Sync Now</button>
+          <span class="yd-pill ${gSess ? 'yd-pill-good' : 'yd-pill-muted'}">${gSess ? 'CONNECTED' : 'OFFLINE'}</span>
         </div>
-        <form class="yd-form-stack" data-form="save-sync" style="margin-top:12px;">
-          <div class="yd-form-row">
-            <select class="yd-select" name="provider">
-              <option value="github" ${sy.provider !== 'supabase' ? 'selected' : ''}>GitHub Private Gist (Free)</option>
-              <option value="supabase" ${sy.provider === 'supabase' ? 'selected' : ''}>Supabase (Free)</option>
-            </select>
-            <input class="yd-input" type="text" name="deviceName" value="${esc(sy.deviceName || '')}" placeholder="Device name"/>
+
+        <div class="yd-row-gap yd-wrap" style="margin-top:12px;">
+          ${gSess ? `
+            <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="google-pull-cal">Pull Google Calendar</button>
+            <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="google-push-cal">Push Today → GCal</button>
+            <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="google-signout">Sign Out</button>
+          ` : `
+            <button type="button" class="yd-btn yd-btn-google yd-btn-sm" data-action="google-signin">
+              ${googleGIcon} <span>Sign in with Google</span>
+            </button>
+          `}
+          ${gcalCount > 0 ? `<button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="clear-gcal-events">Clear (${gcalCount})</button>` : ''}
+        </div>
+
+        <form class="yd-form-stack" data-form="save-google-config" style="margin-top:12px;">
+          <div class="yd-form-row-btn">
+            <input class="yd-input yd-input-sm yd-mono" type="text" name="clientId" value="${esc(gc.clientId || '')}" placeholder="Google OAuth Web Client ID (xxxx.apps.googleusercontent.com)"/>
+            <button type="submit" class="yd-btn yd-btn-ghost yd-btn-sm">Save Client ID</button>
           </div>
-          ${sy.provider === 'supabase' ? `
+        </form>
+
+        <details class="yd-setup-details">
+          <summary class="yd-caption yd-accent-text" style="cursor:pointer;font-weight:700;">First-time Google Sign-In setup (free, 2 mins) · Runtime: ${esc(oauthEnv.envLabel)}</summary>
+          <div class="yd-setup-body yd-caption yd-muted">
+            <div>1. Open <strong>console.cloud.google.com</strong> → Create free project → Enable <strong>Google Calendar API</strong> &amp; <strong>Google Drive API</strong>.</div>
+            <div>2. Go to <strong>APIs &amp; Services → Credentials → Create OAuth Client ID (Web application)</strong>.</div>
+            <div>3. Add your Authorized JavaScript Origin: <code class="yd-mono">${esc(oauthEnv.origin || 'http://127.0.0.1:47321')}</code>
+              ${oauthEnv.origin ? `<button type="button" class="yd-link-btn yd-accent-text" data-action="copy-oauth-origin" style="margin-left:6px;">Copy Origin</button>` : ''}
+            </div>
+            <div>4. Paste the Client ID above and click <strong>Sign in with Google</strong>!</div>
+            ${!oauthEnv.canPopupOAuth ? `<div class="yd-warn" style="margin-top:4px;">${esc(oauthEnv.hint)}</div>` : ''}
+          </div>
+        </details>
+
+        <div class="yd-gcal-ics-box">
+          <div class="yd-label yd-muted" style="margin-bottom:6px;">ZERO-SETUP GOOGLE CALENDAR .ICS SYNC (WORKS ON ANDROID APK &amp; OFFLINE!)</div>
+          <div class="yd-caption yd-muted" style="margin-bottom:8px;">In Google Calendar Settings → Export or copy your <em>Secret address in iCal format (.ics)</em> — plots straight onto your Sectograph!</div>
+          <div class="yd-row-gap yd-wrap" style="margin-bottom:8px;">
+            <label class="yd-btn yd-btn-ghost yd-btn-sm" style="cursor:pointer;">
+              Import Calendar (.ics file)
+              <input type="file" accept=".ics,text/calendar" data-action="import-gcal-ics" style="display:none;"/>
+            </label>
+          </div>
+          <form class="yd-form-row-btn" data-form="sync-gcal-ics-url">
+            <input class="yd-input yd-input-sm" type="url" name="icsUrl" value="${esc(gc.icsUrl || '')}" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"/>
+            <button type="submit" class="yd-btn yd-btn-ghost yd-btn-sm">Fetch .ics URL</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 2. Conflict-Free Multi-Platform Auto-Sync -->
+      <section class="yd-card yd-notch" style="margin-top:14px;">
+        <div class="yd-card-head">
+          <div class="yd-grow">
+            <div class="yd-label yd-accent-text">MULTI-PLATFORM SMART SYNC (WINDOWS · ANDROID · WEB)</div>
+            <div class="yd-caption yd-muted">
+              ${sy.lastSynced
+                ? `Last synced: <strong>${esc(sy.lastSynced)}</strong>${sy.lastMergeSummary ? ` · ${esc(sy.lastMergeSummary)}` : ''}`
+                : 'Conflict-free record-level merge — edits on phone & PC combine cleanly without overwriting!'}
+            </div>
+          </div>
+          <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="sync-now">${pixelIcon('sync', 14)} Smart Sync</button>
+        </div>
+
+        <div class="yd-provider-pills" style="margin-top:12px;">
+          <button type="button" class="yd-chip yd-chip-xs ${activeProvider === 'gdrive' ? 'is-active' : ''}" data-action="sync-provider" data-provider="gdrive">Google Drive (Recommended)</button>
+          <button type="button" class="yd-chip yd-chip-xs ${activeProvider === 'github' ? 'is-active' : ''}" data-action="sync-provider" data-provider="github">GitHub Private Gist</button>
+          <button type="button" class="yd-chip yd-chip-xs ${activeProvider === 'supabase' ? 'is-active' : ''}" data-action="sync-provider" data-provider="supabase">Supabase</button>
+        </div>
+
+        <form class="yd-form-stack" data-form="save-sync" style="margin-top:10px;">
+          <input type="hidden" name="provider" value="${esc(activeProvider)}"/>
+          <input class="yd-input" type="text" name="deviceName" value="${esc(sy.deviceName || '')}" placeholder="Device name (e.g. YUJIN Windows, YUJIN Phone)"/>
+          ${activeProvider === 'gdrive' ? `
+            <div class="yd-caption yd-muted" style="padding:8px 10px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);">
+              Uses your private hidden <strong>Google Drive AppData folder</strong> (zero clutter in Drive, zero tokens to manage). ${gSess ? '<strong class="yd-good">Ready — tap Smart Sync above!</strong>' : 'Tap <strong>Sign in with Google</strong> above to activate.'}
+            </div>
+          ` : (activeProvider === 'supabase' ? `
             <input class="yd-input" type="url" name="url" value="${esc(sy.url || '')}" placeholder="Supabase Project URL"/>
             <input class="yd-input" type="password" name="anonKey" value="${esc(sy.anonKey || '')}" placeholder="Supabase Anon Key"/>
             <input class="yd-input" type="text" name="syncId" value="${esc(sy.syncId || '')}" placeholder="Shared Sync ID (e.g. yujin-desk)"/>
           ` : `
             <input class="yd-input" type="password" name="ghToken" value="${esc(sy.ghToken || '')}" placeholder="GitHub Personal Access Token (gist scope)"/>
             <input class="yd-input" type="text" name="gistId" value="${esc(sy.gistId || '')}" placeholder="Gist ID (leave blank to auto-create)"/>
-          `}
+          `)}
           <div class="yd-row-gap yd-wrap">
-            <button class="yd-btn yd-btn-accent yd-btn-sm" type="submit">Save & Sync</button>
+            <button class="yd-btn yd-btn-accent yd-btn-sm" type="submit">Save &amp; Smart Sync</button>
             <button class="yd-btn yd-btn-ghost yd-btn-sm" type="button" data-action="copy-pairing">Copy Pairing Code</button>
             <button class="yd-btn yd-btn-ghost yd-btn-sm" type="button" data-action="paste-pairing">Paste Pairing Code</button>
           </div>
         </form>
       </section>
 
+      <!-- 3. Zero-Cloud Instant Cross-Device Transfer (Android <-> Windows <-> Web) -->
       <section class="yd-card yd-notch" style="margin-top:14px;">
-        <div class="yd-label yd-muted">LOCAL BACKUP & PRIVACY</div>
+        <div class="yd-label yd-muted">INSTANT ZERO-CLOUD DEVICE TRANSFER (SMART MERGE)</div>
+        <div class="yd-caption yd-muted" style="margin:6px 0 10px;">
+          Move or merge your whole desk between Android &amp; Windows with zero accounts — copy a compact <code>YJD-DESK1.</code> snapshot code and smart-merge it on your other device!
+        </div>
+        <div class="yd-row-gap yd-wrap">
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="copy-transfer-code">Copy Desk Transfer Code</button>
+          <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-paste-transfer">Paste &amp; Smart Merge</button>
+        </div>
+      </section>
+
+      <!-- 4. Local Backup & Privacy -->
+      <section class="yd-card yd-notch" style="margin-top:14px;">
+        <div class="yd-label yd-muted">LOCAL BACKUP &amp; PRIVACY</div>
         <div class="yd-caption yd-muted" style="margin:6px 0 12px;">Everything stays locally on your device by default. Export a plain JSON backup anytime.</div>
         <div class="yd-row-gap yd-wrap">
           <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="export-backup">Download Backup (.json)</button>
@@ -388,7 +486,7 @@ export function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}
       <header class="yd-page-head">
         <div class="yd-grow">
           <h1 class="yd-title">Desk Studio</h1>
-          <div class="yd-caption yd-muted">Themes · Time-of-Day · Lively Music · Reminders · Sync</div>
+          <div class="yd-caption yd-muted">Themes · Time-of-Day · Lively Music · Reminders · Google Calendar &amp; Sync</div>
         </div>
       </header>
 
@@ -400,9 +498,9 @@ export function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}
 
       <div class="yd-subtabs">
         <button type="button" class="yd-subtab ${sub === 'themes' ? 'is-active' : ''}" data-action="desk-sub" data-sub="themes">Themes</button>
-        <button type="button" class="yd-subtab ${sub === 'motion' ? 'is-active' : ''}" data-action="desk-sub" data-sub="motion">Music & FX</button>
+        <button type="button" class="yd-subtab ${sub === 'motion' ? 'is-active' : ''}" data-action="desk-sub" data-sub="motion">Music &amp; FX</button>
         <button type="button" class="yd-subtab ${sub === 'reminders' ? 'is-active' : ''}" data-action="desk-sub" data-sub="reminders">Reminders (${remSnap.count || 0})</button>
-        <button type="button" class="yd-subtab ${sub === 'sync' ? 'is-active' : ''}" data-action="desk-sub" data-sub="sync">Sync & Backup</button>
+        <button type="button" class="yd-subtab ${sub === 'sync' ? 'is-active' : ''}" data-action="desk-sub" data-sub="sync">Sync &amp; Calendar</button>
       </div>
 
       ${bodyHtml}

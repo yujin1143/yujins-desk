@@ -14,6 +14,7 @@
 
 import { esc } from '../core/utils.js';
 import { todayISO } from '../core/store.js';
+import { buildGoogleCalendarTemplateUrl } from '../core/gcal.js';
 
 const SECTO_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -258,7 +259,36 @@ export function renderSectographCard(state, snap, ui) {
     })
     .filter((b) => b.startMins !== null && b.endMins !== null && b.endMins > b.startMins);
 
-  const allItems = [...dayClasses, ...dayBlocks].sort(
+  // Map displayed weekday to this week's date ISO so date-specific Google Calendar events match cleanly
+  const activeDayIdx = SECTO_DAYS.indexOf(activeDay);
+  const dayOffsetFromToday = activeDayIdx >= 0 ? activeDayIdx - todayIdx : 0;
+  const displayedDateISO = todayISO(dayOffsetFromToday);
+
+  const dayGcal = (state.academics?.gcalEvents || [])
+    .filter((ev) => (ev.date ? ev.date === displayedDateISO : ev.day === activeDay))
+    .map((ev) => {
+      const s = sectoParseMins(ev.start);
+      const e = sectoParseMins(ev.end);
+      const words = String(ev.title || '').trim().split(/[\s·&]+/).filter(Boolean);
+      const compactLbl = words.length && words[0].length >= 4
+        ? words[0].slice(0, 8)
+        : String(ev.title || '').trim().slice(0, 8);
+      return {
+        ...ev,
+        kind: 'gcal',
+        code: 'GCal',
+        shortLabel: compactLbl,
+        displayTitle: ev.title,
+        tagLabel: ev.source === 'ics' ? 'iCal' : 'GCal',
+        room: ev.location || 'Google Calendar',
+        cancelledToday: false,
+        startMins: s,
+        endMins: e,
+      };
+    })
+    .filter((ev) => ev.startMins !== null && ev.endMins !== null && ev.endMins > ev.startMins);
+
+  const allItems = [...dayClasses, ...dayBlocks, ...dayGcal].sort(
     (a, b) => a.startMins - b.startMins || (b.endMins - b.startMins) - (a.endMins - a.startMins),
   );
   const lanedItems = sectoAssignLanes(allItems);
@@ -685,14 +715,28 @@ export function renderSectographCard(state, snap, ui) {
           <div class="yd-caption yd-good">${sectoFmtDur(selectedItem.endMins - refMins)} remaining (${pct}% elapsed)</div>
         ` : (isFuture ? `<div class="yd-caption yd-accent-text" style="margin-top:3px;">Starts in ${sectoFmtDur(selectedItem.startMins - refMins)}</div>` : '')}
         <div class="yd-row-gap yd-wrap" style="margin-top:8px;">
-          ${!isClass ? `
+          ${selectedItem.kind === 'block' ? `
             <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="nudge-block" data-id="${esc(selectedItem.id)}" data-delta="-15" title="Shorten by 15 mins">−15m</button>
             <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="nudge-block" data-id="${esc(selectedItem.id)}" data-delta="15" title="Extend by 15 mins">+15m</button>
             <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="edit-block" data-id="${esc(selectedItem.id)}">Edit</button>
             <button type="button" class="yd-btn yd-btn-bad yd-btn-xs" data-action="delete-block" data-id="${esc(selectedItem.id)}">Delete</button>
-          ` : `
+          ` : (isClass ? `
             <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="open-class-sheet" data-id="${esc(selectedItem.id)}">Edit Class</button>
-          `}
+          ` : `
+            <button type="button" class="yd-btn yd-btn-bad yd-btn-xs" data-action="delete-gcal-event" data-id="${esc(selectedItem.id)}">Hide Event</button>
+          `)}
+          ${selectedItem.kind !== 'gcal' ? `
+            <a class="yd-btn yd-btn-ghost yd-btn-xs"
+               href="${esc(buildGoogleCalendarTemplateUrl({
+                 title: isClass ? `${selectedItem.code} — ${selectedItem.displayTitle}` : selectedItem.displayTitle,
+                 date: displayedDateISO,
+                 start: selectedItem.start,
+                 end: selectedItem.end,
+                 location: selectedItem.room || '',
+                 details: selectedItem.note || '',
+               }))}"
+               target="_blank" rel="noopener">+ GCal ↗</a>
+          ` : ''}
           <button type="button" class="yd-btn yd-btn-accent yd-btn-xs" data-action="start-timer" data-mins="${Math.max(5, Math.min(90, dur))}">Focus ${Math.min(90, dur)}m</button>
         </div>
       </div>
@@ -715,10 +759,11 @@ export function renderSectographCard(state, snap, ui) {
     const isNow = showRefHand && !item.cancelledToday && refMins >= item.startMins && refMins < item.endMins;
     const isPast = showRefHand && refMins >= item.endMins;
     const isClass = item.kind === 'class';
+    const isGcal = item.kind === 'gcal';
     const lead = isClass && bufferMins > 0 && !item.cancelledToday
       ? (item.mode === 'Online' || item.mode === 'Async' ? Math.min(15, bufferMins) : bufferMins)
       : 0;
-    const rowAction = isClass ? 'open-class-sheet' : 'edit-block';
+    const rowAction = isClass ? 'open-class-sheet' : (isGcal ? 'secto-select' : 'edit-block');
 
     timelineRowsHtml.push(`
       <button type="button"
@@ -738,7 +783,9 @@ export function renderSectographCard(state, snap, ui) {
           ? '<span class="yd-pill yd-pill-good">NOW</span>'
           : (item.cancelledToday
               ? '<span class="yd-tag-mini">VACANT</span>'
-              : (!isClass ? '<span class="yd-tag-mini">BLOCK</span>' : ''))}
+              : (isGcal
+                  ? '<span class="yd-tag-mini is-gcal">GCAL</span>'
+                  : (!isClass ? '<span class="yd-tag-mini">BLOCK</span>' : '')))}
       </button>
     `);
     if (!item.cancelledToday) prevEnd = Math.max(prevEnd ?? item.endMins, item.endMins);
@@ -748,6 +795,7 @@ export function renderSectographCard(state, snap, ui) {
     ? sectoFmtHHMM(Math.floor(refMins / 15) * 15)
     : sectoFmtHHMM(Math.ceil((realNowMins + 15) / 15) * 15);
   const busyPct = Math.min(100, Math.round((totalBusyMins / (16 * 60)) * 100));
+  const totalGcalCount = (state.academics?.gcalEvents || []).length;
 
   return `
     <section class="yd-card yd-notch yd-secto-card">
@@ -900,6 +948,9 @@ export function renderSectographCard(state, snap, ui) {
               + Time Block${isScrubbing ? ` (${sectoFmtShortClock(refMins)})` : ''}
             </button>
             <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="open-add-class">+ Class</button>
+            <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="nav" data-tab="desk" data-sub="sync">
+              ${totalGcalCount ? `GCal (${totalGcalCount})` : 'Google Cal'}
+            </button>
             <button type="button" class="yd-link-btn yd-muted" data-action="nav" data-tab="schedule">Full Schedule →</button>
           </div>
         </div>

@@ -169,8 +169,16 @@ export function createStarterState() {
         { id: 'rem_1', title: 'Evening 5-min desk check', note: 'Review tomorrow’s classes and deadlines before bed', date: todayISO(0), time: '20:30', done: false },
       ],
     },
+    google: {
+      clientId: '',
+      calendarId: 'primary',
+      icsUrl: '',
+      email: '',
+      lastSynced: '',
+      autoPull: true,
+    },
     sync: {
-      provider: 'github',
+      provider: 'gdrive',
       autoSync: true,
       deviceName,
       ghToken: '',
@@ -180,10 +188,12 @@ export function createStarterState() {
       syncId: '',
       lastSynced: '',
       lastSyncedAt: 0,
+      lastMergeSummary: '',
     },
     meta: {
       updatedAt: Date.now(),
       lastDevice: deviceName,
+      deletedIds: [],
     },
     doneHistory: [
       { id: 'dh_1', title: 'Submit GEED 002 Reading Outline', context: 'GEED 002', doneDate: todayISO(-3) },
@@ -266,6 +276,7 @@ export function createStarterState() {
         { id: 'tb_tue_code', day: 'Tue', title: 'COMP 006 Coding Sprint', start: '16:00', end: '17:30', color: '#67d494', tag: 'Focus', note: 'Linked list edge cases & unit tests' },
         { id: 'tb_sun_reset', day: 'Sun', title: 'Weekly Reset & Preview', start: '15:00', end: '16:30', color: '#a48bf4', tag: 'Plan', note: 'Review upcoming classes, anchors, and money pace' },
       ],
+      gcalEvents: [],
       tasks: [
         { id: 't_1', bucket: 'academic', kind: 'Exam', title: 'MATH 014 Midterm Exam (Derivatives)', subject: 'MATH 014', dueDate: todayISO(4), fixed: true, easy: false, batchTag: 'Study', mins: 90, done: false },
         { id: 't_2', bucket: 'academic', kind: 'Lab', title: 'COMP 006 Linked List Lab Submission', subject: 'COMP 006', dueDate: todayISO(1), fixed: true, easy: false, batchTag: 'Coding', mins: 60, done: false },
@@ -496,8 +507,13 @@ export function hydrateState(parsed) {
       ...(parsed.reminders || {}),
       custom: Array.isArray(parsed.reminders?.custom) ? parsed.reminders.custom : base.reminders.custom,
     },
+    google: { ...base.google, ...(parsed.google || {}) },
     sync: { ...base.sync, ...(parsed.sync || {}) },
-    meta: { ...base.meta, ...(parsed.meta || {}) },
+    meta: {
+      ...base.meta,
+      ...(parsed.meta || {}),
+      deletedIds: Array.isArray(parsed.meta?.deletedIds) ? parsed.meta.deletedIds.slice(-200) : [],
+    },
     doneHistory: Array.isArray(parsed.doneHistory) ? parsed.doneHistory : base.doneHistory,
     growth: {
       moods: rawMoods.filter((m) => m && m.date && m.mood).map((m) => ({
@@ -535,6 +551,23 @@ export function hydrateState(parsed) {
               note: String(b.note || '').trim(),
             }))
         : base.academics.timeBlocks,
+      gcalEvents: Array.isArray(parsed.academics?.gcalEvents)
+        ? parsed.academics.gcalEvents
+            .filter((ev) => ev && ev.title && ev.start && ev.end)
+            .map((ev, idx) => ({
+              id: String(ev.id || `gc_${idx}`),
+              gcalId: String(ev.gcalId || ''),
+              title: String(ev.title).trim(),
+              date: String(ev.date || ''),
+              day: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].includes(ev.day) ? ev.day : 'Mon',
+              start: String(ev.start),
+              end: String(ev.end),
+              location: String(ev.location || '').trim(),
+              note: String(ev.note || '').trim(),
+              color: String(ev.color || '#6abcf6'),
+              source: String(ev.source || 'google'),
+            }))
+        : [],
       tasks: Array.isArray(parsed.academics?.tasks) ? parsed.academics.tasks : base.academics.tasks,
       applications: normalizedApps,
       tips: mergedTips,
@@ -561,12 +594,25 @@ export function hydrateState(parsed) {
   return merged;
 }
 
+export function markDeletedId(state, id) {
+  if (!id || !state) return;
+  if (!state.meta) state.meta = { updatedAt: Date.now(), lastDevice: 'Device', deletedIds: [] };
+  if (!Array.isArray(state.meta.deletedIds)) state.meta.deletedIds = [];
+  if (!state.meta.deletedIds.includes(id)) {
+    state.meta.deletedIds.push(id);
+    if (state.meta.deletedIds.length > 200) {
+      state.meta.deletedIds = state.meta.deletedIds.slice(-200);
+    }
+  }
+}
+
 export function saveState(state, { touch = true } = {}) {
   try {
     if (touch) {
       state.meta = {
         updatedAt: Date.now(),
         lastDevice: state.sync?.deviceName || detectDeviceName(),
+        deletedIds: Array.isArray(state.meta?.deletedIds) ? state.meta.deletedIds.slice(-200) : [],
       };
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));

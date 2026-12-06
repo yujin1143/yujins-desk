@@ -1,10 +1,10 @@
 /* ==========================================================================
-   YUJIN's Desk v5.3 — Application Controller (Rust WebAssembly Powered)
-   - Energy-Aware Low-Battery Day Mode & 5-Minute Sunday Reset Ritual
-   - Sectograph Radial Day Clock with Commute & Prep Buffer Wedges
-   - Mood Tracker & Compassionate Grace Days on "Trying To Be Better"
+   YUJIN's Desk v5.5 — Application Controller (Rust WebAssembly Powered)
+   - Google Sign-In + 2-Way Google Calendar ↔ Sectograph + 0-Setup .ics Sync
+   - Conflict-Free Multi-Platform Smart Sync (Google Drive AppData · GitHub · Supabase · YJD-DESK1.)
+   - Horological Sectograph Day Clock with 60fps Drag Scrubber & Buffer Wedges
+   - Energy-Aware Low-Battery Mode, Sunday Reset, Mood & Trying To Be Better
    - 1-Tap Quick Expenses (with Undo) + 48-Hour Impulse Pause Waitlist
-   - Offline Privacy-Safe Blockmate Schedule Share Codes (YJD-SCHED1.)
    - Zero LaTeX · Zero Cats · Zero native prompt/confirm · Zero click blockers
    ========================================================================== */
 
@@ -18,6 +18,7 @@ import {
   MOOD_OPTIONS,
   encodeScheduleBlock,
   decodeScheduleBlock,
+  markDeletedId,
 } from './core/store.js';
 import {
   initRustEngine,
@@ -40,7 +41,25 @@ import {
   sendOutsideNotification,
   syncScheduledReminders,
 } from './core/reminders-client.js';
-import { smartSync, createPairingCode, parsePairingCode, isSyncConfigured } from './core/sync.js';
+import {
+  signInWithGoogle,
+  clearGoogleSession,
+  getGoogleSession,
+  getOAuthEnvironmentInfo,
+  pullGoogleCalendarEvents,
+  pushDeskToGoogleCalendar,
+  parseIcsCalendar,
+  fetchIcsFeedUrl,
+} from './core/gcal.js';
+import {
+  smartSync,
+  smartMergeStates,
+  createPairingCode,
+  parsePairingCode,
+  encodeDeskTransferCode,
+  decodeDeskTransferCode,
+  isSyncConfigured,
+} from './core/sync.js';
 import { esc, fmtMoney } from './core/utils.js';
 
 import { resolveTimePhase } from './modules/desk-banner.js';
@@ -140,7 +159,7 @@ export async function mountApp(rootEl) {
           <div class="yd-brand-mark">${pixelIcon('today', 22)}</div>
           <div>
             <div class="yd-brand-name">YUJIN's Desk</div>
-            <div class="yd-brand-sub yd-label">RUST DESK v5.4</div>
+            <div class="yd-brand-sub yd-label">RUST DESK v5.5</div>
           </div>
         </div>
         <nav class="yd-side-nav" id="yd-side-nav"></nav>
@@ -1173,10 +1192,39 @@ export async function mountApp(rootEl) {
       body = `
         <form class="yd-form-stack" data-form="save-pairing">
           <div class="yd-caption yd-muted">Paste the pairing code copied from your other Windows PC or Android phone.</div>
-          <textarea class="yd-textarea yd-mono" name="raw" rows="4" placeholder="YUJIN-PAIR-..." required></textarea>
+          <textarea class="yd-textarea yd-mono" name="raw" rows="4" placeholder="YUJIN-PAIR:..." required></textarea>
           <div class="yd-modal-foot">
             <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
             <button type="submit" class="yd-btn yd-btn-accent">Load Pairing Code</button>
+          </div>
+        </form>
+      `;
+    } else if (type === 'transfer-code') {
+      const code = payload.code || encodeDeskTransferCode(state);
+      title = 'Instant Desk Transfer Code';
+      body = `
+        <div class="yd-form-stack">
+          <div class="yd-caption yd-muted">
+            Copy this compact snapshot code and paste it in <strong>Desk Studio → Sync &amp; Calendar → Paste &amp; Smart Merge</strong> on your other device. Both devices' tasks, habits, moods, and expenses merge cleanly with zero overwrites!
+          </div>
+          <textarea class="yd-textarea yd-mono" id="yd-transfer-code-out" rows="5" readonly>${esc(code)}</textarea>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Done</button>
+            <button type="button" class="yd-btn yd-btn-accent" data-action="copy-transfer-modal-btn">Copy Transfer Code</button>
+          </div>
+        </div>
+      `;
+    } else if (type === 'paste-transfer') {
+      title = 'Paste & Smart Merge Device Transfer';
+      body = `
+        <form class="yd-form-stack" data-form="merge-transfer-code">
+          <div class="yd-caption yd-muted">
+            Paste a <code>YJD-DESK1.</code> code from your Windows PC, Android phone, or Web browser. Your existing data here is preserved and combined cleanly!
+          </div>
+          <textarea class="yd-textarea yd-mono" id="yd-transfer-code-in" name="raw" rows="5" placeholder="YJD-DESK1...." required></textarea>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
+            <button type="submit" class="yd-btn yd-btn-accent">Smart Merge Desk</button>
           </div>
         </form>
       `;
@@ -1428,6 +1476,7 @@ export async function mountApp(rootEl) {
         renderView();
       }
     } else if (action === 'delete-task') {
+      markDeletedId(state, btn.dataset.id);
       state.academics.tasks = (state.academics.tasks || []).filter((t) => t.id !== btn.dataset.id);
       sound.click();
       persist();
@@ -1448,6 +1497,7 @@ export async function mountApp(rootEl) {
       sound.click();
       openModal('class-sheet', {});
     } else if (action === 'delete-class') {
+      markDeletedId(state, btn.dataset.id);
       state.academics.schedule = (state.academics.schedule || []).filter((c) => c.id !== btn.dataset.id);
       closeModal();
       sound.click();
@@ -1737,6 +1787,7 @@ export async function mountApp(rootEl) {
     } else if (action === 'delete-block') {
       if (state.academics?.timeBlocks) {
         const delId = btn.dataset.id;
+        markDeletedId(state, delId);
         state.academics.timeBlocks = state.academics.timeBlocks.filter((b) => b.id !== delId);
         if (ui.sectoSelectedId === delId) ui.sectoSelectedId = null;
         if (ui.modal?.type === 'block-sheet') closeModal();
@@ -1835,6 +1886,7 @@ export async function mountApp(rootEl) {
       openModal('habit-sheet', { id: btn.dataset.id });
     } else if (action === 'delete-habit') {
       if (state.growth?.habits) {
+        markDeletedId(state, btn.dataset.id);
         state.growth.habits = state.growth.habits.filter((h) => h.id !== btn.dataset.id);
         closeModal();
         sound.click();
@@ -1962,6 +2014,7 @@ export async function mountApp(rootEl) {
       sound.click();
       openModal('edit-budget', { category: btn.dataset.cat, limit: Number(btn.dataset.limit || 1500) });
     } else if (action === 'delete-tx') {
+      markDeletedId(state, btn.dataset.id);
       state.finance.transactions = (state.finance.transactions || []).filter((t) => t.id !== btn.dataset.id);
       sound.click();
       persist({ resyncReminders: false });
@@ -1981,6 +2034,7 @@ export async function mountApp(rootEl) {
       sound.click();
       openModal('note-sheet', { id: btn.dataset.id });
     } else if (action === 'delete-note') {
+      markDeletedId(state, btn.dataset.id);
       state.notes.items = (state.notes.items || []).filter((n) => n.id !== btn.dataset.id);
       sound.click();
       persist({ resyncReminders: false });
@@ -2068,16 +2122,132 @@ export async function mountApp(rootEl) {
       );
       showToast(`Sent via ${res.channel}`);
     } else if (action === 'delete-custom-rem') {
+      markDeletedId(state, btn.dataset.id);
       state.reminders.custom = (state.reminders.custom || []).filter((r) => r.id !== btn.dataset.id);
       sound.click();
       persist({ resyncReminders: true });
       renderView();
-    } else if (action === 'sync-now') {
-      if (!isSyncConfigured(state)) {
-        showToast('Enter a GitHub token or Supabase keys first.');
+    } else if (action === 'google-signin') {
+      const clientId = String(state.google?.clientId || '').trim();
+      if (!clientId) {
+        const inp = viewEl.querySelector('form[data-form="save-google-config"] input[name="clientId"]');
+        if (inp) inp.focus();
+        showToast('Paste your free Google OAuth Client ID first (open the 2-min guide below, or use 0-setup .ics Import!).', { duration: 4800 });
         return;
       }
-      showToast('Syncing desk across devices...');
+      showToast('Opening Google Sign-In...');
+      try {
+        const sess = await signInWithGoogle(clientId);
+        if (!state.google) state.google = {};
+        state.google.email = sess.email || '';
+        sound.celebrate();
+        let pulledCount = 0;
+        try {
+          const pulled = await pullGoogleCalendarEvents(sess.accessToken, {
+            calendarId: state.google.calendarId || 'primary',
+          });
+          const keptIcs = (state.academics.gcalEvents || []).filter((e) => e.source === 'ics');
+          state.academics.gcalEvents = [...keptIcs, ...pulled];
+          state.google.lastSynced = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+          pulledCount = pulled.length;
+        } catch (_) {}
+        persist({ resyncReminders: true });
+        renderView();
+        showToast(
+          pulledCount > 0
+            ? `Signed in as ${sess.email} · Synced ${pulledCount} Google Calendar events!`
+            : `Signed in as ${sess.email}! Google Calendar & Drive Sync ready.`,
+          { duration: 4600 },
+        );
+      } catch (err) {
+        showToast(`Google Sign-In: ${err?.message || err}`, { duration: 5200 });
+      }
+    } else if (action === 'google-signout') {
+      clearGoogleSession();
+      sound.click();
+      renderView();
+      showToast('Signed out of Google (cached calendar events kept offline).');
+    } else if (action === 'google-pull-cal') {
+      const sess = getGoogleSession();
+      if (!sess?.accessToken) {
+        showToast('Sign in with Google first.');
+        return;
+      }
+      showToast('Pulling Google Calendar events...');
+      try {
+        const pulled = await pullGoogleCalendarEvents(sess.accessToken, {
+          calendarId: state.google?.calendarId || 'primary',
+        });
+        const keptIcs = (state.academics.gcalEvents || []).filter((e) => e.source === 'ics');
+        state.academics.gcalEvents = [...keptIcs, ...pulled];
+        if (!state.google) state.google = {};
+        state.google.lastSynced = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        sound.stamp();
+        persist({ resyncReminders: true });
+        renderView();
+        showToast(`Pulled ${pulled.length} event${pulled.length === 1 ? '' : 's'} onto your Sectograph!`);
+      } catch (err) {
+        renderView();
+        showToast(`Calendar pull failed: ${err?.message || err}`, { duration: 4800 });
+      }
+    } else if (action === 'google-push-cal') {
+      const sess = getGoogleSession();
+      if (!sess?.accessToken) {
+        showToast('Sign in with Google first.');
+        return;
+      }
+      showToast('Pushing today\'s schedule to Google Calendar...');
+      try {
+        const res = await pushDeskToGoogleCalendar(state, sess.accessToken, {
+          calendarId: state.google?.calendarId || 'primary',
+        });
+        if (!state.google) state.google = {};
+        state.google.lastSynced = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        sound.celebrate();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast(
+          res.created > 0
+            ? `Pushed ${res.created} item${res.created === 1 ? '' : 's'} to Google Calendar!`
+            : `All of today's classes & blocks are already in Google Calendar (${res.skipped} synced).`,
+        );
+      } catch (err) {
+        showToast(`Calendar push failed: ${err?.message || err}`, { duration: 4800 });
+      }
+    } else if (action === 'clear-gcal-events') {
+      state.academics.gcalEvents = [];
+      ui.sectoSelectedId = null;
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast('Cleared synced Google Calendar events from Sectograph.');
+    } else if (action === 'delete-gcal-event') {
+      const delId = btn.dataset.id;
+      if (delId) {
+        markDeletedId(state, delId);
+        state.academics.gcalEvents = (state.academics.gcalEvents || []).filter((ev) => ev.id !== delId);
+        if (ui.sectoSelectedId === delId) ui.sectoSelectedId = null;
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast('Hidden calendar event from Sectograph');
+      }
+    } else if (action === 'copy-oauth-origin') {
+      const origin = getOAuthEnvironmentInfo().origin || 'http://127.0.0.1:47321';
+      try { await navigator.clipboard.writeText(origin); } catch (_) {}
+      sound.click();
+      showToast(`Copied Origin: ${origin}`);
+    } else if (action === 'sync-provider') {
+      state.sync.provider = btn.dataset.provider || 'gdrive';
+      sound.tab();
+      persist({ resyncReminders: false, silentSync: false });
+      renderView();
+    } else if (action === 'sync-now') {
+      if (!isSyncConfigured(state)) {
+        showToast('Sign in with Google (Drive AppData) or configure GitHub Gist / Supabase first.');
+        return;
+      }
+      showToast('Running conflict-free Smart Sync...');
       try {
         const res = await smartSync(state);
         if (res?.state) state = res.state;
@@ -2086,18 +2256,41 @@ export async function mountApp(rootEl) {
         snap = computeSnapshot(state);
         sound.stamp();
         renderView();
-        showToast(`Synced cleanly (${res?.direction || 'ok'})!`);
+        showToast(state.sync?.lastMergeSummary || `Synced cleanly (${res?.direction || 'ok'})!`, { duration: 4200 });
       } catch (err) {
-        showToast(`Sync failed: ${err?.message || err}`);
+        showToast(`Sync failed: ${err?.message || err}`, { duration: 4800 });
       }
     } else if (action === 'copy-pairing') {
-      const code = createPairingCode(state);
-      try { await navigator.clipboard.writeText(code); } catch (_) {}
-      sound.click();
-      showToast('Copied 1-Tap Device Pairing Code!');
+      try {
+        const code = createPairingCode(state);
+        try { await navigator.clipboard.writeText(code); } catch (_) {}
+        sound.click();
+        showToast('Copied 1-Tap Device Pairing Code!');
+      } catch (err) {
+        showToast(err?.message || 'Configure a sync backend first.');
+      }
     } else if (action === 'paste-pairing') {
       sound.click();
       openModal('paste-pairing', {});
+    } else if (action === 'copy-transfer-code') {
+      try {
+        const code = encodeDeskTransferCode(state);
+        try { await navigator.clipboard.writeText(code); } catch (_) {}
+        sound.click();
+        openModal('transfer-code', { code });
+        showToast('Desk Transfer Code ready & copied!');
+      } catch (err) {
+        showToast(`Could not generate transfer code: ${err?.message || err}`);
+      }
+    } else if (action === 'copy-transfer-modal-btn') {
+      const box = modalHostEl.querySelector('#yd-transfer-code-out');
+      const code = box?.value || encodeDeskTransferCode(state);
+      try { await navigator.clipboard.writeText(code); } catch (_) {}
+      sound.click();
+      showToast('Copied Desk Transfer Code!');
+    } else if (action === 'open-paste-transfer') {
+      sound.click();
+      openModal('paste-transfer', {});
     } else if (action === 'export-backup') {
       downloadTextFile(`yujins-desk-backup-${todayISO(0)}.json`, 'application/json', JSON.stringify(state, null, 2));
       sound.click();
@@ -2236,6 +2429,26 @@ export async function mountApp(rootEl) {
         showToast('Backup restored cleanly!');
       } catch (err) {
         showToast(`Could not restore backup: ${err?.message || err}`);
+      }
+    } else if (action === 'import-gcal-ics') {
+      const file = el.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = parseIcsCalendar(text);
+        const existingMap = new Map((state.academics.gcalEvents || []).map((ev) => [ev.id, ev]));
+        for (const ev of parsed) existingMap.set(ev.id, ev);
+        state.academics.gcalEvents = Array.from(existingMap.values());
+        if (!state.google) state.google = {};
+        state.google.lastSynced = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        el.value = '';
+        sound.celebrate();
+        persist({ resyncReminders: true });
+        renderView();
+        showToast(`Imported ${parsed.length} calendar event${parsed.length === 1 ? '' : 's'} onto your Sectograph!`);
+      } catch (err) {
+        el.value = '';
+        showToast(`Calendar .ics import: ${err?.message || err}`, { duration: 4800 });
       }
     }
   });
@@ -2697,28 +2910,83 @@ export async function mountApp(rootEl) {
       persist({ resyncReminders: false });
       renderView();
       showToast(`Applied "${decoded.name}"!`);
+    } else if (kind === 'save-google-config') {
+      if (!state.google) state.google = {};
+      state.google.clientId = String(fd.get('clientId') || '').trim();
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(state.google.clientId ? 'Saved Google Client ID — tap Sign in with Google!' : 'Cleared Google Client ID');
+    } else if (kind === 'sync-gcal-ics-url') {
+      const icsUrl = String(fd.get('icsUrl') || '').trim();
+      if (!state.google) state.google = {};
+      state.google.icsUrl = icsUrl;
+      persist({ resyncReminders: false });
+      if (!icsUrl) {
+        renderView();
+        showToast('Cleared .ics feed URL');
+        return;
+      }
+      showToast('Fetching Google Calendar .ics feed...');
+      try {
+        const parsed = await fetchIcsFeedUrl(icsUrl);
+        const existingMap = new Map((state.academics.gcalEvents || []).map((ev) => [ev.id, ev]));
+        for (const ev of parsed) existingMap.set(ev.id, ev);
+        state.academics.gcalEvents = Array.from(existingMap.values());
+        state.google.lastSynced = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        sound.celebrate();
+        persist({ resyncReminders: true });
+        renderView();
+        showToast(`Synced ${parsed.length} calendar event${parsed.length === 1 ? '' : 's'} onto your Sectograph!`);
+      } catch (err) {
+        renderView();
+        showToast(`Could not fetch URL directly (${err?.message || 'CORS blocked'}) — download the .ics file and tap "Import Calendar (.ics file)"!`, { duration: 5400 });
+      }
+    } else if (kind === 'merge-transfer-code') {
+      const raw = String(fd.get('raw') || '').trim();
+      if (!raw) return;
+      try {
+        const remotePayload = decodeDeskTransferCode(raw);
+        state = smartMergeStates(state, remotePayload, Number(remotePayload?.meta?.updatedAt || Date.now()));
+        applyTheme(state.theme);
+        configureSound();
+        closeModal();
+        sound.celebrate();
+        persist({ resyncReminders: true, silentSync: false });
+        renderView();
+        showToast(state.sync?.lastMergeSummary || 'Merged device snapshot cleanly!', { duration: 4600 });
+      } catch (err) {
+        showToast(`Invalid transfer code: ${err?.message || err}`, { duration: 4800 });
+      }
     } else if (kind === 'save-pairing') {
       const raw = String(fd.get('raw') || '').trim();
       if (!raw) return;
       try {
-        const decoded = parsePairingCode(raw);
-        state.sync = { ...state.sync, ...decoded };
+        const { _google, ...syncPatch } = parsePairingCode(raw);
+        state.sync = { ...state.sync, ...syncPatch };
+        if (_google && Object.keys(_google).length) {
+          state.google = { ...(state.google || {}), ..._google };
+        }
         closeModal();
         sound.click();
         persist({ resyncReminders: false });
         renderView();
-        showToast('Pairing code loaded! Tap Sync Now.');
+        showToast(
+          syncPatch.provider === 'gdrive'
+            ? 'Pairing code loaded! Tap Sign in with Google & Smart Sync.'
+            : 'Pairing code loaded! Tap Smart Sync.',
+        );
       } catch (err) {
         showToast(`Invalid pairing code: ${err?.message || err}`);
       }
     } else if (kind === 'save-sync') {
-      state.sync.provider = String(fd.get('provider') || 'github');
+      state.sync.provider = String(fd.get('provider') || 'gdrive');
       state.sync.deviceName = String(fd.get('deviceName') || state.sync.deviceName || 'Desk');
       if (state.sync.provider === 'supabase') {
         state.sync.url = String(fd.get('url') || '').trim();
         state.sync.anonKey = String(fd.get('anonKey') || '').trim();
         state.sync.syncId = String(fd.get('syncId') || '').trim();
-      } else {
+      } else if (state.sync.provider === 'github') {
         state.sync.ghToken = String(fd.get('ghToken') || '').trim();
         state.sync.gistId = String(fd.get('gistId') || '').trim();
       }
@@ -2728,15 +2996,21 @@ export async function mountApp(rootEl) {
         try {
           const res = await smartSync(state);
           if (res?.state) state = res.state;
+          applyTheme(state.theme);
           saveState(state, { touch: false });
           snap = computeSnapshot(state);
+          sound.stamp();
           renderView();
-          showToast('Saved sync config & synced!');
+          showToast(state.sync?.lastMergeSummary || 'Saved sync config & synced!');
         } catch (err) {
           showToast(`Saved config, sync error: ${err?.message || err}`);
         }
       } else {
-        showToast('Saved sync settings');
+        showToast(
+          state.sync.provider === 'gdrive'
+            ? 'Saved! Tap "Sign in with Google" above to enable Google Drive Smart Sync.'
+            : 'Saved sync settings',
+        );
       }
     }
   });
@@ -2774,7 +3048,22 @@ export async function mountApp(rootEl) {
       }))
       .filter((x) => x.startMins !== null && x.endMins !== null && x.endMins > x.startMins);
 
-    return [...cls, ...blks].sort((a, b) => a.startMins - b.startMins);
+    const wdList = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const todayIdx = (new Date().getDay() + 6) % 7;
+    const activeIdx = wdList.indexOf(dayName);
+    const displayedDateISO = todayISO(activeIdx >= 0 ? activeIdx - todayIdx : 0);
+
+    const gcal = (state.academics?.gcalEvents || [])
+      .filter((ev) => (ev.date ? ev.date === displayedDateISO : ev.day === dayName))
+      .map((ev) => ({
+        id: ev.id,
+        label: ev.title || 'GCal',
+        startMins: sectoParseMins(ev.start),
+        endMins: sectoParseMins(ev.end),
+      }))
+      .filter((x) => x.startMins !== null && x.endMins !== null && x.endMins > x.startMins);
+
+    return [...cls, ...blks, ...gcal].sort((a, b) => a.startMins - b.startMins);
   }
 
   function applySectographScrubFrame(svg, rawMins, mode, activeDay) {

@@ -1,15 +1,28 @@
 #!/usr/bin/env node
 /**
- * Comprehensive verification test suite for YUJIN's Desk v5.3 (Rust WASM + All 7 Desk Views)
+ * Comprehensive verification test suite for YUJIN's Desk v5.5 (Rust WASM + Google Calendar + Smart Sync)
  */
 import assert from 'node:assert/strict';
 import {
   createStarterState,
   hydrateState,
+  markDeletedId,
+  todayISO,
   MOOD_OPTIONS,
   encodeScheduleBlock,
   decodeScheduleBlock,
 } from '../src/core/store.js';
+import {
+  parseIcsCalendar,
+  buildGoogleCalendarTemplateUrl,
+} from '../src/core/gcal.js';
+import {
+  smartMergeStates,
+  createPairingCode,
+  parsePairingCode,
+  encodeDeskTransferCode,
+  decodeDeskTransferCode,
+} from '../src/core/sync.js';
 import {
   initRustEngine,
   computeSnapshot,
@@ -217,4 +230,108 @@ for (const [idx, html] of renders.entries()) {
 assert.equal(DESK_SECTIONS.length, 7);
 assert.ok(renderPixelNum('₱42,500').includes('<svg'));
 console.log(`✓ 8. All ${renders.length} views & subtabs verified cleanly with ZERO removed feature leaks`);
-console.log('\nALL V5.4.0 RUST WASM + HOROLOGICAL SECTOGRAPH TESTS PASSED! ✓');
+
+// 9. v5.5 Google Calendar (.ics + Deep Link) & Conflict-Free Multi-Platform Smart Merge
+const todayCompact = todayISO(0).replace(/-/g, '');
+const sampleIcs = [
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'BEGIN:VEVENT',
+  'UID:gcal-oneoff-1@google.com',
+  `DTSTART:${todayCompact}T130000`,
+  `DTEND:${todayCompact}T143000`,
+  'SUMMARY:Thesis Advising with Prof. Reyes',
+  'LOCATION:PUP Main Room 405',
+  'DESCRIPTION:Bring Chapter 2 draft\\, printed.',
+  'END:VEVENT',
+  'BEGIN:VEVENT',
+  'UID:gcal-weekly-1@google.com',
+  `DTSTART:${todayCompact}T160000`,
+  `DTEND:${todayCompact}T173000`,
+  'RRULE:FREQ=WEEKLY;BYDAY=MO,WE',
+  'SUMMARY:Org Weekly Sync',
+  'LOCATION:Google Meet',
+  'END:VEVENT',
+  'END:VCALENDAR',
+].join('\r\n');
+
+const parsedIcs = parseIcsCalendar(sampleIcs);
+assert.equal(parsedIcs.length, 3, 'Should parse 1 one-off event + 2 weekly recurring instances (Mon, Wed)');
+assert.equal(parsedIcs[0].title, 'Thesis Advising with Prof. Reyes');
+assert.equal(parsedIcs[0].start, '13:00');
+assert.equal(parsedIcs[0].end, '14:30');
+assert.ok(parsedIcs.some((e) => e.day === 'Mon' && e.title === 'Org Weekly Sync'));
+assert.ok(parsedIcs.some((e) => e.day === 'Wed' && e.title === 'Org Weekly Sync'));
+
+const gcalUrl = buildGoogleCalendarTemplateUrl({
+  title: 'MATH 014',
+  date: '2026-12-06',
+  start: '07:30',
+  end: '09:00',
+  location: 'Room 302',
+  details: 'Quiz prep',
+});
+assert.ok(gcalUrl.startsWith('https://calendar.google.com/calendar/render?'));
+assert.ok(gcalUrl.includes('20261206T073000%2F20261206T090000') || gcalUrl.includes('20261206T073000/20261206T090000'));
+
+// Simulate concurrent offline edits on Device A (Windows) & Device B (Android)
+const devA = createStarterState();
+const devB = createStarterState();
+const sharedTaskToDelete = devA.academics.tasks[0].id;
+markDeletedId(devA, sharedTaskToDelete);
+devA.academics.tasks = devA.academics.tasks.filter((t) => t.id !== sharedTaskToDelete);
+devA.academics.tasks.push({ id: 't_win_only', title: 'Windows Task', bucket: 'academic', dueDate: '2026-12-10', done: false });
+devA.growth.habits[0].doneDates.push('2026-12-01');
+devA.growth.moods.push({ date: '2026-12-01', mood: 'calm', note: 'Windows check-in' });
+devA.sync.ghToken = 'ghp_secret_local_token_never_leak';
+
+devB.finance.transactions.push({ id: 'tx_android_only', type: 'expense', amount: 85, category: 'Food', note: 'Jeep & coffee', date: '2026-12-02' });
+devB.growth.habits[0].graceDates.push('2026-12-02');
+devB.growth.moods.push({ date: '2026-12-02', mood: 'focused', note: 'Android check-in' });
+devB.academics.gcalEvents.push(parsedIcs[0]);
+
+const merged = smartMergeStates(devA, devB, Date.now() + 5000);
+assert.ok(merged.academics.tasks.some((t) => t.id === 't_win_only'), 'Windows task must survive merge');
+assert.ok(!merged.academics.tasks.some((t) => t.id === sharedTaskToDelete), 'Deleted task tombstone must prevent resurrection');
+assert.ok(merged.finance.transactions.some((t) => t.id === 'tx_android_only'), 'Android expense must survive merge');
+assert.ok(merged.growth.habits[0].doneDates.includes('2026-12-01'), 'Windows habit check-in must survive merge');
+assert.ok(merged.growth.habits[0].graceDates.includes('2026-12-02'), 'Android habit grace day must survive merge');
+assert.ok(merged.growth.moods.some((m) => m.date === '2026-12-01') && merged.growth.moods.some((m) => m.date === '2026-12-02'), 'Both devices moods must union cleanly');
+assert.ok(merged.academics.gcalEvents.some((e) => e.title === 'Thesis Advising with Prof. Reyes'), 'Synced GCal events must merge cleanly');
+
+// Instant Zero-Cloud Transfer Code (YJD-DESK1.) strips secret tokens & roundtrips cleanly
+const transferCode = encodeDeskTransferCode(devA);
+assert.ok(transferCode.startsWith('YJD-DESK1.'), 'Transfer code must use YJD-DESK1. prefix');
+const decodedTransfer = decodeDeskTransferCode(transferCode);
+assert.ok(!JSON.stringify(decodedTransfer).includes('ghp_secret_local_token_never_leak'), 'Transfer code must NEVER embed secret sync tokens');
+assert.ok(decodedTransfer.academics.tasks.some((t) => t.id === 't_win_only'));
+
+// Pairing Code supports Google Drive provider + Google Client ID / .ics URL
+devA.sync.provider = 'gdrive';
+devA.google.clientId = '12345.apps.googleusercontent.com';
+devA.google.icsUrl = 'https://calendar.google.com/calendar/ical/test/basic.ics';
+const pairCode = createPairingCode(devA);
+const parsedPair = parsePairingCode(pairCode);
+assert.equal(parsedPair.provider, 'gdrive');
+assert.equal(parsedPair._google.clientId, '12345.apps.googleusercontent.com');
+assert.equal(parsedPair._google.icsUrl, 'https://calendar.google.com/calendar/ical/test/basic.ics');
+
+// UI Assertions: Sync & Calendar view + Sectograph GCAL event + "+ GCal ↗"
+const deskSyncHtml = renders[renders.length - 1];
+assert.ok(/Sign in with Google/.test(deskSyncHtml) && /data-action="google-signin"/.test(deskSyncHtml), 'Sync view must render Sign in with Google button');
+assert.ok(/data-action="import-gcal-ics"/.test(deskSyncHtml) && /data-form="sync-gcal-ics-url"/.test(deskSyncHtml), 'Sync view must render 0-setup .ics import & URL sync');
+assert.ok(/data-action="sync-provider" data-provider="gdrive"/.test(deskSyncHtml) && /data-action="copy-transfer-code"/.test(deskSyncHtml), 'Sync view must render Google Drive provider & Instant Transfer Code');
+
+const gcalState = createStarterState();
+gcalState.academics.gcalEvents = parsedIcs;
+const sectoGcalHtml = renderTodayView(gcalState, snap, {
+  ...ui,
+  sectoDay: 'Mon',
+  sectoMode: 'pm',
+  sectoSelectedId: parsedIcs.find((e) => e.day === 'Mon').id,
+});
+assert.ok(/Org Weekly Sync/.test(sectoGcalHtml) && /is-gcal/.test(sectoGcalHtml), 'Sectograph must plot synced Google Calendar events with GCAL badge');
+assert.ok(/data-action="delete-gcal-event"/.test(sectoGcalHtml), 'Sectograph inspector must allow hiding a synced GCal event');
+assert.ok(/calendar\.google\.com\/calendar\/render/.test(todaySectoMonScrubHtml), 'Sectograph inspector must offer 1-tap + GCal link on classes/blocks');
+console.log('✓ 9. Google Calendar (.ics + Deep Link), Conflict-Free Smart Merge, YJD-DESK1. Transfer & UI verified');
+console.log('\nALL V5.5.0 RUST WASM + GOOGLE CALENDAR + SMART SYNC TESTS PASSED! ✓');
