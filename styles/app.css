@@ -1298,6 +1298,228 @@ svg { pointer-events: none; flex-shrink: 0; }
 }
 .yd-arrange-arrows { display: flex; gap: 4px; flex-shrink: 0; }
 
+/* ---- v5.3: Human-Centric Upgrades (Low-Battery, Exam Pace, Small Wins, Grace Days, Quick Presets, Waitlist, Sunday Reset) ---- */
+.yd-secto-modes { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.yd-secto-buffer { pointer-events: none; }
+
+.yd-btn.is-lowbat-active {
+  border-color: #60a5fa;
+  color: #93c5fd;
+  background: rgba(96, 165, 250, 0.14);
+}
+.yd-btn.is-sunday-hi {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.yd-lowbat-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  background: color-mix(in srgb, #3b82f6 11%, var(--surface));
+}
+.yd-lowbat-banner > .yd-grow,
+.yd-tx-row.yd-wrap > .yd-grow {
+  flex: 1 1 220px;
+  min-width: min(220px, 100%);
+}
+.yd-gentle-nudge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px dashed rgba(96, 165, 250, 0.55);
+  background: color-mix(in srgb, #3b82f6 10%, var(--surface-2));
+}
+.yd-gentle-nudge > span {
+  flex: 1 1 210px;
+  min-width: min(210px, 100%);
+}
+
+/* Exam / Milestone Quiet Pace Strip */
+.yd-pace-card { margin-bottom: 14px; }
+.yd-pace-list { display: flex; flex-direction: column; gap: 10px; }
+.yd-pace-item {
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+/* Weekly Small Wins 4-Tile Card */
+.yd-wins-card { margin-bottom: 14px; }
+.yd-wins-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.yd-win-tile {
+  padding: 10px 11px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.yd-win-val {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Compassionate Grace Days */
+.yd-habit-row { flex-wrap: wrap; }
+.yd-habit-check { min-width: min(195px, 100%); }
+.yd-habit-row.is-grace, .yd-habit-card.is-grace {
+  border-color: rgba(96, 165, 250, 0.55);
+  background: color-mix(in srgb, #3b82f6 8%, var(--surface-2));
+}
+.yd-checkbox.is-grace {
+  border-color: #60a5fa;
+  background: rgba(96, 165, 250, 0.22);
+  color: #93c5fd;
+  font-size: 11px;
+  font-weight: 800;
+}
+.yd-btn.is-grace-btn {
+  border-color: #60a5fa;
+  color: #93c5fd;
+  background: rgba(96, 165, 250, 0.16);
+}
+.yd-habit-day-btn.is-grace {
+  background: #3b82f6;
+  color: #eff6ff;
+  border-color: #60a5fa;
+}
+
+/* 1-Tap Quick Expense Presets */
+.yd-preset-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.yd-preset-chip {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  overflow: hidden;
+  transition: border-color 0.15s var(--ease), transform 0.12s var(--ease);
+}
+.yd-preset-chip:hover { border-color: var(--accent); }
+.yd-preset-tap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.yd-preset-del {
+  border: none;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  padding: 0 7px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.yd-preset-del:hover { color: var(--bad); background: rgba(244, 63, 94, 0.12); }
+
+/* 48-Hour Impulse Pause Waitlist */
+.yd-waitlist-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr) minmax(0, 1.2fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+/* 5-Minute Sunday Reset Ritual */
+.yd-sunday-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.yd-sunday-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.yd-sunday-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.yd-sunday-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.yd-sunday-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.yd-sunday-day.has-cls {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.yd-sunday-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 230px;
+  overflow-y: auto;
+}
+.yd-sunday-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.14s var(--ease);
+}
+.yd-sunday-pick.is-picked {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
 @media (max-width: 720px) {
   .yd-gpa-hero,
   .yd-stats-grid,
@@ -1311,9 +1533,11 @@ svg { pointer-events: none; flex-shrink: 0; }
   .yd-target-form,
   .yd-track-grid,
   .yd-noise-grid,
-  .yd-secto-layout {
+  .yd-secto-layout,
+  .yd-waitlist-form {
     grid-template-columns: 1fr;
   }
+  .yd-wins-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yd-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yd-fin-stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yd-glance-grid { grid-template-columns: 1fr; }

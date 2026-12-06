@@ -1,7 +1,11 @@
 /* ==========================================================================
-   YUJIN's Desk v5.2 — Today (Study Desk Hub + Sectograph + Mood & Growth)
-   Clean spacing, zero text overlaps, live Sectograph radial day clock,
-   and warm Mood + "Trying To Be Better" daily check-in.
+   YUJIN's Desk v5.3 — Today (Human-Centric Daily Hub)
+   - Energy-Aware "Low-Battery Day" Mode (1-tap gentle essentials filter)
+   - 5-Minute "Sunday Reset" Guided Ritual launcher
+   - Sectograph Radial Day Clock with Commute/Prep buffers
+   - Exam & Milestone Countdown with Quiet Pace Indicator
+   - Mood Tracker + Compassionate Grace Days on "Trying To Be Better"
+   - Weekly "Small Wins" Snapshot
    ========================================================================== */
 
 import { esc, fmtMoney } from '../core/utils.js';
@@ -15,6 +19,135 @@ function formatHeaderDate() {
   return d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
+function calcCompassionateStreak(habit) {
+  const doneSet = new Set(habit?.doneDates || []);
+  const graceSet = new Set(habit?.graceDates || []);
+  let streak = 0;
+  let graceUsed = 0;
+  for (let offset = 0; offset < 60; offset++) {
+    const iso = todayISO(-offset);
+    if (doneSet.has(iso)) {
+      streak++;
+    } else if (graceSet.has(iso)) {
+      streak++;
+      graceUsed++;
+    } else if (offset === 0) {
+      // Allow today not yet checked without breaking yesterday's streak!
+      continue;
+    } else {
+      break;
+    }
+  }
+  return { streak, graceUsed };
+}
+
+function renderExamPaceStrip(ranked) {
+  const milestones = (Array.isArray(ranked) ? ranked : [])
+    .filter((d) => !d.overdue && d.daysLeft >= 0 && d.daysLeft <= 21)
+    .filter((d) => /exam|midterm|final|project|thesis|lab|defense/i.test(`${d.kind || ''} ${d.title || ''}`) || d.source === 'app')
+    .sort((a, b) => a.daysLeft - b.daysLeft)
+    .slice(0, 3);
+
+  if (!milestones.length) return '';
+
+  return `
+    <section class="yd-card yd-notch yd-pace-card">
+      <div class="yd-card-head" style="margin-bottom:8px;">
+        <div class="yd-label yd-muted">UPCOMING MILESTONES · QUIET PACE</div>
+        <button type="button" class="yd-link-btn yd-accent-text" data-action="start-timer" data-mins="15">15m Easy Start →</button>
+      </div>
+      <div class="yd-pace-list">
+        ${milestones.map((m) => {
+          const d = Number(m.daysLeft || 0);
+          let cue = 'Early runway — 15 mins/day keeps you comfortably ahead.';
+          let tone = 'good';
+          if (d === 0) {
+            cue = 'Today — focus on calm execution & finish clean.';
+            tone = 'warn';
+          } else if (d <= 2) {
+            cue = 'Final stretch — do 1 timed drill and protect your sleep tonight.';
+            tone = 'accent';
+          } else if (d <= 6) {
+            cue = 'Steady pace — 20–25 mins/day avoids any last-minute cramming.';
+            tone = 'good';
+          }
+          const pct = Math.max(8, Math.min(100, Math.round(((21 - Math.min(21, d)) / 21) * 100)));
+          return `
+            <div class="yd-pace-item">
+              <div class="yd-card-head">
+                <div class="yd-due-title">${esc(m.title)}</div>
+                <span class="yd-pill yd-pill-${tone}">${d === 0 ? 'TODAY' : `${d}d left`}</span>
+              </div>
+              <div class="yd-progress-track" style="margin:6px 0 4px;">
+                <div class="yd-progress-fill is-${tone}" style="width:${pct}%"></div>
+              </div>
+              <div class="yd-caption yd-muted">${cue}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </section>
+  `;
+}
+
+function renderSmallWinsCard(state, finance, cur) {
+  const last7Set = new Set(Array.from({ length: 7 }, (_, i) => todayISO(-i)));
+  const doneCount = (state.doneHistory || []).filter((d) => last7Set.has(d.doneDate)).length;
+  const habits = Array.isArray(state.growth?.habits) ? state.growth.habits : [];
+  let habitHits = 0;
+  let graceHits = 0;
+  for (const h of habits) {
+    for (const d of (h.doneDates || [])) if (last7Set.has(d)) habitHits++;
+    for (const d of (h.graceDates || [])) if (last7Set.has(d)) graceHits++;
+  }
+  const skippedSaved = (state.finance?.waitlist || [])
+    .filter((w) => w.status === 'skipped')
+    .reduce((sum, w) => sum + Number(w.price || 0), 0);
+
+  const weekMoods = (state.growth?.moods || []).filter((m) => last7Set.has(m.date));
+  let topMoodLabel = 'Check in';
+  if (weekMoods.length) {
+    const freq = {};
+    for (const m of weekMoods) freq[m.mood] = (freq[m.mood] || 0) + 1;
+    const bestId = Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0];
+    topMoodLabel = MOOD_OPTIONS.find((x) => x.id === bestId)?.label || bestId;
+  }
+
+  return `
+    <section class="yd-card yd-notch yd-wins-card">
+      <div class="yd-card-head" style="margin-bottom:10px;">
+        <div class="yd-grow">
+          <div class="yd-label yd-good">THIS WEEK'S SMALL WINS</div>
+          <div class="yd-caption yd-muted">Quiet proof that you're showing up — even on heavy weeks.</div>
+        </div>
+        <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="open-sunday-reset">Sunday Reset</button>
+      </div>
+      <div class="yd-wins-grid">
+        <div class="yd-win-tile">
+          <div class="yd-label yd-muted">TASKS DONE</div>
+          <div class="yd-win-val yd-accent-text">${doneCount}</div>
+          <div class="yd-caption yd-muted">last 7 days</div>
+        </div>
+        <div class="yd-win-tile">
+          <div class="yd-label yd-muted">BETTER ME</div>
+          <div class="yd-win-val yd-good">${habitHits}</div>
+          <div class="yd-caption yd-muted">${graceHits ? `+ ${graceHits} grace rest` : 'check-ins'}</div>
+        </div>
+        <div class="yd-win-tile">
+          <div class="yd-label yd-muted">MOOD VIBE</div>
+          <div class="yd-win-val">${esc(topMoodLabel)}</div>
+          <div class="yd-caption yd-muted">${weekMoods.length} logged</div>
+        </div>
+        <div class="yd-win-tile">
+          <div class="yd-label yd-muted">SAVED PACE</div>
+          <div class="yd-win-val yd-money ${(finance.savingsRate || 0) >= 0 ? 'yd-good' : 'yd-bad'}">${Math.round(finance.savingsRate || 0)}%</div>
+          <div class="yd-caption yd-muted yd-money">${skippedSaved > 0 ? `${esc(fmtMoney(skippedSaved, cur))} pause saved` : 'monthly savings'}</div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 function renderTodayGrowthCard(state) {
   const today = todayISO(0);
   const moods = Array.isArray(state.growth?.moods) ? state.growth.moods : [];
@@ -22,9 +155,12 @@ function renderTodayGrowthCard(state) {
   const todayMoodEntry = moods.find((m) => m.date === today) || null;
   const activeMoodId = todayMoodEntry?.mood || '';
   const activeMoodObj = MOOD_OPTIONS.find((m) => m.id === activeMoodId) || null;
+  const lowBat = Boolean(state.settings?.lowBatteryMode);
+  const drainedMood = activeMoodId === 'tired' || activeMoodId === 'stressed';
 
   const last7 = Array.from({ length: 7 }, (_, i) => todayISO(i - 6));
   const doneHabitsToday = habits.filter((h) => (h.doneDates || []).includes(today)).length;
+  const graceHabitsToday = habits.filter((h) => (h.graceDates || []).includes(today)).length;
 
   return `
     <section class="yd-card yd-notch yd-growth-card">
@@ -51,6 +187,13 @@ function renderTodayGrowthCard(state) {
         `).join('')}
       </div>
 
+      ${drainedMood && !lowBat ? `
+        <div class="yd-gentle-nudge">
+          <span class="yd-caption">Low energy today? Switch to <strong>Low-Battery Mode</strong> to focus on just 2 essentials.</span>
+          <button type="button" class="yd-btn yd-btn-accent yd-btn-xs" data-action="toggle-low-battery">Enable Low-Battery</button>
+        </div>
+      ` : ''}
+
       <form class="yd-mood-note-form" data-form="save-mood-note">
         <input class="yd-input yd-input-sm" type="text" name="note" value="${esc(todayMoodEntry?.note || '')}" placeholder="Optional 1-line check-in note (e.g. slept late, feeling proud after quiz)..."/>
         <button type="submit" class="yd-btn yd-btn-ghost yd-btn-xs">Save note</button>
@@ -70,7 +213,9 @@ function renderTodayGrowthCard(state) {
       <div class="yd-better-block">
         <div class="yd-card-head" style="margin-bottom:8px;">
           <div class="yd-grow">
-            <div class="yd-label yd-muted">TRYING TO BE BETTER · ${doneHabitsToday}/${habits.length} TODAY</div>
+            <div class="yd-label yd-muted">
+              TRYING TO BE BETTER · ${doneHabitsToday}/${habits.length} DONE${graceHabitsToday ? ` · ${graceHabitsToday} GRACE` : ''}
+            </div>
           </div>
           <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="open-add-habit">
             ${pixelIcon('plus', 12)} Add Goal
@@ -82,18 +227,24 @@ function renderTodayGrowthCard(state) {
             <div class="yd-caption yd-muted">Add small daily intentions you want to work on — 100% customizable to your life.</div>
           ` : habits.map((h) => {
             const done = (h.doneDates || []).includes(today);
-            const weekDone = last7.filter((d) => (h.doneDates || []).includes(d)).length;
+            const isGrace = !done && (h.graceDates || []).includes(today);
+            const { streak, graceUsed } = calcCompassionateStreak(h);
             return `
-              <div class="yd-habit-row ${done ? 'is-done' : ''}">
+              <div class="yd-habit-row ${done ? 'is-done' : ''} ${isGrace ? 'is-grace' : ''}">
                 <button type="button" class="yd-habit-check" data-action="toggle-habit" data-id="${esc(h.id)}" aria-label="Toggle ${esc(h.title)}">
-                  <span class="yd-checkbox ${done ? 'is-checked' : ''}">${done ? pixelIcon('check', 12) : ''}</span>
+                  <span class="yd-checkbox ${done ? 'is-checked' : ''} ${isGrace ? 'is-grace' : ''}">${done ? pixelIcon('check', 12) : (isGrace ? '✦' : '')}</span>
                   <div class="yd-grow" style="text-align:left;">
-                    <div class="yd-habit-title ${done ? 'yd-strike yd-muted' : ''}">${esc(h.title)}</div>
+                    <div class="yd-habit-title ${done ? 'yd-strike yd-muted' : ''}">
+                      ${h.weeklyFocus ? '<span class="yd-accent-text" title="Weekly focus goal">★</span> ' : ''}${esc(h.title)}
+                    </div>
                     ${h.why ? `<div class="yd-caption yd-muted">${esc(h.why)}</div>` : ''}
                   </div>
                 </button>
                 <div class="yd-habit-right">
-                  <span class="yd-tag-mini" title="Days checked in the last 7 days">${weekDone}/7</span>
+                  ${streak > 0 ? `<span class="yd-tag-mini" title="Compassionate streak (${graceUsed} grace days)">${streak}d</span>` : ''}
+                  <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs ${isGrace ? 'is-grace-btn' : ''}" data-action="toggle-habit-grace" data-id="${esc(h.id)}" title="Mark today as a compassionate Rest / Grace day (keeps your streak intact)">
+                    ${isGrace ? 'Grace ✓' : 'Grace'}
+                  </button>
                   <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="edit-habit" data-id="${esc(h.id)}">Edit</button>
                 </div>
               </div>
@@ -115,8 +266,13 @@ export function renderTodayView(state, snap, ui) {
   const finance = snap?.finance || {};
   const reminders = snap?.reminders || {};
   const cur = state.settings?.currency || '₱';
+  const lowBat = Boolean(state.settings?.lowBatteryMode);
+  const isSunday = new Date().getDay() === 0;
 
-  const dueSoon = ranked.filter((d) => d.overdue || d.daysLeft <= 7).slice(0, 6);
+  const allDueSoon = ranked.filter((d) => d.overdue || d.daysLeft <= 7);
+  const dueSoon = lowBat ? allDueSoon.slice(0, 2) : allDueSoon.slice(0, 6);
+  const hiddenByLowBat = lowBat ? Math.max(0, allDueSoon.length - dueSoon.length) : 0;
+
   const doneTodayList = (state.doneHistory || []).slice(0, 4);
   const totalSegmentCount = Math.min(8, dueSoon.length + doneTodayList.length);
   const filledSegments = Math.min(totalSegmentCount, doneTodayList.length);
@@ -253,21 +409,40 @@ export function renderTodayView(state, snap, ui) {
       }).join('');
 
   return `
-    <div class="yd-page">
+    <div class="yd-page ${lowBat ? 'is-low-battery' : ''}">
       <header class="yd-page-head">
         <div class="yd-grow">
           <h1 class="yd-title">${esc(formatHeaderDate())}</h1>
           <div class="yd-caption yd-muted">${esc(syncLine)}</div>
         </div>
         <div class="yd-head-actions">
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm ${lowBat ? 'is-lowbat-active' : ''}" data-action="toggle-low-battery" title="Focus on just 1–2 essentials when tired or stressed">
+            ${lowBat ? 'Low-Battery ON' : 'Low-Battery'}
+          </button>
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm ${isSunday ? 'is-sunday-hi' : ''}" data-action="open-sunday-reset">
+            Sunday Reset
+          </button>
           <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-quick-add">
             ${pixelIcon('plus', 14)} Quick Due
           </button>
         </div>
       </header>
 
+      ${lowBat ? `
+        <div class="yd-lowbat-banner">
+          <div class="yd-grow">
+            <div class="yd-label yd-accent-text">LOW-BATTERY DAY MODE · GENTLE PACE</div>
+            <div class="yd-caption yd-muted">Breathe easy — showing only today's top ${dueSoon.length} essentials. Even one 15-minute step is enough today.</div>
+          </div>
+          <div class="yd-row-gap yd-wrap">
+            <button type="button" class="yd-btn yd-btn-accent yd-btn-xs" data-action="start-timer" data-mins="15">15m Easy Step</button>
+            <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="toggle-low-battery">Show Full Desk</button>
+          </div>
+        </div>
+      ` : ''}
+
       ${renderDeskBanner('today', {
-        badgeText: `${deadlines.activeCount || 0} DUE · GPA ${grades.current?.gwaText || '--'}`,
+        badgeText: lowBat ? 'LOW-BATTERY · GENTLE PACE' : `${deadlines.activeCount || 0} DUE · GPA ${grades.current?.gwaText || '--'}`,
         metricPct: deadlines.completionPct || 50,
         itemCount: deadlines.activeCount || 0,
         accentCount: urgentCount,
@@ -276,12 +451,12 @@ export function renderTodayView(state, snap, ui) {
 
       ${heroHtml}
 
-      <!-- Sectograph Radial Day Clock for intuitive visual schedule navigation -->
+      <!-- Sectograph Radial Day Clock with Commute & Prep Buffers -->
       ${renderSectographCard(state, snap, ui)}
 
       <section class="yd-card yd-notch yd-due-card">
         <div class="yd-card-head">
-          <div class="yd-label yd-muted">DUE SOON</div>
+          <div class="yd-label yd-muted">${lowBat ? 'TODAY\'S ESSENTIALS (TOP 2)' : 'DUE SOON'}</div>
           <div class="yd-row-gap">
             <button type="button" class="yd-link-btn yd-accent-text" data-action="open-quick-add">
               ${pixelIcon('plus', 13)} Add
@@ -291,12 +466,18 @@ export function renderTodayView(state, snap, ui) {
         </div>
         ${segmentsHtml}
         <div class="yd-due-list">${dueRowsHtml}</div>
+        ${hiddenByLowBat > 0 ? `
+          <div class="yd-done-week-foot">
+            <span class="yd-caption yd-muted">${hiddenByLowBat} other task${hiddenByLowBat === 1 ? '' : 's'} tucked away for Low-Battery Day</span>
+            <button type="button" class="yd-link-btn yd-accent-text" data-action="toggle-low-battery">Show all</button>
+          </div>
+        ` : ''}
         ${ui.undoTask ? `
           <div class="yd-undo-strip">
             <span>Marked <strong>${esc(ui.undoTask.title)}</strong> done</span>
             <button type="button" class="yd-btn yd-btn-accent yd-btn-xs" data-action="undo-done">Undo</button>
           </div>
-        ` : (doneTodayList.length > 0 ? `
+        ` : (doneTodayList.length > 0 && !hiddenByLowBat ? `
           <div class="yd-done-week-foot">
             <span class="yd-label yd-muted">DONE RECENTLY · ${doneTodayList.length}</span>
             <span class="yd-caption yd-muted yd-ellipsis">${esc(doneTodayList[0].title)}</span>
@@ -304,8 +485,14 @@ export function renderTodayView(state, snap, ui) {
         ` : '')}
       </section>
 
-      <!-- Mood Tracker & Editable "Trying To Be Better" Daily Goals -->
+      <!-- Exam / Milestone Countdown & Quiet Pace Bar -->
+      ${lowBat ? '' : renderExamPaceStrip(ranked)}
+
+      <!-- Mood Tracker & Editable "Trying To Be Better" with Compassionate Grace Days -->
       ${renderTodayGrowthCard(state)}
+
+      <!-- Weekly "Small Wins" Snapshot -->
+      ${renderSmallWinsCard(state, finance, cur)}
 
       <section class="yd-section">
         <div class="yd-section-head">
@@ -323,7 +510,7 @@ export function renderTodayView(state, snap, ui) {
         </button>
         <button type="button" class="yd-card yd-glance-tile" data-action="nav" data-tab="finance">
           <div class="yd-label yd-muted">MONTHLY NET</div>
-          <div class="yd-glance-val yd-good yd-money">${esc(fmtMoney(finance.netCashflow || 0, cur))}</div>
+          <div class="yd-glance-val ${(finance.netCashflow || 0) >= 0 ? 'yd-good' : 'yd-bad'} yd-money">${esc(fmtMoney(finance.netCashflow || 0, cur))}</div>
           <div class="yd-caption yd-muted">${Math.round(finance.savingsRate || 0)}% savings · Net worth ${esc(fmtMoney(finance.netWorth || 0, cur))}</div>
         </button>
       </section>

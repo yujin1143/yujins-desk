@@ -228,6 +228,7 @@ export function renderScheduleView(state, snap, ui) {
         </label>
         <div class="yd-row-gap yd-wrap">
           <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="open-add-class">${pixelIcon('plus', 14)} Add Class</button>
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="open-share-block">${pixelIcon('sync', 14)} Share Block</button>
           <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="export-ics">Export .ics</button>
         </div>
       </div>

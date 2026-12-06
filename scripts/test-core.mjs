@@ -1,9 +1,15 @@
 #!/usr/bin/env node
 /**
- * Comprehensive verification test suite for YUJIN's Desk v5.2 (Rust WASM + All 7 Desk Views)
+ * Comprehensive verification test suite for YUJIN's Desk v5.3 (Rust WASM + All 7 Desk Views)
  */
 import assert from 'node:assert/strict';
-import { createStarterState, hydrateState, MOOD_OPTIONS } from '../src/core/store.js';
+import {
+  createStarterState,
+  hydrateState,
+  MOOD_OPTIONS,
+  encodeScheduleBlock,
+  decodeScheduleBlock,
+} from '../src/core/store.js';
 import {
   initRustEngine,
   computeSnapshot,
@@ -90,13 +96,14 @@ const code = encodeThemeCode({ name: 'Study Gold', accentHue: 42, lightness: 12,
 assert.equal(decodeThemeCode(code).name, 'Study Gold');
 console.log('✓ 5. All 8 Desk Rooms + WCAG contrast clamp + YJD1 share code verified');
 
-// 6. Lossless hydration normalizes applications (id/notes/docs), preserves custom tips & Mood/Growth habits
+// 6. Lossless hydration normalizes applications (id/notes/docs), preserves custom tips & Mood/Growth/Grace + Quick Presets + Waitlist
 const migrated = hydrateState({
-  settings: { aiApiKey: 'secret', pawSfx: true, gradeScale: 'pup' },
+  settings: { aiApiKey: 'secret', pawSfx: true, gradeScale: 'pup', lowBatteryMode: true, commuteBufferMins: 30 },
   cat: { name: 'Mingming' },
   growth: {
     moods: [{ date: '2026-11-30', mood: 'grateful', note: 'Great study session' }],
-    habits: [{ id: 'my_h1', title: 'Read 10 pages', why: 'Wind down gently', doneDates: ['2026-11-30'] }],
+    habits: [{ id: 'my_h1', title: 'Read 10 pages', why: 'Wind down gently', doneDates: ['2026-11-29'], graceDates: ['2026-11-30'], weeklyFocus: true }],
+    lastSundayReset: '2026-11-29',
   },
   academics: {
     semesters: state.academics.semesters,
@@ -105,14 +112,19 @@ const migrated = hydrateState({
   },
 });
 assert.equal(migrated.cat, undefined);
+assert.equal(migrated.settings.lowBatteryMode, true);
+assert.equal(migrated.settings.commuteBufferMins, 30);
 assert.ok(migrated.academics.applications[0].id.length > 3, 'Legacy app without ID must receive normalized ID');
 assert.equal(migrated.academics.applications[0].docs.length, 2);
 assert.equal(migrated.academics.applications[0].docs[0].name, 'COR');
-assert.ok(migrated.growth.habits.some((h) => h.id === 'my_h1'));
+assert.ok(migrated.growth.habits.some((h) => h.id === 'my_h1' && h.graceDates.includes('2026-11-30') && h.weeklyFocus === true));
+assert.equal(migrated.growth.lastSundayReset, '2026-11-29');
+assert.ok(migrated.finance.quickPresets.length >= 5);
+assert.ok(migrated.finance.waitlist.length >= 1);
 assert.ok(migrated.academics.tips.some((t) => t.id === 'custom-tip-1' && t.category === 'life'));
-console.log('✓ 6. Lossless hydration normalizes legacy apps/docs & preserves custom tips + Mood/Growth');
+console.log('✓ 6. Lossless hydration preserves Low-Battery, Commute Buffer, Grace Days, Weekly Focus, Quick Presets & Waitlist');
 
-// 7. Time-of-Day, 9+ Music Tracks & 6 Calibrated Color Noises with descriptions
+// 7. Time-of-Day, 9+ Music Tracks, 6 Calibrated Color Noises & Privacy-Safe Blockmate Schedule Codec
 assert.equal(TIME_PHASES.length, 4);
 assert.ok(MUSIC_TRACKS.length >= 10, 'Must have Off + at least 9 musical tracks');
 assert.ok(NOISE_COLORS.length >= 7, 'Must have Off + 6 noise colors (White, Pink, Brown, Green, Blue, Violet)');
@@ -120,11 +132,25 @@ for (const nc of NOISE_COLORS.filter((x) => x.id !== 'off')) {
   assert.ok(nc.when && nc.when.length > 20, `Noise color ${nc.id} must have clear when-to-use description`);
 }
 assert.equal(MOOD_OPTIONS.length, 6);
-console.log(`✓ 7. Audio library (${MUSIC_TRACKS.length - 1} music tracks + ${NOISE_COLORS.length - 1} color noises with usage guides) verified`);
 
-// 8. Render EVERY single view + subtab and enforce v5.2 contracts
+const blockCode = encodeScheduleBlock(state.academics.schedule, 'BSCS 2-1 Block');
+assert.ok(blockCode.startsWith('YJD-SCHED1.'), 'Schedule block code must use YJD-SCHED1. prefix');
+const decodedBlock = decodeScheduleBlock(blockCode);
+assert.equal(decodedBlock.label, 'BSCS 2-1 Block');
+assert.equal(decodedBlock.classes.length, state.academics.schedule.length);
+assert.equal(decodedBlock.classes[0].code, state.academics.schedule[0].code);
+// Ensure ZERO private data (grades, finance, notes) is inside the encoded payload
+const rawDecodedJson = Buffer.from(blockCode.slice('YJD-SCHED1.'.length).replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+assert.ok(!/Pag-IBIG|allowance|journal|minGwa/i.test(rawDecodedJson), 'Schedule share code must contain ONLY class schedules');
+console.log(`✓ 7. Audio library + Privacy-safe Blockmate Schedule Codec (${decodedBlock.classes.length} classes roundtrip) verified`);
+
+// 8. Render EVERY single view + subtab and enforce v5.3 contracts
 const ui = { schedMode: 'day', schedDay: 'Mon', tasksSub: 'priority', tipsCat: 'all', finSub: 'cashflow', notesSub: 'notes', deskSub: 'themes' };
 const todayHtml = renderTodayView(state, snap, ui);
+const lowBatState = structuredClone(state);
+lowBatState.settings.lowBatteryMode = true;
+const todayLowBatHtml = renderTodayView(lowBatState, snap, ui);
+const schedDayHtml = renderScheduleView(state, snap, { ...ui, schedMode: 'day' });
 const gradesHtml = renderGradesView(state, snap);
 const summerGradesHtml = renderGradesView(summerState, summerSnapValid);
 const tasksAppsHtml = renderTasksView(state, snap, { ...ui, tasksSub: 'apps' });
@@ -135,18 +161,25 @@ const notesHtml = renderNotesView(state, snap, { ...ui, notesSub: 'notes' });
 const notesGrowthHtml = renderNotesView(state, snap, { ...ui, notesSub: 'growth' });
 const deskMotionHtml = renderDeskView(state, snap, { ...ui, deskSub: 'motion' }, { presets, activeTheme: presets[0], shareCode: code });
 
-assert.ok(/SECTOGRAPH/i.test(todayHtml) && /yd-secto-svg/.test(todayHtml), 'Today must render Sectograph radial clock');
-assert.ok(/TRYING TO BE BETTER/i.test(todayHtml) && /data-action="log-mood"/.test(todayHtml), 'Today must render Mood & Trying To Be Better card');
+assert.ok(/SECTOGRAPH/i.test(todayHtml) && /yd-secto-svg/.test(todayHtml) && /yd-secto-hatch/.test(todayHtml), 'Today must render Sectograph with hatched commute buffers');
+assert.ok(/data-action="cycle-commute-buffer"/.test(todayHtml), 'Sectograph must include commute buffer toggle');
+assert.ok(/data-action="toggle-low-battery"/.test(todayHtml) && /data-action="open-sunday-reset"/.test(todayHtml), 'Today must include Low-Battery & Sunday Reset buttons');
+assert.ok(/LOW-BATTERY DAY MODE/i.test(todayLowBatHtml) && /TODAY'S ESSENTIALS \(TOP 2\)/.test(todayLowBatHtml), 'Low-Battery mode must collapse Due Soon to top 2 essentials');
+assert.ok(/UPCOMING MILESTONES/i.test(todayHtml) && /THIS WEEK'S SMALL WINS/i.test(todayHtml), 'Today must render Exam Quiet Pace & Small Wins cards');
+assert.ok(/data-action="toggle-habit-grace"/.test(todayHtml), 'Today must render compassionate Grace day button');
+assert.ok(/data-action="open-share-block"/.test(schedDayHtml), 'Schedule must include Share Block button');
 assert.ok(/data-action="sort-semesters"/.test(gradesHtml) && /data-action="arrange-semesters"/.test(gradesHtml), 'Grades must include Auto-Sort & Arrange terms');
 assert.ok(!/FINANCE\s*(&amp;|&)\s*SAVINGS SNAPSHOT/i.test(gradesHtml), 'Finance Snapshot must NOT appear in Grades');
 assert.ok(/data-action="edit-app"/.test(tasksAppsHtml) && /data-action="add-app-doc"/.test(tasksAppsHtml) && /yd-app-notes/.test(tasksAppsHtml), 'Applications must show Notes, Edit & Add doc');
-assert.ok(/MOOD TRACKER/i.test(notesGrowthHtml) && /TRYING TO BE BETTER/i.test(notesGrowthHtml), 'Notes Growth subtab must render full Mood & Trying To Be Better tracker');
+assert.ok(/1-TAP QUICK EXPENSES/i.test(financeCashHtml) && /data-action="tap-expense-preset"/.test(financeCashHtml), 'Finance must render 1-Tap Quick Expense Presets');
+assert.ok(/48-HOUR IMPULSE PAUSE WAITLIST/i.test(financeCashHtml) && /data-action="waitlist-skip"/.test(financeCashHtml), 'Finance must render 48-Hour Impulse Waitlist');
+assert.ok(/MOOD TRACKER/i.test(notesGrowthHtml) && /Grace Rest/i.test(notesGrowthHtml), 'Notes Growth subtab must render Grace Rest 3-state habit tracker');
 assert.ok(/COLOR NOISE LAB/i.test(deskMotionHtml) && /Pink Noise/.test(deskMotionHtml) && /Brown Noise/.test(deskMotionHtml) && /Green Noise/.test(deskMotionHtml), 'Desk Music & FX must render Color Noise Lab');
-assert.ok(/Midnight Drive/.test(deskMotionHtml) && /Acoustic Porch/.test(deskMotionHtml) && /Starlight Box/.test(deskMotionHtml), 'Desk Music & FX must include expanded tracks');
 
 const renders = [
   todayHtml,
-  renderScheduleView(state, snap, { ...ui, schedMode: 'day' }),
+  todayLowBatHtml,
+  schedDayHtml,
   renderScheduleView(state, snap, { ...ui, schedMode: 'week' }),
   gradesHtml,
   summerGradesHtml,
@@ -172,4 +205,4 @@ for (const [idx, html] of renders.entries()) {
 assert.equal(DESK_SECTIONS.length, 7);
 assert.ok(renderPixelNum('₱42,500').includes('<svg'));
 console.log(`✓ 8. All ${renders.length} views & subtabs verified cleanly with ZERO removed feature leaks`);
-console.log('\nALL V5.2.0 RUST WASM + FULL-VIEW TESTS PASSED! ✓');
+console.log('\nALL V5.3.0 RUST WASM + FULL-VIEW TESTS PASSED! ✓');

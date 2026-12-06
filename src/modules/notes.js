@@ -200,7 +200,7 @@ export function renderNotesView(state, snap, ui) {
         <div class="yd-card-head">
           <div class="yd-grow">
             <div class="yd-label yd-accent-text">TRYING TO BE BETTER TRACKER (${habits.length})</div>
-            <div class="yd-caption yd-muted">Fully editable — keep only the small daily promises that actually matter to you right now.</div>
+            <div class="yd-caption yd-muted">Tap any day number below to cycle: Open → Done (green) → Grace Rest (blue). Grace days protect your streak when life gets heavy.</div>
           </div>
           <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-add-habit">
             ${pixelIcon('plus', 13)} New Goal
@@ -215,32 +215,47 @@ export function renderNotesView(state, snap, ui) {
             </div>
           ` : habits.map((h) => {
             const doneToday = (h.doneDates || []).includes(today);
+            const graceToday = !doneToday && (h.graceDates || []).includes(today);
+            const doneSet = new Set(h.doneDates || []);
+            const graceSet = new Set(h.graceDates || []);
+            let streak = 0;
+            for (let off = 0; off < 60; off++) {
+              const iso = todayISO(-off);
+              if (doneSet.has(iso) || graceSet.has(iso)) streak++;
+              else if (off === 0) continue;
+              else break;
+            }
             return `
-              <div class="yd-habit-card ${doneToday ? 'is-done' : ''}">
+              <div class="yd-habit-card ${doneToday ? 'is-done' : ''} ${graceToday ? 'is-grace' : ''}">
                 <div class="yd-card-head">
                   <button type="button" class="yd-habit-check" data-action="toggle-habit" data-id="${esc(h.id)}">
-                    <span class="yd-checkbox ${doneToday ? 'is-checked' : ''}">${doneToday ? pixelIcon('check', 12) : ''}</span>
+                    <span class="yd-checkbox ${doneToday ? 'is-checked' : ''} ${graceToday ? 'is-grace' : ''}">${doneToday ? pixelIcon('check', 12) : (graceToday ? '✦' : '')}</span>
                     <div class="yd-grow" style="text-align:left;">
-                      <div class="yd-habit-title ${doneToday ? 'yd-strike yd-muted' : ''}">${esc(h.title)}</div>
+                      <div class="yd-habit-title ${doneToday ? 'yd-strike yd-muted' : ''}">
+                        ${h.weeklyFocus ? '<span class="yd-accent-text">★</span> ' : ''}${esc(h.title)}
+                      </div>
                       ${h.why ? `<div class="yd-caption yd-muted">${esc(h.why)}</div>` : ''}
                     </div>
                   </button>
-                  <div class="yd-row-gap">
+                  <div class="yd-row-gap yd-wrap">
+                    ${streak > 0 ? `<span class="yd-tag-mini">${streak}d streak</span>` : ''}
+                    <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs ${graceToday ? 'is-grace-btn' : ''}" data-action="toggle-habit-grace" data-id="${esc(h.id)}">${graceToday ? 'Grace ✓' : 'Grace'}</button>
                     <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="edit-habit" data-id="${esc(h.id)}">Edit</button>
                     <button type="button" class="yd-icon-btn" data-action="delete-habit" data-id="${esc(h.id)}" aria-label="Delete goal">×</button>
                   </div>
                 </div>
                 <div class="yd-habit-week">
                   ${last7.map((d) => {
-                    const hit = (h.doneDates || []).includes(d);
+                    const hit = doneSet.has(d);
+                    const grc = !hit && graceSet.has(d);
                     return `
                       <button type="button"
-                              class="yd-habit-day-btn ${hit ? 'is-hit' : ''}"
+                              class="yd-habit-day-btn ${hit ? 'is-hit' : ''} ${grc ? 'is-grace' : ''}"
                               data-action="toggle-habit-day"
                               data-id="${esc(h.id)}"
                               data-date="${esc(d)}"
-                              title="${esc(d)}">
-                        ${esc(d.slice(8))}
+                              title="${esc(d)}: ${hit ? 'Done' : (grc ? 'Grace / Rest Day' : 'Not logged')}">
+                        ${esc(d.slice(8))}${grc ? '✦' : ''}
                       </button>
                     `;
                   }).join('')}

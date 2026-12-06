@@ -34,9 +34,37 @@ export function renderFinanceView(state, snap, ui) {
   const savRate = Math.max(0, Math.min(100, Math.round(fin.savingsRate || 0)));
   const pnlSign = (fin.portfolioPnl || 0) >= 0 ? '+' : '';
 
+  const presets = Array.isArray(state.finance?.quickPresets) ? state.finance.quickPresets : [];
+  const waitlist = Array.isArray(state.finance?.waitlist) ? state.finance.waitlist : [];
+  const waitingItems = waitlist.filter((w) => w.status === 'waiting');
+  const skippedTotal = waitlist
+    .filter((w) => w.status === 'skipped')
+    .reduce((sum, w) => sum + Number(w.price || 0), 0);
+
   let bodyHtml = '';
   if (sub === 'cashflow') {
     bodyHtml = `
+      <section class="yd-card yd-notch" style="margin-bottom:14px;">
+        <div class="yd-card-head" style="margin-bottom:8px;">
+          <div class="yd-grow">
+            <div class="yd-label yd-accent-text">1-TAP QUICK EXPENSES</div>
+            <div class="yd-caption yd-muted">Tap once to log daily essentials instantly — no typing needed.</div>
+          </div>
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="open-add-preset">${pixelIcon('plus', 12)} Preset</button>
+        </div>
+        <div class="yd-preset-strip">
+          ${presets.length === 0 ? `<div class="yd-caption yd-muted">Add quick buttons like Jeep ₱35 or Lunch ₱95.</div>` : presets.map((p) => `
+            <div class="yd-preset-chip">
+              <button type="button" class="yd-preset-tap yd-money" data-action="tap-expense-preset" data-id="${esc(p.id)}" title="Tap to log ${esc(p.label)} (${esc(fmtMoney(p.amount, cur))})">
+                <span>${esc(p.label)}</span>
+                <strong class="yd-accent-text">${esc(fmtMoney(p.amount, cur))}</strong>
+              </button>
+              <button type="button" class="yd-preset-del" data-action="delete-preset" data-id="${esc(p.id)}" aria-label="Remove preset">×</button>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+
       <div class="yd-fin-grid">
         <section class="yd-card yd-notch">
           <div class="yd-label yd-muted" style="margin-bottom:10px;">QUICK LOG ENTRY</div>
@@ -81,6 +109,47 @@ export function renderFinanceView(state, snap, ui) {
           </div>
         </section>
       </div>
+
+      <!-- 48-Hour Impulse Pause Waitlist -->
+      <section class="yd-card yd-notch" style="margin-top:14px;">
+        <div class="yd-card-head" style="margin-bottom:10px;">
+          <div class="yd-grow">
+            <div class="yd-label yd-accent-text">48-HOUR IMPULSE PAUSE WAITLIST</div>
+            <div class="yd-caption yd-muted">Park non-essential wants for 48 hours before buying — keep the money if the urge fades!</div>
+          </div>
+          ${skippedTotal > 0 ? `<span class="yd-pill yd-pill-good yd-money">Saved ${esc(fmtMoney(skippedTotal, cur))}</span>` : ''}
+        </div>
+        <form class="yd-waitlist-form" data-form="add-waitlist">
+          <input class="yd-input yd-input-sm" type="text" name="item" placeholder="Want to pause (e.g. Keyboard, Milk tea tumbler)" required/>
+          <input class="yd-input yd-input-sm" type="number" step="1" min="1" name="price" placeholder="Price (${esc(cur)})" required/>
+          <input class="yd-input yd-input-sm" type="text" name="note" placeholder="Optional note (why I want it)"/>
+          <button type="submit" class="yd-btn yd-btn-ghost yd-btn-sm">Pause 48h</button>
+        </form>
+        <div class="yd-tx-list" style="margin-top:10px;">
+          ${waitingItems.length === 0 ? `
+            <div class="yd-caption yd-muted">No impulses waiting right now. Clean wallet discipline!</div>
+          ` : waitingItems.map((w) => {
+            const elapsedHrs = Math.max(0, (Date.now() - Number(w.addedAt || Date.now())) / 3600000);
+            const leftHrs = Math.max(0, Math.ceil(48 - elapsedHrs));
+            const ready = leftHrs === 0;
+            return `
+              <div class="yd-tx-row yd-wrap">
+                <div class="yd-grow">
+                  <div class="yd-due-title">${esc(w.item)} <span class="yd-money yd-accent-text">· ${esc(fmtMoney(w.price, cur))}</span></div>
+                  <div class="yd-caption yd-muted">
+                    ${ready ? '<strong class="yd-good">48h cooled off — ready to decide ✓</strong>' : `Cooling off · ${leftHrs}h remaining`}${w.note ? ` · ${esc(w.note)}` : ''}
+                  </div>
+                </div>
+                <div class="yd-row-gap yd-wrap">
+                  <button type="button" class="yd-btn yd-btn-accent yd-btn-xs" data-action="waitlist-skip" data-id="${esc(w.id)}">Skipped! Save</button>
+                  <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="waitlist-buy" data-id="${esc(w.id)}">Buy &amp; Log</button>
+                  <button type="button" class="yd-icon-btn yd-icon-btn-sm" data-action="waitlist-del" data-id="${esc(w.id)}" aria-label="Remove item">×</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
 
       <section class="yd-card yd-notch" style="margin-top:14px;">
         <div class="yd-card-head">

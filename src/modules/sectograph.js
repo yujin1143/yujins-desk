@@ -1,7 +1,8 @@
 /* ==========================================================================
-   YUJIN's Desk v5.2 — Sectograph Radial Day Clock (12h AM / 12h PM / 24h)
+   YUJIN's Desk v5.3 — Sectograph Radial Day Clock + Commute/Prep Buffers
    Inspired by Sectograph: turns your day's classes & reminders into a live
-   circular clock face with colored pie sectors, sweeping now-hand & gaps.
+   circular clock face with colored pie sectors, hatched commute/prep wedges,
+   sweeping now-hand & interactive class legend.
    ========================================================================== */
 
 import { esc } from '../core/utils.js';
@@ -19,8 +20,9 @@ function sectoParseMins(hhmm) {
 }
 
 function sectoFmt12(mins) {
-  const h24 = Math.floor(mins / 60) % 24;
-  const m = mins % 60;
+  const safe = ((mins % 1440) + 1440) % 1440;
+  const h24 = Math.floor(safe / 60) % 24;
+  const m = safe % 60;
   const ampm = h24 >= 12 ? 'PM' : 'AM';
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
   return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
@@ -68,12 +70,12 @@ export function renderSectographCard(state, snap, ui) {
   const activeDay = ui.sectoDay || todayName;
   const isToday = activeDay === todayName;
 
-  // Smart default: show AM dial before noon, PM dial from noon onward (or user choice)
   const defaultDial = nowMins < 720 ? 'am' : 'pm';
   const dialMode = ui.sectoMode || defaultDial; // 'am' | 'pm' | '24h'
   const winStart = dialMode === 'pm' ? 720 : 0;
   const winEnd = dialMode === 'am' ? 720 : 1440;
-  const winSpan = winEnd - winStart; // 720 or 1440
+  const winSpan = winEnd - winStart;
+  const bufferMins = Math.max(0, Number(state.settings?.commuteBufferMins ?? 45));
 
   const allClasses = (state.academics?.schedule || [])
     .filter((c) => c.day === activeDay)
@@ -85,7 +87,33 @@ export function renderSectographCard(state, snap, ui) {
     .filter((c) => c.startMins !== null && c.endMins !== null && c.endMins > c.startMins)
     .sort((a, b) => a.startMins - b.startMins);
 
-  // Clip classes to the active dial window (AM / PM / 24h)
+  // Compute hatched commute/prep buffer wedges right before each active class!
+  const bufferWedges = [];
+  if (bufferMins > 0) {
+    let prevEnd = 0;
+    for (const c of allClasses) {
+      if (c.cancelledToday) continue;
+      const isOnline = c.mode === 'Online' || c.mode === 'Async';
+      const lead = isOnline ? Math.min(15, bufferMins) : bufferMins;
+      const bs = Math.max(prevEnd, c.startMins - lead);
+      const be = c.startMins;
+      prevEnd = Math.max(prevEnd, c.endMins);
+      if (be - bs < 5) continue;
+      const cs = Math.max(winStart, bs);
+      const ce = Math.min(winEnd, be);
+      if (ce <= cs) continue;
+      bufferWedges.push({
+        code: c.code,
+        isOnline,
+        leaveMins: bs,
+        leadMins: be - bs,
+        startDeg: ((cs - winStart) / winSpan) * 360,
+        endDeg: ((ce - winStart) / winSpan) * 360,
+        color: c.color || 'var(--accent)',
+      });
+    }
+  }
+
   const visibleSectors = allClasses
     .map((c) => {
       const cs = Math.max(winStart, c.startMins);
@@ -99,7 +127,6 @@ export function renderSectographCard(state, snap, ui) {
     })
     .filter(Boolean);
 
-  // Timed reminders on today's dial
   const todayStr = todayISO(0);
   const remMarkers = isToday
     ? (state.reminders?.custom || [])
@@ -128,7 +155,6 @@ export function renderSectographCard(state, snap, ui) {
   const rInner = 37;
   const rOuter = 90;
 
-  // Build clock ticks & numerals
   const hourCount = dialMode === '24h' ? 24 : 12;
   const ticksSvg = Array.from({ length: hourCount }, (_, i) => {
     const deg = (i / hourCount) * 360;
@@ -136,12 +162,9 @@ export function renderSectographCard(state, snap, ui) {
     const p1 = polarPt(cx, cy, isMajor ? rOuter + 1 : rOuter + 2, deg);
     const p2 = polarPt(cx, cy, rOuter + 6, deg);
     const lblPt = polarPt(cx, cy, 108, deg);
-    let label = '';
-    if (dialMode === '24h') {
-      label = i % 3 === 0 ? String(i).padStart(2, '0') : '';
-    } else {
-      label = i === 0 ? '12' : String(i);
-    }
+    const label = dialMode === '24h'
+      ? (i % 3 === 0 ? String(i).padStart(2, '0') : '')
+      : (i === 0 ? '12' : String(i));
     return `
       <line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}"
             class="${isMajor ? 'yd-secto-tick-major' : 'yd-secto-tick'}"/>
@@ -149,7 +172,17 @@ export function renderSectographCard(state, snap, ui) {
     `;
   }).join('');
 
-  // Build pie sectors
+  // Hatched commute / prep buffer arcs rendered neatly behind class sectors
+  const buffersSvg = bufferWedges.map((b) => {
+    const d = sectorPath(cx, cy, rInner + 8, rOuter - 2, b.startDeg + 0.4, b.endDeg - 0.2);
+    return `
+      <g class="yd-secto-buffer">
+        <title>${b.isOnline ? 'Prep buffer' : 'Leave / commute buffer'} (${b.leadMins}m before ${esc(b.code)} — start at ${sectoFmt12(b.leaveMins)})</title>
+        <path d="${d}" fill="url(#yd-secto-hatch)" stroke="${esc(b.color)}" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="2 2"/>
+      </g>
+    `;
+  }).join('');
+
   const sectorsSvg = visibleSectors.map((s) => {
     const d = sectorPath(cx, cy, rInner + 2, rOuter - 1, s.startDeg + 0.6, s.endDeg - 0.6);
     const midDeg = (s.startDeg + s.endDeg) / 2;
@@ -171,7 +204,6 @@ export function renderSectographCard(state, snap, ui) {
     `;
   }).join('');
 
-  // Reminder markers on rim
   const remsSvg = remMarkers.map((r) => {
     const pt = polarPt(cx, cy, rOuter + 3, r.deg);
     return `
@@ -182,7 +214,6 @@ export function renderSectographCard(state, snap, ui) {
     `;
   }).join('');
 
-  // Live current-time hand if current time falls in this dial window
   const showHand = isToday && nowMins >= winStart && nowMins < winEnd;
   let handSvg = '';
   if (showHand) {
@@ -212,7 +243,7 @@ export function renderSectographCard(state, snap, ui) {
             ${activeNowClass
               ? `In <strong>${esc(activeNowClass.code)}</strong> · ${sectoFmtDur(activeNowClass.endMins - nowMins)} left`
               : (nextUpClass
-                  ? `Next: <strong>${esc(nextUpClass.code)}</strong> in ${sectoFmtDur(nextUpClass.startMins - nowMins)}`
+                  ? `Next: <strong>${esc(nextUpClass.code)}</strong> in ${sectoFmtDur(nextUpClass.startMins - nowMins)}${bufferMins > 0 ? ` · ${nextUpClass.mode === 'Online' ? 'Prep' : 'Leave'} ${sectoFmt12(nextUpClass.startMins - (nextUpClass.mode === 'Online' ? Math.min(15, bufferMins) : bufferMins))}` : ''}`
                   : (allClasses.length ? `${allClasses.length} classes · ${sectoFmtDur(totalBusyMins)} total` : `Open day on ${esc(activeDay)}`))}
           </div>
         </div>
@@ -220,15 +251,24 @@ export function renderSectographCard(state, snap, ui) {
           <button type="button" class="yd-chip yd-chip-xs ${dialMode === 'am' ? 'is-active' : ''}" data-action="secto-mode" data-mode="am">AM${amCount ? ` (${amCount})` : ''}</button>
           <button type="button" class="yd-chip yd-chip-xs ${dialMode === 'pm' ? 'is-active' : ''}" data-action="secto-mode" data-mode="pm">PM${pmCount ? ` (${pmCount})` : ''}</button>
           <button type="button" class="yd-chip yd-chip-xs ${dialMode === '24h' ? 'is-active' : ''}" data-action="secto-mode" data-mode="24h">24h</button>
+          <button type="button" class="yd-chip yd-chip-xs ${bufferMins > 0 ? 'is-active' : ''}" data-action="cycle-commute-buffer" title="Commute / prep buffer before classes (F2F / Online)">
+            ${bufferMins > 0 ? `Buffer ${bufferMins}m` : 'Buffer Off'}
+          </button>
         </div>
       </div>
 
       <div class="yd-secto-layout">
         <div class="yd-secto-dial-wrap">
           <svg class="yd-secto-svg" viewBox="0 0 240 240" role="img" aria-label="Sectograph circular schedule clock for ${esc(activeDay)}">
+            <defs>
+              <pattern id="yd-secto-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="6" stroke="var(--accent)" stroke-width="2" stroke-opacity="0.34"/>
+              </pattern>
+            </defs>
             <circle cx="${cx}" cy="${cy}" r="${rOuter}" class="yd-secto-ring-bg"/>
             <circle cx="${cx}" cy="${cy}" r="${(rInner + rOuter) / 2}" class="yd-secto-ring-mid"/>
             ${ticksSvg}
+            ${buffersSvg}
             ${sectorsSvg}
             ${remsSvg}
             ${handSvg}
@@ -254,13 +294,16 @@ export function renderSectographCard(state, snap, ui) {
             ` : allClasses.map((c) => {
               const isNow = isToday && !c.cancelledToday && nowMins >= c.startMins && nowMins < c.endMins;
               const isPast = isToday && nowMins >= c.endMins;
+              const lead = bufferMins > 0 ? (c.mode === 'Online' || c.mode === 'Async' ? Math.min(15, bufferMins) : bufferMins) : 0;
               return `
                 <button type="button" class="yd-secto-row ${isNow ? 'is-now' : ''} ${isPast ? 'is-past' : ''}"
                         data-action="open-class-sheet" data-id="${esc(c.id)}">
                   <span class="yd-secto-swatch" style="background:${esc(c.color || 'var(--accent)')}"></span>
                   <div class="yd-grow" style="text-align:left;">
                     <div class="yd-secto-row-title">${esc(c.code)} <span class="yd-muted" style="font-weight:500;">· ${esc(c.room || c.mode)}</span></div>
-                    <div class="yd-caption yd-muted yd-mono">${sectoFmt12(c.startMins)} – ${sectoFmt12(c.endMins)}</div>
+                    <div class="yd-caption yd-muted yd-mono">
+                      ${sectoFmt12(c.startMins)} – ${sectoFmt12(c.endMins)}${lead > 0 && !c.cancelledToday ? ` · ${c.mode === 'Online' ? 'Prep' : 'Leave'} ${sectoFmt12(c.startMins - lead)}` : ''}
+                    </div>
                   </div>
                   ${isNow ? '<span class="yd-pill yd-pill-good">NOW</span>' : (c.cancelledToday ? '<span class="yd-tag-mini">VACANT</span>' : '')}
                 </button>

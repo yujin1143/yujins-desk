@@ -141,6 +141,8 @@ export function createStarterState() {
       deskOwner: 'YUJIN',
       timeOverride: 'auto',  // 'auto' | 'morning' | 'noon' | 'sunset' | 'midnight'
       lampOn: null,
+      lowBatteryMode: false,
+      commuteBufferMins: 45, // F2F commute/prep buffer on Sectograph (0 = off, 30, 45, 60; Online uses 10m)
     },
     theme: {
       id: 'midnight',
@@ -194,7 +196,13 @@ export function createStarterState() {
         { date: todayISO(-2), mood: 'tired',     note: 'Late lab night, reminded myself to rest.' },
         { date: todayISO(-1), mood: 'focused',   note: 'Solid morning sprint — felt on top of classes.' },
       ],
-      habits: DEFAULT_GROWTH_HABITS.map((h) => ({ ...h, doneDates: [...h.doneDates] })),
+      habits: DEFAULT_GROWTH_HABITS.map((h, i) => ({
+        ...h,
+        doneDates: [...h.doneDates],
+        graceDates: i === 0 ? [todayISO(-4)] : [],
+        weeklyFocus: i === 0,
+      })),
+      lastSundayReset: '',
     },
     academics: {
       activeSemesterId: 'sem_cur',
@@ -313,12 +321,12 @@ export function createStarterState() {
     },
     finance: {
       transactions: [
-        { id: 'tx_1', type: 'income', amount: 8500, category: 'Allowance', note: 'Monthly allowance + scholarship stipend', date: todayISO(-10) },
-        { id: 'tx_2', type: 'income', amount: 2500, category: 'Freelance', note: 'Mini web design commission', date: todayISO(-4) },
-        { id: 'tx_3', type: 'expense', amount: 1450, category: 'Food', note: 'Campus meals & coffee', date: todayISO(-5) },
-        { id: 'tx_4', type: 'expense', amount: 680, category: 'Commute', note: 'LRT-2 / jeepney beep load', date: todayISO(-3) },
-        { id: 'tx_5', type: 'expense', amount: 540, category: 'School', note: 'Printing, reviewers & lab supplies', date: todayISO(-2) },
-        { id: 'tx_6', type: 'expense', amount: 350, category: 'Org', note: 'Student org shirt & share', date: todayISO(-1) },
+        { id: 'tx_1', type: 'income', amount: 8500, category: 'Allowance', note: 'Monthly allowance + scholarship stipend', date: `${todayISO(0).slice(0, 7)}-01` },
+        { id: 'tx_2', type: 'income', amount: 2500, category: 'Freelance', note: 'Mini web design commission', date: `${todayISO(0).slice(0, 7)}-02` },
+        { id: 'tx_3', type: 'expense', amount: 1450, category: 'Food', note: 'Campus meals & coffee', date: `${todayISO(0).slice(0, 7)}-02` },
+        { id: 'tx_4', type: 'expense', amount: 680, category: 'Commute', note: 'LRT-2 / jeepney beep load', date: todayISO(0) },
+        { id: 'tx_5', type: 'expense', amount: 540, category: 'School', note: 'Printing, reviewers & lab supplies', date: todayISO(0) },
+        { id: 'tx_6', type: 'expense', amount: 350, category: 'Org', note: 'Student org shirt & share', date: todayISO(0) },
       ],
       budgets: [
         { category: 'Food', limit: 3500 },
@@ -331,6 +339,23 @@ export function createStarterState() {
         { id: 'inv_1', name: 'Pag-IBIG MP2 Savings', type: 'Savings', cost: 6000, value: 6420, note: 'Long-term tax-free dividend' },
         { id: 'inv_2', name: 'SeaBank / Maya Emergency Fund', type: 'Digital Bank', cost: 8500, value: 8740, note: 'High-yield liquid fund' },
         { id: 'inv_3', name: 'PSEi / Global Index ETF', type: 'ETF', cost: 5000, value: 5380, note: 'Monthly peso-cost averaging' },
+      ],
+      quickPresets: [
+        { id: 'qp_1', label: 'Jeep / LRT', amount: 35, category: 'Commute' },
+        { id: 'qp_2', label: 'Campus Lunch', amount: 95, category: 'Food' },
+        { id: 'qp_3', label: 'Coffee', amount: 60, category: 'Food' },
+        { id: 'qp_4', label: 'Print / Xerox', amount: 25, category: 'School' },
+        { id: 'qp_5', label: 'Snacks', amount: 50, category: 'Food' },
+      ],
+      waitlist: [
+        {
+          id: 'wl_1',
+          item: 'Mechanical Keycap Set',
+          price: 890,
+          note: 'Wait 48h to see if I still really want it or prefer saving for MP2.',
+          addedAt: Date.now() - 20 * 3600 * 1000,
+          status: 'waiting',
+        },
       ],
     },
     notes: {
@@ -410,7 +435,7 @@ export function hydrateState(parsed) {
     : base.academics.applications;
   const normalizedApps = rawApps.map((a, idx) => normalizeAppRecord(a, idx));
 
-  // Hydrate Mood & "Trying To Be Better" habits safely
+  // Hydrate Mood & "Trying To Be Better" habits safely (with compassionate Grace Days!)
   const rawMoods = Array.isArray(parsed.growth?.moods) ? parsed.growth.moods : base.growth.moods;
   const rawHabits = Array.isArray(parsed.growth?.habits) ? parsed.growth.habits : base.growth.habits;
   const normalizedHabits = rawHabits
@@ -420,6 +445,34 @@ export function hydrateState(parsed) {
       title: String(h.title || 'Personal goal').trim(),
       why: String(h.why || '').trim(),
       doneDates: Array.isArray(h.doneDates) ? [...new Set(h.doneDates.map(String))] : [],
+      graceDates: Array.isArray(h.graceDates) ? [...new Set(h.graceDates.map(String))] : [],
+      weeklyFocus: Boolean(h.weeklyFocus),
+    }));
+
+  const rawPresets = Array.isArray(parsed.finance?.quickPresets)
+    ? parsed.finance.quickPresets
+    : base.finance.quickPresets;
+  const normalizedPresets = rawPresets
+    .filter((p) => p && p.label && Number(p.amount) > 0)
+    .map((p, idx) => ({
+      id: String(p.id || `qp_${idx}`),
+      label: String(p.label).trim(),
+      amount: Number(p.amount),
+      category: String(p.category || 'Food'),
+    }));
+
+  const rawWaitlist = Array.isArray(parsed.finance?.waitlist)
+    ? parsed.finance.waitlist
+    : base.finance.waitlist;
+  const normalizedWaitlist = rawWaitlist
+    .filter((w) => w && w.item)
+    .map((w, idx) => ({
+      id: String(w.id || `wl_${idx}`),
+      item: String(w.item).trim(),
+      price: Math.max(0, Number(w.price || 0)),
+      note: String(w.note || '').trim(),
+      addedAt: Number(w.addedAt || Date.now()),
+      status: ['waiting', 'skipped', 'bought'].includes(w.status) ? w.status : 'waiting',
     }));
 
   const merged = {
@@ -445,6 +498,7 @@ export function hydrateState(parsed) {
         note: String(m.note || ''),
       })),
       habits: normalizedHabits,
+      lastSundayReset: String(parsed.growth?.lastSundayReset || ''),
     },
     academics: {
       activeSemesterId: parsed.academics?.activeSemesterId || base.academics.activeSemesterId,
@@ -467,6 +521,8 @@ export function hydrateState(parsed) {
       transactions: Array.isArray(parsed.finance?.transactions) ? parsed.finance.transactions : base.finance.transactions,
       budgets: Array.isArray(parsed.finance?.budgets) ? parsed.finance.budgets : base.finance.budgets,
       investments: Array.isArray(parsed.finance?.investments) ? parsed.finance.investments : base.finance.investments,
+      quickPresets: normalizedPresets,
+      waitlist: normalizedWaitlist,
     },
     notes: {
       items: Array.isArray(parsed.notes?.items) ? parsed.notes.items : base.notes.items,
@@ -493,4 +549,69 @@ export function saveState(state, { touch = true } = {}) {
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (_) {}
+}
+
+/**
+ * Offline privacy-safe Blockmate Schedule share codec (`YJD-SCHED1.<base64>`).
+ * Exports ONLY class schedules (zero grades, zero finances, zero personal notes!).
+ */
+export function encodeScheduleBlock(scheduleList, blockLabel = 'Shared Class Block') {
+  const clean = (Array.isArray(scheduleList) ? scheduleList : []).map((c) => ({
+    code: String(c.code || '').trim(),
+    title: String(c.title || '').trim(),
+    day: String(c.day || 'TBA'),
+    start: String(c.start || ''),
+    end: String(c.end || ''),
+    mode: String(c.mode || 'F2F'),
+    room: String(c.room || ''),
+    prof: String(c.prof || ''),
+    color: String(c.color || ''),
+    note: String(c.note || ''),
+  })).filter((c) => c.code);
+
+  const payload = JSON.stringify({ v: 1, label: String(blockLabel || 'Class Block').slice(0, 48), classes: clean });
+  const bytes = new TextEncoder().encode(payload);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `YJD-SCHED1.${b64}`;
+}
+
+export function decodeScheduleBlock(rawInput) {
+  const txt = String(rawInput || '').trim();
+  if (!txt) throw new Error('Empty schedule block code.');
+  let parsed = null;
+  if (txt.startsWith('YJD-SCHED1.')) {
+    const b64 = txt.slice('YJD-SCHED1.'.length).replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+    const bin = atob(b64 + pad);
+    const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+    parsed = JSON.parse(new TextDecoder().decode(bytes));
+  } else if (txt.startsWith('{') || txt.startsWith('[')) {
+    const obj = JSON.parse(txt);
+    parsed = Array.isArray(obj) ? { label: 'Imported Block', classes: obj } : obj;
+  } else {
+    throw new Error('Expected a YJD-SCHED1. code or class schedule JSON.');
+  }
+
+  const rawList = Array.isArray(parsed?.classes) ? parsed.classes : [];
+  const classes = rawList
+    .filter((c) => c && (c.code || c.title))
+    .map((c, idx) => ({
+      id: uid('cls'),
+      code: String(c.code || 'CLASS').trim().toUpperCase().slice(0, 20),
+      title: String(c.title || c.code || '').trim(),
+      day: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'TBA'].includes(c.day) ? c.day : 'TBA',
+      start: String(c.start || ''),
+      end: String(c.end || ''),
+      mode: ['F2F', 'Online', 'Async', 'TBA'].includes(c.mode) ? c.mode : 'F2F',
+      room: String(c.room || ''),
+      prof: String(c.prof || ''),
+      color: String(c.color || SUBJECT_COLORS[idx % SUBJECT_COLORS.length]),
+      note: String(c.note || ''),
+      cancelledToday: false,
+    }));
+
+  if (!classes.length) throw new Error('No classes found inside that schedule code.');
+  return { label: String(parsed?.label || 'Shared Block'), classes };
 }

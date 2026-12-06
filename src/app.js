@@ -1,13 +1,24 @@
 /* ==========================================================================
-   YUJIN's Desk v5.1 — Application Controller (Rust WebAssembly Powered)
-   - Interactive live pixel-art desk scenes reflecting your actual section data
-   - Dynamic Time-of-Day lighting (Morning Sunlight, Noon, Sunset, Midnight)
-   - Lively 6-track Web Audio Desk Jukebox with topbar Now-Playing control
-   - Summer/Midyear 2-6u rules · Academic & Life Tips · Edit Money Holdings
+   YUJIN's Desk v5.3 — Application Controller (Rust WebAssembly Powered)
+   - Energy-Aware Low-Battery Day Mode & 5-Minute Sunday Reset Ritual
+   - Sectograph Radial Day Clock with Commute & Prep Buffer Wedges
+   - Mood Tracker & Compassionate Grace Days on "Trying To Be Better"
+   - 1-Tap Quick Expenses (with Undo) + 48-Hour Impulse Pause Waitlist
+   - Offline Privacy-Safe Blockmate Schedule Share Codes (YJD-SCHED1.)
    - Zero LaTeX · Zero Cats · Zero native prompt/confirm · Zero click blockers
    ========================================================================== */
 
-import { loadState, saveState, createStarterState, uid, todayISO, SUBJECT_COLORS, MOOD_OPTIONS } from './core/store.js';
+import {
+  loadState,
+  saveState,
+  createStarterState,
+  uid,
+  todayISO,
+  SUBJECT_COLORS,
+  MOOD_OPTIONS,
+  encodeScheduleBlock,
+  decodeScheduleBlock,
+} from './core/store.js';
 import {
   initRustEngine,
   computeSnapshot,
@@ -30,7 +41,7 @@ import {
   syncScheduledReminders,
 } from './core/reminders-client.js';
 import { smartSync, createPairingCode, parsePairingCode, isSyncConfigured } from './core/sync.js';
-import { esc } from './core/utils.js';
+import { esc, fmtMoney } from './core/utils.js';
 
 import { resolveTimePhase } from './modules/desk-banner.js';
 import { renderTodayView } from './modules/today.js';
@@ -126,7 +137,7 @@ export async function mountApp(rootEl) {
           <div class="yd-brand-mark">${pixelIcon('today', 22)}</div>
           <div>
             <div class="yd-brand-name">YUJIN's Desk</div>
-            <div class="yd-brand-sub yd-label">RUST DESK v5.2</div>
+            <div class="yd-brand-sub yd-label">RUST DESK v5.3</div>
           </div>
         </div>
         <nav class="yd-side-nav" id="yd-side-nav"></nav>
@@ -913,6 +924,202 @@ export async function mountApp(rootEl) {
           </div>
         </form>
       `;
+    } else if (type === 'sunday-reset') {
+      const step = Math.max(1, Math.min(4, Number(payload.step || 1)));
+      const cur = state.settings?.currency || '₱';
+      const fin = snap?.finance || {};
+      const schedList = state.academics?.schedule || [];
+      const dayCounts = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => ({
+        day: d,
+        count: schedList.filter((c) => c.day === d && !c.cancelledToday).length,
+      }));
+      const busiest = [...dayCounts].sort((a, b) => b.count - a.count)[0];
+      const activeTasks = (state.academics?.tasks || [])
+        .filter((d) => !d.done)
+        .sort((a, b) => String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')));
+      const fixedCount = activeTasks.filter((d) => d.fixed).length;
+      const habits = Array.isArray(state.growth?.habits) ? state.growth.habits : [];
+      const waitingItems = (state.finance?.waitlist || []).filter((w) => w.status === 'waiting');
+      const hotBudgets = (fin.budgets || []).filter((b) => Number(b.pct || 0) >= 75);
+      const lastReset = state.growth?.lastSundayReset || '';
+
+      title = '5-Minute Sunday Reset';
+      const stepNav = `
+        <div class="yd-sunday-steps" role="tablist">
+          ${[
+            [1, '1. Glance'],
+            [2, '2. Top 3'],
+            [3, '3. Money'],
+            [4, '4. Focus'],
+          ].map(([n, lbl]) => `
+            <button type="button" class="yd-chip yd-chip-xs ${step === n ? 'is-active' : ''}" data-action="sunday-step" data-step="${n}">${lbl}</button>
+          `).join('')}
+        </div>
+      `;
+
+      let stepBody = '';
+      if (step === 1) {
+        stepBody = `
+          <div class="yd-sunday-box">
+            <div class="yd-label yd-accent-text">STEP 1 OF 4 · WEEK AT A GLANCE</div>
+            <div class="yd-caption yd-muted">Take a slow breath and look at the week ahead — no rush, just clarity.</div>
+            <div class="yd-sunday-stats">
+              <div class="yd-win-tile">
+                <div class="yd-label yd-muted">CLASSES</div>
+                <div class="yd-win-val">${schedList.length}</div>
+                <div class="yd-caption yd-muted">${busiest && busiest.count ? `Peak: ${busiest.day} (${busiest.count})` : 'Open week'}</div>
+              </div>
+              <div class="yd-win-tile">
+                <div class="yd-label yd-muted">ACTIVE TASKS</div>
+                <div class="yd-win-val yd-accent-text">${activeTasks.length}</div>
+                <div class="yd-caption yd-muted">${fixedCount} fixed anchor${fixedCount === 1 ? '' : 's'}</div>
+              </div>
+            </div>
+            <div class="yd-sunday-days">
+              ${dayCounts.map((dc) => `
+                <div class="yd-sunday-day ${dc.count > 0 ? 'has-cls' : ''}">
+                  <span class="yd-label">${dc.day}</span>
+                  <strong>${dc.count}</strong>
+                </div>
+              `).join('')}
+            </div>
+            ${lastReset ? `<div class="yd-caption yd-muted">Last Sunday Reset: ${esc(lastReset)}</div>` : ''}
+          </div>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Later</button>
+            <button type="button" class="yd-btn yd-btn-accent" data-action="sunday-step" data-step="2">Next: Pick Top 3 →</button>
+          </div>
+        `;
+      } else if (step === 2) {
+        stepBody = `
+          <div class="yd-sunday-box">
+            <div class="yd-card-head">
+              <div class="yd-label yd-accent-text">STEP 2 OF 4 · PICK TOP 3 ANCHORS</div>
+              <span class="yd-pill ${fixedCount <= 3 && fixedCount > 0 ? 'yd-pill-good' : 'yd-pill-muted'}">${fixedCount}/3 fixed</span>
+            </div>
+            <div class="yd-caption yd-muted">Tap the 1–3 tasks that genuinely move the needle this week so everything else stays quiet.</div>
+            <div class="yd-sunday-list">
+              ${activeTasks.length === 0 ? `<div class="yd-caption yd-muted">All tasks clear! Enjoy the breathing room.</div>` : activeTasks.slice(0, 8).map((t) => `
+                <button type="button" class="yd-sunday-pick ${t.fixed ? 'is-picked' : ''}" data-action="sunday-toggle-fixed" data-id="${esc(t.id)}" data-step="2">
+                  <span class="yd-checkbox ${t.fixed ? 'is-checked' : ''}">${t.fixed ? pixelIcon('check', 12) : ''}</span>
+                  <div class="yd-grow" style="text-align:left;">
+                    <div class="yd-due-title">${esc(t.title)}</div>
+                    <div class="yd-caption yd-muted">${esc(t.dueDate || 'No date')}${t.subject ? ` · ${esc(t.subject)}` : ''}</div>
+                  </div>
+                  <span class="yd-tag-mini">${t.fixed ? 'ANCHOR' : 'FLEX'}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-ghost" data-action="sunday-step" data-step="1">← Back</button>
+            <button type="button" class="yd-btn yd-btn-accent" data-action="sunday-step" data-step="3">Next: Money Check →</button>
+          </div>
+        `;
+      } else if (step === 3) {
+        stepBody = `
+          <div class="yd-sunday-box">
+            <div class="yd-label yd-accent-text">STEP 3 OF 4 · CALM MONEY CHECK</div>
+            <div class="yd-caption yd-muted">A 30-second wallet glance prevents mid-week surprises.</div>
+            <div class="yd-sunday-stats">
+              <div class="yd-win-tile">
+                <div class="yd-label yd-muted">MONTHLY NET</div>
+                <div class="yd-win-val yd-money yd-good">${esc(fmtMoney(fin.netCashflow || 0, cur))}</div>
+                <div class="yd-caption yd-muted">${Math.round(fin.savingsRate || 0)}% savings pace</div>
+              </div>
+              <div class="yd-win-tile">
+                <div class="yd-label yd-muted">IMPULSE PAUSE</div>
+                <div class="yd-win-val">${waitingItems.length}</div>
+                <div class="yd-caption yd-muted">${waitingItems.length ? 'items cooling off' : 'zero pending wants'}</div>
+              </div>
+            </div>
+            ${hotBudgets.length ? `
+              <div class="yd-caption yd-warn">Heads up: ${hotBudgets.map((b) => `${esc(b.category)} (${Math.round(b.pct)}%)`).join(', ')} nearing monthly limit.</div>
+            ` : `<div class="yd-caption yd-good">All monthly budget meters are comfortably in range!</div>`}
+          </div>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-ghost" data-action="sunday-step" data-step="2">← Back</button>
+            <button type="button" class="yd-btn yd-btn-accent" data-action="sunday-step" data-step="4">Next: Weekly Intention →</button>
+          </div>
+        `;
+      } else {
+        stepBody = `
+          <div class="yd-sunday-box">
+            <div class="yd-label yd-accent-text">STEP 4 OF 4 · ONE WEEKLY FOCUS GOAL</div>
+            <div class="yd-caption yd-muted">Star ONE "Trying To Be Better" habit to protect gently this week.</div>
+            <div class="yd-sunday-list">
+              ${habits.length === 0 ? `<div class="yd-caption yd-muted">No personal goals yet — you can add one anytime on Today!</div>` : habits.map((h) => `
+                <button type="button" class="yd-sunday-pick ${h.weeklyFocus ? 'is-picked' : ''}" data-action="sunday-pick-focus" data-id="${esc(h.id)}">
+                  <span class="yd-accent-text" style="font-size:16px;">${h.weeklyFocus ? '★' : '☆'}</span>
+                  <div class="yd-grow" style="text-align:left;">
+                    <div class="yd-due-title">${esc(h.title)}</div>
+                    ${h.why ? `<div class="yd-caption yd-muted">${esc(h.why)}</div>` : ''}
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-ghost" data-action="sunday-step" data-step="3">← Back</button>
+            <button type="button" class="yd-btn yd-btn-accent" data-action="sunday-complete">Complete Sunday Reset ✓</button>
+          </div>
+        `;
+      }
+
+      body = `<div class="yd-form-stack">${stepNav}${stepBody}</div>`;
+    } else if (type === 'add-preset') {
+      const cur = state.settings?.currency || '₱';
+      title = 'Add 1-Tap Expense Preset';
+      body = `
+        <form class="yd-form-stack" data-form="save-preset">
+          <div class="yd-caption yd-muted">Create a 1-tap button for something you buy often (e.g. Trike, Iced Coffee, Printing).</div>
+          <input class="yd-input" id="yd-preset-label" type="text" name="label" placeholder="Button label (e.g. Jeep / LRT)" required/>
+          <div class="yd-form-row">
+            <input class="yd-input" type="number" step="1" min="1" name="amount" placeholder="Amount (${esc(cur)})" required/>
+            <select class="yd-select" name="category">
+              ${['Food', 'Commute', 'School', 'Org', 'Personal', 'Other'].map((c) => `<option value="${c}">${c}</option>`).join('')}
+            </select>
+          </div>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
+            <button type="submit" class="yd-btn yd-btn-accent">Add Preset</button>
+          </div>
+        </form>
+      `;
+    } else if (type === 'share-block') {
+      const schedList = state.academics?.schedule || [];
+      const curSem = (state.academics?.semesters || []).find((s) => s.id === state.academics?.activeSemesterId);
+      const blockLabel = curSem?.name ? `${curSem.name} Block` : 'My Class Block';
+      const code = encodeScheduleBlock(schedList, blockLabel);
+      title = 'Share Block Schedule (Offline)';
+      body = `
+        <div class="yd-form-stack">
+          <div class="yd-caption yd-muted">
+            <strong>Privacy-safe:</strong> exports <strong>ONLY your ${schedList.length} class schedules</strong> — zero grades, zero money, zero personal notes.
+          </div>
+          <label class="yd-label yd-muted">YOUR BLOCKMATE SHARE CODE</label>
+          <textarea class="yd-textarea yd-mono" id="yd-block-code-out" rows="3" readonly>${esc(code)}</textarea>
+          <div class="yd-row-gap yd-wrap">
+            <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="copy-schedule-block">Copy Share Code</button>
+            <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="download-schedule-block">Download .json</button>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:6px 0;"/>
+
+          <form class="yd-form-stack" data-form="import-schedule-block">
+            <label class="yd-label yd-muted">IMPORT FROM A BLOCKMATE</label>
+            <textarea class="yd-textarea yd-mono" name="raw" rows="3" placeholder="Paste YJD-SCHED1.... code or class schedule JSON here" required></textarea>
+            <select class="yd-select" name="mode">
+              <option value="append">Append to my current schedule (safe)</option>
+              <option value="replace">Replace my current schedule</option>
+            </select>
+            <div class="yd-modal-foot">
+              <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Close</button>
+              <button type="submit" class="yd-btn yd-btn-accent">Import Classes</button>
+            </div>
+          </form>
+        </div>
+      `;
     } else if (type === 'paste-pairing') {
       title = 'Paste 1-Tap Device Pairing Code';
       body = `
@@ -953,6 +1160,7 @@ export async function mountApp(rootEl) {
 
     if (type === 'add-doc') modalHostEl.querySelector('#yd-doc-name')?.focus();
     if (type === 'habit-sheet') modalHostEl.querySelector('#yd-habit-title')?.focus();
+    if (type === 'add-preset') modalHostEl.querySelector('#yd-preset-label')?.focus();
 
     // Wire live Rust natural-language quick-add preview
     if (type === 'quick-add') {
@@ -1349,6 +1557,46 @@ export async function mountApp(rootEl) {
       sound.click();
       persist();
       renderView();
+    } else if (action === 'toggle-low-battery') {
+      state.settings.lowBatteryMode = !state.settings.lowBatteryMode;
+      sound.tab();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(state.settings.lowBatteryMode ? 'Low-Battery Mode ON — just the top 2 essentials.' : 'Back to full desk view!');
+    } else if (action === 'open-sunday-reset') {
+      sound.click();
+      openModal('sunday-reset', { step: 1 });
+    } else if (action === 'sunday-step') {
+      const step = Number(btn.dataset.step || 1);
+      sound.click();
+      openModal('sunday-reset', { step });
+    } else if (action === 'sunday-toggle-fixed') {
+      const t = (state.academics?.tasks || []).find((d) => d.id === btn.dataset.id);
+      if (t) {
+        t.fixed = !t.fixed;
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        openModal('sunday-reset', { step: Number(btn.dataset.step || 2) });
+      }
+    } else if (action === 'sunday-pick-focus') {
+      const targetId = btn.dataset.id;
+      for (const h of (state.growth?.habits || [])) {
+        h.weeklyFocus = h.id === targetId ? !h.weeklyFocus : false;
+      }
+      sound.stamp();
+      persist({ resyncReminders: false });
+      renderView();
+      openModal('sunday-reset', { step: 4 });
+    } else if (action === 'sunday-complete') {
+      if (!state.growth) state.growth = { moods: [], habits: [] };
+      state.growth.lastSundayReset = todayISO(0);
+      closeModal();
+      sound.celebrate();
+      launchPixelConfetti({ reduceMotion: Boolean(state.settings.reduceMotion) });
+      persist({ resyncReminders: false });
+      renderView();
+      showToast('Sunday Reset complete — clear head for the week ahead!');
     } else if (action === 'secto-mode') {
       ui.sectoMode = btn.dataset.mode || 'am';
       sound.click();
@@ -1357,6 +1605,16 @@ export async function mountApp(rootEl) {
       ui.sectoDay = btn.dataset.day || 'Mon';
       sound.click();
       renderView();
+    } else if (action === 'cycle-commute-buffer') {
+      const opts = [0, 30, 45, 60];
+      const curBuf = Number(state.settings?.commuteBufferMins ?? 45);
+      const idx = opts.indexOf(curBuf);
+      const next = opts[(idx + 1) % opts.length];
+      state.settings.commuteBufferMins = next;
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(next > 0 ? `Sectograph buffer: ${next}m F2F (15m Online)` : 'Sectograph commute buffer off');
     } else if (action === 'log-mood') {
       const mood = btn.dataset.mood || 'calm';
       const today = todayISO(0);
@@ -1378,18 +1636,63 @@ export async function mountApp(rootEl) {
         renderView();
         showToast('Mood log removed');
       }
-    } else if (action === 'toggle-habit' || action === 'toggle-habit-day') {
-      const targetDate = action === 'toggle-habit-day' ? (btn.dataset.date || todayISO(0)) : todayISO(0);
+    } else if (action === 'toggle-habit') {
+      const targetDate = todayISO(0);
       const habit = (state.growth?.habits || []).find((h) => h.id === btn.dataset.id);
       if (habit) {
         if (!Array.isArray(habit.doneDates)) habit.doneDates = [];
+        if (!Array.isArray(habit.graceDates)) habit.graceDates = [];
         const has = habit.doneDates.includes(targetDate);
         if (has) {
           habit.doneDates = habit.doneDates.filter((d) => d !== targetDate);
           sound.click();
         } else {
           habit.doneDates.push(targetDate);
+          habit.graceDates = habit.graceDates.filter((d) => d !== targetDate);
           sound.stamp();
+        }
+        persist({ resyncReminders: false });
+        renderView();
+      }
+    } else if (action === 'toggle-habit-grace') {
+      const targetDate = todayISO(0);
+      const habit = (state.growth?.habits || []).find((h) => h.id === btn.dataset.id);
+      if (habit) {
+        if (!Array.isArray(habit.doneDates)) habit.doneDates = [];
+        if (!Array.isArray(habit.graceDates)) habit.graceDates = [];
+        const hasGrace = habit.graceDates.includes(targetDate);
+        if (hasGrace) {
+          habit.graceDates = habit.graceDates.filter((d) => d !== targetDate);
+          sound.click();
+          showToast('Cleared grace day');
+        } else {
+          habit.graceDates.push(targetDate);
+          habit.doneDates = habit.doneDates.filter((d) => d !== targetDate);
+          sound.tab();
+          showToast('Grace rest day saved — streak protected!');
+        }
+        persist({ resyncReminders: false });
+        renderView();
+      }
+    } else if (action === 'toggle-habit-day') {
+      // 3-state cycle on 7-day pips: Open -> Done (green) -> Grace (blue) -> Open
+      const targetDate = btn.dataset.date || todayISO(0);
+      const habit = (state.growth?.habits || []).find((h) => h.id === btn.dataset.id);
+      if (habit) {
+        if (!Array.isArray(habit.doneDates)) habit.doneDates = [];
+        if (!Array.isArray(habit.graceDates)) habit.graceDates = [];
+        const isDone = habit.doneDates.includes(targetDate);
+        const isGrace = habit.graceDates.includes(targetDate);
+        if (!isDone && !isGrace) {
+          habit.doneDates.push(targetDate);
+          sound.stamp();
+        } else if (isDone) {
+          habit.doneDates = habit.doneDates.filter((d) => d !== targetDate);
+          habit.graceDates.push(targetDate);
+          sound.tab();
+        } else {
+          habit.graceDates = habit.graceDates.filter((d) => d !== targetDate);
+          sound.click();
         }
         persist({ resyncReminders: false });
         renderView();
@@ -1409,6 +1712,27 @@ export async function mountApp(rootEl) {
         renderView();
         showToast('Goal removed');
       }
+    } else if (action === 'open-share-block') {
+      sound.click();
+      openModal('share-block', {});
+    } else if (action === 'copy-schedule-block') {
+      const box = modalHostEl.querySelector('#yd-block-code-out');
+      const code = box?.value || encodeScheduleBlock(state.academics?.schedule || [], 'Class Block');
+      try { await navigator.clipboard.writeText(code); } catch (_) {}
+      sound.click();
+      showToast('Copied privacy-safe Blockmate Schedule Code!');
+    } else if (action === 'download-schedule-block') {
+      const payload = {
+        v: 1,
+        label: 'YUJIN Desk Class Block',
+        classes: (state.academics?.schedule || []).map((c) => ({
+          code: c.code, title: c.title, day: c.day, start: c.start, end: c.end,
+          mode: c.mode, room: c.room, prof: c.prof, color: c.color, note: c.note,
+        })),
+      };
+      downloadTextFile(`yujins-desk-block-${todayISO(0)}.json`, 'application/json', JSON.stringify(payload, null, 2));
+      sound.click();
+      showToast('Downloaded class schedule template (.json)!');
     } else if (action === 'start-timer') {
       startFocusTimer(Number(btn.dataset.mins || 25));
     } else if (action === 'stop-timer') {
@@ -1421,6 +1745,79 @@ export async function mountApp(rootEl) {
       ui.finSub = btn.dataset.sub;
       sound.tab();
       renderView();
+    } else if (action === 'open-add-preset') {
+      sound.click();
+      openModal('add-preset', {});
+    } else if (action === 'tap-expense-preset') {
+      const preset = (state.finance?.quickPresets || []).find((p) => p.id === btn.dataset.id);
+      if (preset) {
+        const txId = uid('tx');
+        const cur = state.settings?.currency || '₱';
+        state.finance.transactions.unshift({
+          id: txId,
+          type: 'expense',
+          amount: Number(preset.amount || 0),
+          category: preset.category || 'Food',
+          date: todayISO(0),
+          note: preset.label,
+        });
+        sound.coin();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast(`Logged ${preset.label} (${fmtMoney(preset.amount, cur)})`, {
+          actionLabel: 'Undo',
+          duration: 5000,
+          onAction: () => {
+            state.finance.transactions = (state.finance.transactions || []).filter((t) => t.id !== txId);
+            sound.click();
+            persist({ resyncReminders: false });
+            renderView();
+          },
+        });
+      }
+    } else if (action === 'delete-preset') {
+      state.finance.quickPresets = (state.finance.quickPresets || []).filter((p) => p.id !== btn.dataset.id);
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast('Removed quick preset');
+    } else if (action === 'waitlist-skip') {
+      const w = (state.finance?.waitlist || []).find((x) => x.id === btn.dataset.id);
+      if (w) {
+        const cur = state.settings?.currency || '₱';
+        w.status = 'skipped';
+        w.decidedAt = Date.now();
+        sound.celebrate();
+        launchPixelConfetti({ reduceMotion: Boolean(state.settings.reduceMotion) });
+        persist({ resyncReminders: false });
+        renderView();
+        showToast(`Nice save! Kept ${fmtMoney(w.price, cur)} in your pocket!`);
+      }
+    } else if (action === 'waitlist-buy') {
+      const w = (state.finance?.waitlist || []).find((x) => x.id === btn.dataset.id);
+      if (w) {
+        const cur = state.settings?.currency || '₱';
+        w.status = 'bought';
+        w.decidedAt = Date.now();
+        state.finance.transactions.unshift({
+          id: uid('tx'),
+          type: 'expense',
+          amount: Number(w.price || 0),
+          category: 'Personal',
+          date: todayISO(0),
+          note: `${w.item} (after 48h pause)`,
+        });
+        sound.coin();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast(`Logged ${w.item} (${fmtMoney(w.price, cur)})`);
+      }
+    } else if (action === 'waitlist-del') {
+      state.finance.waitlist = (state.finance.waitlist || []).filter((x) => x.id !== btn.dataset.id);
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast('Removed from waitlist');
     } else if (action === 'edit-inv') {
       sound.click();
       openModal('edit-inv', { id: btn.dataset.id });
@@ -1959,6 +2356,8 @@ export async function mountApp(rootEl) {
           title: titleVal,
           why: whyVal,
           doneDates: [],
+          graceDates: [],
+          weeklyFocus: false,
         });
       }
       closeModal();
@@ -1966,6 +2365,56 @@ export async function mountApp(rootEl) {
       persist({ resyncReminders: false });
       renderView();
       showToast(id ? 'Updated personal goal!' : `Added "${titleVal}"!`);
+    } else if (kind === 'save-preset') {
+      const label = String(fd.get('label') || '').trim();
+      const amount = Number(fd.get('amount') || 0);
+      const category = String(fd.get('category') || 'Food');
+      if (!label || amount <= 0) return;
+      if (!Array.isArray(state.finance.quickPresets)) state.finance.quickPresets = [];
+      state.finance.quickPresets.push({ id: uid('qp'), label, amount, category });
+      closeModal();
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(`Added quick preset "${label}"!`);
+    } else if (kind === 'add-waitlist') {
+      const item = String(fd.get('item') || '').trim();
+      const price = Number(fd.get('price') || 0);
+      const note = String(fd.get('note') || '').trim();
+      if (!item || price <= 0) return;
+      if (!Array.isArray(state.finance.waitlist)) state.finance.waitlist = [];
+      state.finance.waitlist.unshift({
+        id: uid('wl'),
+        item,
+        price,
+        note,
+        addedAt: Date.now(),
+        status: 'waiting',
+      });
+      form.reset();
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(`Paused "${item}" for 48 hours!`);
+    } else if (kind === 'import-schedule-block') {
+      const raw = String(fd.get('raw') || '').trim();
+      const replaceMode = fd.get('mode') === 'replace';
+      try {
+        const decoded = decodeScheduleBlock(raw);
+        if (replaceMode) {
+          state.academics.schedule = decoded.classes;
+        } else {
+          state.academics.schedule = [...(state.academics.schedule || []), ...decoded.classes];
+        }
+        closeModal();
+        sound.celebrate();
+        launchPixelConfetti({ reduceMotion: Boolean(state.settings.reduceMotion) });
+        persist();
+        renderView();
+        showToast(`${replaceMode ? 'Loaded' : 'Added'} ${decoded.classes.length} classes from "${decoded.label}"!`);
+      } catch (err) {
+        showToast(err?.message || 'Invalid schedule block code.');
+      }
     } else if (kind === 'add-tx') {
       const amount = Number(fd.get('amount') || 0);
       if (amount <= 0) return;
