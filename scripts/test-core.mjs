@@ -144,9 +144,16 @@ const rawDecodedJson = Buffer.from(blockCode.slice('YJD-SCHED1.'.length).replace
 assert.ok(!/Pag-IBIG|allowance|journal|minGwa/i.test(rawDecodedJson), 'Schedule share code must contain ONLY class schedules');
 console.log(`✓ 7. Audio library + Privacy-safe Blockmate Schedule Codec (${decodedBlock.classes.length} classes roundtrip) verified`);
 
-// 8. Render EVERY single view + subtab and enforce v5.3 contracts
+// 8. Render EVERY single view + subtab and enforce v5.4 contracts
 const ui = { schedMode: 'day', schedDay: 'Mon', tasksSub: 'priority', tipsCat: 'all', finSub: 'cashflow', notesSub: 'notes', deskSub: 'themes' };
 const todayHtml = renderTodayView(state, snap, ui);
+const todaySectoMonScrubHtml = renderTodayView(state, snap, {
+  ...ui,
+  sectoDay: 'Mon',
+  sectoMode: '24h',
+  sectoScrubMins: 8 * 60 + 15, // inside MATH 014 (7:30-9:00) -> elapsed-vs-remaining split!
+  sectoSelectedId: 'tb_mon_study',
+});
 const lowBatState = structuredClone(state);
 lowBatState.settings.lowBatteryMode = true;
 const todayLowBatHtml = renderTodayView(lowBatState, snap, ui);
@@ -162,7 +169,11 @@ const notesGrowthHtml = renderNotesView(state, snap, { ...ui, notesSub: 'growth'
 const deskMotionHtml = renderDeskView(state, snap, { ...ui, deskSub: 'motion' }, { presets, activeTheme: presets[0], shareCode: code });
 
 assert.ok(/SECTOGRAPH/i.test(todayHtml) && /yd-secto-svg/.test(todayHtml) && /yd-secto-hatch/.test(todayHtml), 'Today must render Sectograph with hatched commute buffers');
-assert.ok(/data-action="cycle-commute-buffer"/.test(todayHtml), 'Sectograph must include commute buffer toggle');
+assert.ok(/data-action="secto-mode" data-mode="live"/.test(todayHtml), 'Sectograph must include 12h Live rolling mode');
+assert.ok(/data-action="cycle-commute-buffer"/.test(todayHtml) && /data-action="secto-style"/.test(todayHtml), 'Sectograph must include commute buffer & Rounded/Crisp toggles');
+assert.ok(/data-action="secto-scrub"/.test(todayHtml) && /data-action="open-add-block"/.test(todayHtml), 'Sectograph must include time scrubber & Time Block creator');
+assert.ok(/yd-secto-elapsed/.test(todaySectoMonScrubHtml) && /yd-secto-inspector/.test(todaySectoMonScrubHtml) && /data-action="nudge-block"/.test(todaySectoMonScrubHtml), 'Sectograph must render elapsed split & in-place Sector Inspector with live -15m/+15m controls');
+assert.ok(/DAY BALANCE/.test(todaySectoMonScrubHtml) && /free gap/.test(todaySectoMonScrubHtml), 'Sectograph must render Day Balance bar and free-gap timeline rows');
 assert.ok(/data-action="toggle-low-battery"/.test(todayHtml) && /data-action="open-sunday-reset"/.test(todayHtml), 'Today must include Low-Battery & Sunday Reset buttons');
 assert.ok(/LOW-BATTERY DAY MODE/i.test(todayLowBatHtml) && /TODAY'S ESSENTIALS \(TOP 2\)/.test(todayLowBatHtml), 'Low-Battery mode must collapse Due Soon to top 2 essentials');
 assert.ok(/UPCOMING MILESTONES/i.test(todayHtml) && /THIS WEEK'S SMALL WINS/i.test(todayHtml), 'Today must render Exam Quiet Pace & Small Wins cards');
@@ -178,6 +189,7 @@ assert.ok(/COLOR NOISE LAB/i.test(deskMotionHtml) && /Pink Noise/.test(deskMotio
 
 const renders = [
   todayHtml,
+  todaySectoMonScrubHtml,
   todayLowBatHtml,
   schedDayHtml,
   renderScheduleView(state, snap, { ...ui, schedMode: 'week' }),
@@ -205,4 +217,4 @@ for (const [idx, html] of renders.entries()) {
 assert.equal(DESK_SECTIONS.length, 7);
 assert.ok(renderPixelNum('₱42,500').includes('<svg'));
 console.log(`✓ 8. All ${renders.length} views & subtabs verified cleanly with ZERO removed feature leaks`);
-console.log('\nALL V5.3.0 RUST WASM + FULL-VIEW TESTS PASSED! ✓');
+console.log('\nALL V5.4.0 RUST WASM + HOROLOGICAL SECTOGRAPH TESTS PASSED! ✓');

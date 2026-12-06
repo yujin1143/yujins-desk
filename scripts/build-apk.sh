@@ -33,8 +33,8 @@ echo "==> Compiling Android resources (aapt2)..."
   --java "${BUILD_DIR}/gen" \
   --min-sdk-version 24 \
   --target-sdk-version 35 \
-  --version-code 530 \
-  --version-name "5.3.0" \
+  --version-code 540 \
+  --version-name "5.4.0" \
   -o "${BUILD_DIR}/base.apk" \
   "${BUILD_DIR}/res.zip"
 

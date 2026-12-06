@@ -1,18 +1,17 @@
-# YUJIN's Desk v5.3 — Rust Student Workspace
+# YUJIN's Desk v5.4 — Rust Student Workspace
 
-Offline-first, human-centric student desk powered by **Rust + WebAssembly** — featuring **Low-Battery Day Mode**, a **5-Minute Sunday Reset** guided ritual, **Sectograph radial day clock with Commute/Prep buffer wedges**, Exam Quiet Pace countdowns, **Mood & Trying To Be Better** with compassionate **Grace Days**, Weekly **Small Wins**, **1-Tap Quick Expenses (with Undo) + 48-Hour Impulse Pause Waitlist**, offline privacy-safe **Blockmate Schedule Share Codes**, PUP GPA & Summer/Midyear (`2u–6u`) guide, **zero-crackle 9-track Music Jukebox + 6-Color Noise Lab**, and Time-of-Day reactive pixel-art desks across **Windows (`.exe`)**, **Android (`.apk`)**, and **Web**.
+Offline-first, human-centric student desk powered by **Rust + WebAssembly** — featuring a **Horological Sectograph Day Planner** (Rolling `12h Live`, `AM`, `PM`, `24h` dial with rounded sectors, elapsed-vs-remaining live split, dual analog hands + second sweep, direct dial time-scrubbing, daily time blocks, and Commute/Prep buffer wedges), **Low-Battery Day Mode**, **5-Minute Sunday Reset**, Exam Quiet Pace countdowns, **Mood & Trying To Be Better** with compassionate **Grace Days**, Weekly **Small Wins**, **1-Tap Quick Expenses (with Undo) + 48-Hour Impulse Pause Waitlist**, offline privacy-safe **Blockmate Schedule Share Codes**, PUP GPA & Summer/Midyear (`2u–6u`) guide, **zero-crackle 9-track Music Jukebox + 6-Color Noise Lab**, and Time-of-Day reactive pixel-art desks across **Windows (`.exe`)**, **Android (`.apk`)**, and **Web**.
 
 ---
 
-## What's Inside (v5.3.0 Rust Edition)
+## What's Inside (v5.4.0 Rust Edition)
 
 - **100% Pure Rust Core (`crates/yujin-core`, `crates/yujin-wasm`, `crates/yujin-desktop`):**
   - Every GPA/target calculation (including PUP Summer/Midyear `2u–6u` load rules), schedule countdown, free-gap band, 4-week heatmap, natural-language deadline parser, reminder schedule, WCAG theme contrast clamp, and **60fps Time-of-Day reactive Desk Scene renderer** runs in compiled Rust WebAssembly (`wasm32-unknown-unknown`).
   - The Windows desktop executable is compiled natively in pure Rust (`x86_64-pc-windows-gnu`) with built-in background Windows Toast Notifications.
-- **Today (`YUJIN's Study Desk`) — Human-Centric Daily Hub:**
-  - **Low-Battery Day Mode:** 1-tap toggle (plus a gentle nudge when feeling Tired/Stressed) collapses Due Soon to just your top 2 essentials and offers a 15-minute Easy Step sprint.
-  - **5-Minute Sunday Reset:** 4-step guided ritual (Week Glance → Pick Top 3 Anchors → Calm Money Check → Star 1 Weekly Focus Goal).
-  - **Sectograph Radial Day Clock + Commute/Prep Buffers:** 12h (`AM`/`PM`) & `24h` clock with hatched commute/prep wedges (`Off / 30m / 45m / 60m` for F2F, auto `15m` max for Online) and exact Leave/Prep times.
+- **Today (`YUJIN's Study Desk`) — Horological Sectograph & Human-Centric Hub:**
+  - **Chronograph-Grade Sectograph Planner:** `12h Live` rolling window (1h past trail + 11h ahead), `AM`, `PM`, and `24h` (with Day/Night horizon rim); **Rounded vs Crisp** pie sectors with concentric overlap lanes, live **elapsed-vs-remaining split**, upright radial labels + duration badges, **dual analog hands + live ticking second sweep**, **drag-to-scrub time preview** (`-1h / -15m / Live / +15m / +1h`), in-place **Sector Inspector**, daily **Time Blocks** with live **`-15m / +15m`** sizing, and hatched **Commute/Prep buffers**.
+  - **Low-Battery Day Mode & 5-Minute Sunday Reset:** 1-tap essentials filter (plus gentle nudge when Tired/Stressed) and a 4-step weekly reset ritual.
   - **Exam & Milestone Quiet Pace + Weekly Small Wins:** Calm non-anxious daily study pacing plus a 4-tile Small Wins snapshot.
   - **Mood Tracker & Compassionate Grace Days:** Log daily mood + 1-line check-in and use blue **Grace** rest days on "Trying To Be Better" goals without breaking your streak.
 - **Schedule & Blockmate Sharing (`Class Schedule`):**
@@ -30,13 +29,13 @@ Offline-first, human-centric student desk powered by **Rust + WebAssembly** — 
 
 ---
 
-## Direct Downloads (v5.3.0)
+## Direct Downloads (v5.4.0)
 
 | Platform | File | Notes |
 | --- | --- | --- |
 | **Windows Installer (Recommended)** | `dist/YUJINs-Desk-v5-Setup.exe` | 1-click user install, Start Menu & Desktop shortcut, native Rust Windows Toast reminders |
 | **Windows Portable** | `dist/YUJINs-Desk-v5-Portable.exe` | Single pure-Rust `.exe` (no install needed) |
-| **Android 8.0+ (Signed APK)** | `dist/YUJINs-Desk-v5.apk` | `versionCode 530` — upgrades cleanly in place without losing local data |
+| **Android 8.0+ (Signed APK)** | `dist/YUJINs-Desk-v5.apk` | `versionCode 540` — upgrades cleanly in place without losing local data |
 
 ---
 

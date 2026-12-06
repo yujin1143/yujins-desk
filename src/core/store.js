@@ -142,7 +142,8 @@ export function createStarterState() {
       timeOverride: 'auto',  // 'auto' | 'morning' | 'noon' | 'sunset' | 'midnight'
       lampOn: null,
       lowBatteryMode: false,
-      commuteBufferMins: 45, // F2F commute/prep buffer on Sectograph (0 = off, 30, 45, 60; Online uses 10m)
+      commuteBufferMins: 45, // F2F commute/prep buffer on Sectograph (0 = off, 30, 45, 60; Online uses 15m max)
+      sectoStyle: 'rounded', // 'rounded' | 'crisp' sector corners on Sectograph dial
     },
     theme: {
       id: 'midnight',
@@ -257,6 +258,13 @@ export function createStarterState() {
         { id: 'cls_8', code: 'GEED 002', title: 'Readings in PH History', day: 'Thu', start: '14:00', end: '15:30', mode: 'F2F', room: 'South W310', prof: 'Prof. Bautista', color: '#a48bf4', note: '', cancelledToday: false },
         { id: 'cls_9', code: 'PATHFIT 2', title: 'Physical Activity Towards Health', day: 'Fri', start: '08:00', end: '10:00', mode: 'F2F', room: 'PUP Gym', prof: 'Coach Ramos', color: '#55d2c4', note: 'Bring PE uniform & water', cancelledToday: false },
         { id: 'cls_10', code: 'CWTS 002', title: 'Civic Welfare Training Service', day: 'Sat', start: '08:00', end: '11:00', mode: 'F2F', room: 'Oval / Field', prof: 'NSTP Coord', color: '#e58f48', note: '', cancelledToday: false },
+      ],
+      timeBlocks: [
+        { id: 'tb_daily_lunch', day: 'Daily', title: 'Lunch & Recharge', start: '12:15', end: '13:15', color: '#f48eae', tag: 'Routine', note: 'Eat well and rest your eyes away from screens' },
+        { id: 'tb_mon_study', day: 'Mon', title: 'Deep Study · MATH 014', start: '14:00', end: '15:30', color: '#a48bf4', tag: 'Focus', note: 'Timed derivative practice problems' },
+        { id: 'tb_mon_walk', day: 'Mon', title: 'Unwind Walk & Stretch', start: '17:30', end: '18:30', color: '#55d2c4', tag: 'Break', note: 'Reset energy before evening review' },
+        { id: 'tb_tue_code', day: 'Tue', title: 'COMP 006 Coding Sprint', start: '16:00', end: '17:30', color: '#67d494', tag: 'Focus', note: 'Linked list edge cases & unit tests' },
+        { id: 'tb_sun_reset', day: 'Sun', title: 'Weekly Reset & Preview', start: '15:00', end: '16:30', color: '#a48bf4', tag: 'Plan', note: 'Review upcoming classes, anchors, and money pace' },
       ],
       tasks: [
         { id: 't_1', bucket: 'academic', kind: 'Exam', title: 'MATH 014 Midterm Exam (Derivatives)', subject: 'MATH 014', dueDate: todayISO(4), fixed: true, easy: false, batchTag: 'Study', mins: 90, done: false },
@@ -513,6 +521,20 @@ export function hydrateState(parsed) {
       schedule: Array.isArray(parsed.academics?.schedule)
         ? parsed.academics.schedule.map((c, idx) => ({ ...c, color: c.color || SUBJECT_COLORS[idx % SUBJECT_COLORS.length] }))
         : base.academics.schedule,
+      timeBlocks: Array.isArray(parsed.academics?.timeBlocks)
+        ? parsed.academics.timeBlocks
+            .filter((b) => b && b.title && b.start && b.end)
+            .map((b, idx) => ({
+              id: String(b.id || `tb_${idx}`),
+              day: ['Daily', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].includes(b.day) ? b.day : 'Daily',
+              title: String(b.title).trim(),
+              start: String(b.start),
+              end: String(b.end),
+              color: String(b.color || SUBJECT_COLORS[(idx + 3) % SUBJECT_COLORS.length]),
+              tag: String(b.tag || 'Focus'),
+              note: String(b.note || '').trim(),
+            }))
+        : base.academics.timeBlocks,
       tasks: Array.isArray(parsed.academics?.tasks) ? parsed.academics.tasks : base.academics.tasks,
       applications: normalizedApps,
       tips: mergedTips,

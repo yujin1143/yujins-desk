@@ -44,6 +44,7 @@ import { smartSync, createPairingCode, parsePairingCode, isSyncConfigured } from
 import { esc, fmtMoney } from './core/utils.js';
 
 import { resolveTimePhase } from './modules/desk-banner.js';
+import { sectoParseMins, sectoFmtHHMM } from './modules/sectograph.js';
 import { renderTodayView } from './modules/today.js';
 import { renderScheduleView } from './modules/schedule.js';
 import { renderGradesView } from './modules/grades.js';
@@ -101,6 +102,8 @@ export async function mountApp(rootEl) {
     schedDay: snap?.schedule?.todayName || 'Mon',
     sectoMode: '',
     sectoDay: '',
+    sectoScrubMins: null,
+    sectoSelectedId: null,
     semSortDesc: true,
     tasksSub: 'priority',
     tipCategory: 'all',
@@ -137,7 +140,7 @@ export async function mountApp(rootEl) {
           <div class="yd-brand-mark">${pixelIcon('today', 22)}</div>
           <div>
             <div class="yd-brand-name">YUJIN's Desk</div>
-            <div class="yd-brand-sub yd-label">RUST DESK v5.3</div>
+            <div class="yd-brand-sub yd-label">RUST DESK v5.4</div>
           </div>
         </div>
         <nav class="yd-side-nav" id="yd-side-nav"></nav>
@@ -1120,6 +1123,51 @@ export async function mountApp(rootEl) {
           </form>
         </div>
       `;
+    } else if (type === 'block-sheet') {
+      const existing = payload.id ? (state.academics?.timeBlocks || []).find((b) => b.id === payload.id) : null;
+      const defaultStart = existing?.start || payload.start || '14:00';
+      const startM = sectoParseMins(defaultStart) ?? 14 * 60;
+      const defaultEnd = existing?.end || sectoFmtHHMM(Math.min(23 * 60 + 45, startM + 60));
+      const dayVal = existing?.day || payload.day || 'Daily';
+      const tagVal = existing?.tag || 'Focus';
+      const colorVal = existing?.color || SUBJECT_COLORS[4];
+      title = existing ? 'Edit Time Block' : 'Add Sectograph Time Block';
+      body = `
+        <form class="yd-form-stack" data-form="save-block">
+          <input type="hidden" name="id" value="${esc(existing?.id || '')}"/>
+          <input class="yd-input" id="yd-block-title" type="text" name="title" value="${esc(existing?.title || '')}" placeholder="e.g. Deep Study · MATH 014, Lunch, Gym, Wind-Down" required/>
+          <div class="yd-form-row">
+            <select class="yd-select" name="day">
+              ${['Daily', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<option value="${d}" ${dayVal === d ? 'selected' : ''}>${d === 'Daily' ? 'Daily (Every Day)' : d}</option>`).join('')}
+            </select>
+            <select class="yd-select" name="tag">
+              ${['Focus', 'Routine', 'Break', 'Plan', 'Org', 'Errand'].map((tg) => `<option value="${tg}" ${tagVal === tg ? 'selected' : ''}>${tg}</option>`).join('')}
+            </select>
+          </div>
+          <div class="yd-form-row">
+            <label class="yd-field-lbl"><span class="yd-label yd-muted">START</span><input class="yd-input" id="yd-block-start" type="time" name="start" value="${esc(defaultStart)}" required/></label>
+            <label class="yd-field-lbl"><span class="yd-label yd-muted">END</span><input class="yd-input" id="yd-block-end" type="time" name="end" value="${esc(defaultEnd)}" required/></label>
+          </div>
+          <div class="yd-row-gap yd-wrap">
+            <span class="yd-label yd-muted">QUICK LENGTH</span>
+            ${[30, 45, 60, 90, 120].map((m) => `<button type="button" class="yd-chip yd-chip-xs" data-action="block-dur-chip" data-mins="${m}">${m >= 60 ? `${m / 60}h` : `${m}m`}</button>`).join('')}
+          </div>
+          <div class="yd-row-gap yd-wrap" style="align-items:center;">
+            <span class="yd-label yd-muted">SECTOR COLOR</span>
+            <select class="yd-select yd-grow" name="color">
+              ${SUBJECT_COLORS.map((col, idx) => `<option value="${col}" ${colorVal === col ? 'selected' : ''}>Palette ${idx + 1} (${col})</option>`).join('')}
+            </select>
+          </div>
+          <input class="yd-input" type="text" name="note" value="${esc(existing?.note || '')}" placeholder="Optional note (what you want to focus on)"/>
+          <div class="yd-modal-foot">
+            ${existing ? `<button type="button" class="yd-btn yd-btn-bad" data-action="delete-block" data-id="${esc(existing.id)}">Delete</button>` : '<span></span>'}
+            <div class="yd-row-gap">
+              <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Cancel</button>
+              <button type="submit" class="yd-btn yd-btn-accent">${existing ? 'Save Block' : 'Place on Dial'}</button>
+            </div>
+          </div>
+        </form>
+      `;
     } else if (type === 'paste-pairing') {
       title = 'Paste 1-Tap Device Pairing Code';
       body = `
@@ -1161,6 +1209,7 @@ export async function mountApp(rootEl) {
     if (type === 'add-doc') modalHostEl.querySelector('#yd-doc-name')?.focus();
     if (type === 'habit-sheet') modalHostEl.querySelector('#yd-habit-title')?.focus();
     if (type === 'add-preset') modalHostEl.querySelector('#yd-preset-label')?.focus();
+    if (type === 'block-sheet') modalHostEl.querySelector('#yd-block-title')?.focus();
 
     // Wire live Rust natural-language quick-add preview
     if (type === 'quick-add') {
@@ -1598,11 +1647,22 @@ export async function mountApp(rootEl) {
       renderView();
       showToast('Sunday Reset complete — clear head for the week ahead!');
     } else if (action === 'secto-mode') {
-      ui.sectoMode = btn.dataset.mode || 'am';
+      const m = btn.dataset.mode || 'live';
+      ui.sectoMode = m;
+      if (m === 'live' && !Number.isFinite(ui.sectoScrubMins)) {
+        ui.sectoDay = '';
+      }
       sound.click();
       renderView();
     } else if (action === 'secto-day') {
-      ui.sectoDay = btn.dataset.day || 'Mon';
+      const targetDay = btn.dataset.day || 'Mon';
+      const todayIdx = (new Date().getDay() + 6) % 7;
+      const todayNm = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][todayIdx];
+      ui.sectoDay = targetDay;
+      ui.sectoSelectedId = null;
+      if (targetDay !== todayNm && (!ui.sectoMode || ui.sectoMode === 'live')) {
+        ui.sectoMode = '24h';
+      }
       sound.click();
       renderView();
     } else if (action === 'cycle-commute-buffer') {
@@ -1615,6 +1675,76 @@ export async function mountApp(rootEl) {
       persist({ resyncReminders: false });
       renderView();
       showToast(next > 0 ? `Sectograph buffer: ${next}m F2F (15m Online)` : 'Sectograph commute buffer off');
+    } else if (action === 'secto-style') {
+      state.settings.sectoStyle = state.settings.sectoStyle === 'crisp' ? 'rounded' : 'crisp';
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(`Sectograph sectors: ${state.settings.sectoStyle === 'rounded' ? 'Rounded corners' : 'Crisp edges'}`);
+    } else if (action === 'secto-scrub') {
+      const delta = Number(btn.dataset.delta || 0);
+      if (delta === 0) {
+        ui.sectoScrubMins = null;
+        sound.tab();
+        renderView();
+      } else {
+        const d = new Date();
+        const base = Number.isFinite(ui.sectoScrubMins)
+          ? ui.sectoScrubMins
+          : (d.getHours() * 60 + d.getMinutes());
+        ui.sectoScrubMins = (((base + delta) % 1440) + 1440) % 1440;
+        sound.click();
+        renderView();
+      }
+    } else if (action === 'secto-select') {
+      const id = btn.dataset.id || null;
+      ui.sectoSelectedId = ui.sectoSelectedId === id ? null : id;
+      sound.click();
+      renderView();
+    } else if (action === 'secto-clear-select') {
+      ui.sectoSelectedId = null;
+      sound.click();
+      renderView();
+    } else if (action === 'open-add-block') {
+      sound.click();
+      openModal('block-sheet', { day: btn.dataset.day || ui.sectoDay || 'Daily', start: btn.dataset.start || '14:00' });
+    } else if (action === 'edit-block') {
+      sound.click();
+      openModal('block-sheet', { id: btn.dataset.id });
+    } else if (action === 'block-dur-chip') {
+      const mins = Number(btn.dataset.mins || 60);
+      const startEl = modalHostEl.querySelector('#yd-block-start');
+      const endEl = modalHostEl.querySelector('#yd-block-end');
+      if (startEl && endEl) {
+        const sm = sectoParseMins(startEl.value) ?? 14 * 60;
+        endEl.value = sectoFmtHHMM(Math.min(23 * 60 + 55, sm + mins));
+      }
+      sound.click();
+    } else if (action === 'nudge-block') {
+      const delta = Number(btn.dataset.delta || 15);
+      const blk = (state.academics?.timeBlocks || []).find((b) => b.id === btn.dataset.id);
+      if (blk) {
+        const sm = sectoParseMins(blk.start);
+        const em = sectoParseMins(blk.end);
+        if (sm !== null && em !== null) {
+          const nextEnd = Math.max(sm + 15, Math.min(23 * 60 + 55, em + delta));
+          blk.end = sectoFmtHHMM(nextEnd);
+          sound.click();
+          persist({ resyncReminders: false });
+          renderView();
+        }
+      }
+    } else if (action === 'delete-block') {
+      if (state.academics?.timeBlocks) {
+        const delId = btn.dataset.id;
+        state.academics.timeBlocks = state.academics.timeBlocks.filter((b) => b.id !== delId);
+        if (ui.sectoSelectedId === delId) ui.sectoSelectedId = null;
+        if (ui.modal?.type === 'block-sheet') closeModal();
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast('Time block removed from dial');
+      }
     } else if (action === 'log-mood') {
       const mood = btn.dataset.mood || 'calm';
       const today = todayISO(0);
@@ -2168,6 +2298,41 @@ export async function mountApp(rootEl) {
       persist();
       renderView();
       showToast(`Saved ${entry.code}`);
+    } else if (kind === 'save-block') {
+      const id = String(fd.get('id') || '').trim();
+      const titleVal = String(fd.get('title') || '').trim();
+      const startVal = String(fd.get('start') || '').trim();
+      const endVal = String(fd.get('end') || '').trim();
+      const sm = sectoParseMins(startVal);
+      const em = sectoParseMins(endVal);
+      if (!titleVal || sm === null || em === null || em <= sm) {
+        showToast('End time must be after start time.');
+        return;
+      }
+      if (!Array.isArray(state.academics.timeBlocks)) state.academics.timeBlocks = [];
+      const entry = {
+        id: id || uid('tb'),
+        day: String(fd.get('day') || 'Daily'),
+        title: titleVal,
+        start: startVal,
+        end: endVal,
+        color: String(fd.get('color') || SUBJECT_COLORS[4]),
+        tag: String(fd.get('tag') || 'Focus'),
+        note: String(fd.get('note') || '').trim(),
+      };
+      if (id) {
+        const idx = state.academics.timeBlocks.findIndex((b) => b.id === id);
+        if (idx >= 0) state.academics.timeBlocks[idx] = entry;
+      } else {
+        state.academics.timeBlocks.push(entry);
+      }
+      ui.sectoSelectedId = entry.id;
+      if (entry.day !== 'Daily') ui.sectoDay = entry.day;
+      closeModal();
+      sound.stamp();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(`${id ? 'Updated' : 'Placed'} "${entry.title}" on your dial!`);
     } else if (kind === 'save-subject') {
       const sem = (state.academics.semesters || []).find((s) => s.id === state.academics.activeSemesterId)
         || state.academics.semesters[0];
@@ -2584,8 +2749,116 @@ export async function mountApp(rootEl) {
     }
   });
 
+  // ---- Sectograph Direct Dial Drag-Scrubber & Live Analog Second Sweep ----
+  let sectoDrag = null;
+  let suppressNextSectoClick = false;
+
+  viewEl.addEventListener('pointerdown', (e) => {
+    const svg = e.target.closest('#yd-secto-svg');
+    if (!svg || e.target.closest('.yd-secto-hub-group')) return;
+    const rect = svg.getBoundingClientRect();
+    sectoDrag = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      cx: rect.left + rect.width / 2,
+      cy: rect.top + rect.height / 2,
+      mode: svg.dataset.mode || 'live',
+      winStart: Number(svg.dataset.winStart || 0),
+      winEnd: Number(svg.dataset.winEnd || 720),
+      moved: false,
+      lastSnap: null,
+    };
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!sectoDrag || e.pointerId !== sectoDrag.pointerId) return;
+    const dist = Math.hypot(e.clientX - sectoDrag.startX, e.clientY - sectoDrag.startY);
+    if (!sectoDrag.moved && dist < 8) return;
+    sectoDrag.moved = true;
+
+    const dx = e.clientX - sectoDrag.cx;
+    const dy = e.clientY - sectoDrag.cy;
+    const deg = (((Math.atan2(dy, dx) * 180) / Math.PI + 90) % 360 + 360) % 360;
+
+    let targetMins = 0;
+    if (sectoDrag.mode === '24h') {
+      targetMins = Math.round(((deg / 360) * 1440) / 5) * 5;
+    } else if (sectoDrag.mode === 'am') {
+      targetMins = Math.round(((deg / 360) * 720) / 5) * 5;
+    } else if (sectoDrag.mode === 'pm') {
+      targetMins = 720 + Math.round(((deg / 360) * 720) / 5) * 5;
+    } else {
+      const raw12 = Math.round(((deg / 360) * 720) / 5) * 5;
+      let cand = Math.floor(sectoDrag.winStart / 720) * 720 + raw12;
+      if (cand < sectoDrag.winStart) cand += 720;
+      if (cand >= sectoDrag.winEnd) cand -= 720;
+      targetMins = ((cand % 1440) + 1440) % 1440;
+    }
+    targetMins = ((targetMins % 1440) + 1440) % 1440;
+    if (targetMins !== sectoDrag.lastSnap) {
+      sectoDrag.lastSnap = targetMins;
+      ui.sectoScrubMins = targetMins;
+      renderView();
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (!sectoDrag || e.pointerId !== sectoDrag.pointerId) return;
+    if (sectoDrag.moved) {
+      suppressNextSectoClick = true;
+      setTimeout(() => { suppressNextSectoClick = false; }, 60);
+    }
+    sectoDrag = null;
+  });
+
+  window.addEventListener('pointercancel', () => { sectoDrag = null; });
+
+  viewEl.addEventListener('click', (e) => {
+    if (suppressNextSectoClick && e.target.closest('#yd-secto-svg')) {
+      e.stopPropagation();
+      e.preventDefault();
+      suppressNextSectoClick = false;
+    }
+  }, true);
+
+  function tickSectographHands() {
+    if (document.hidden || ui.tab !== 'today') return;
+    const svg = viewEl.querySelector('#yd-secto-svg');
+    if (!svg || svg.dataset.live !== 'true') return;
+    const d = new Date();
+    const h24 = d.getHours();
+    const m = d.getMinutes();
+    const s = d.getSeconds();
+    const nowM = h24 * 60 + m + s / 60;
+    const mode = svg.dataset.mode || 'live';
+    const winStart = Number(svg.dataset.winStart || 0);
+    const winEnd = Number(svg.dataset.winEnd || 720);
+
+    const secHand = svg.querySelector('#yd-secto-hand-sec');
+    if (secHand) secHand.setAttribute('transform', `rotate(${(s * 6).toFixed(1)} 160 160)`);
+    const minHand = svg.querySelector('#yd-secto-hand-min');
+    if (minHand) minHand.setAttribute('transform', `rotate(${((m + s / 60) * 6).toFixed(2)} 160 160)`);
+    const hourHand = svg.querySelector('#yd-secto-hand-hour');
+    if (hourHand) {
+      const hDeg = mode === 'live'
+        ? ((((nowM / 720) * 360) % 360) + 360) % 360
+        : ((nowM - winStart) / Math.max(1, winEnd - winStart)) * 360;
+      hourHand.setAttribute('transform', `rotate(${hDeg.toFixed(2)} 160 160)`);
+    }
+    const timeEl = svg.querySelector('#yd-secto-hub-time');
+    if (timeEl) {
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      timeEl.textContent = `${h12}:${String(m).padStart(2, '0')}`;
+    }
+    const secEl = svg.querySelector('#yd-secto-hub-sec');
+    if (secEl) secEl.textContent = `:${String(s).padStart(2, '0')}`;
+  }
+
+  setInterval(tickSectographHands, 1000);
+
   setInterval(() => {
-    if (document.hidden || ui.modal) return;
+    if (document.hidden || ui.modal || sectoDrag) return;
     if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
     snap = computeSnapshot(state);
     applyTheme(state.theme);
