@@ -193,6 +193,45 @@ const ICONS_16 = {
     <rect x="4" y="8" width="3" height="3"/>
     <rect x="2" y="11" width="3" height="3"/>
   `,
+  user: `
+    <rect x="6" y="2" width="4" height="2"/>
+    <rect x="5" y="4" width="6" height="3"/>
+    <rect x="6" y="7" width="4" height="1"/>
+    <rect x="4" y="9" width="8" height="2"/>
+    <rect x="3" y="11" width="10" height="3"/>
+  `,
+  search: `
+    <rect x="4" y="2" width="5" height="2"/>
+    <rect x="2" y="4" width="2" height="5"/>
+    <rect x="9" y="4" width="2" height="5"/>
+    <rect x="4" y="9" width="5" height="2"/>
+    <rect x="10" y="10" width="2" height="2"/>
+    <rect x="12" y="12" width="2" height="2"/>
+  `,
+  qr: `
+    <rect x="2" y="2" width="5" height="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <rect x="4" y="4" width="1" height="1"/>
+    <rect x="9" y="2" width="5" height="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <rect x="11" y="4" width="1" height="1"/>
+    <rect x="2" y="9" width="5" height="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <rect x="4" y="11" width="1" height="1"/>
+    <rect x="9" y="9" width="2" height="2"/>
+    <rect x="12" y="9" width="2" height="2"/>
+    <rect x="10" y="12" width="4" height="2"/>
+  `,
+  pause: `
+    <rect x="4" y="3" width="3" height="10"/>
+    <rect x="9" y="3" width="3" height="10"/>
+  `,
+  play: `
+    <rect x="4" y="2" width="2" height="12"/>
+    <rect x="6" y="4" width="2" height="8"/>
+    <rect x="8" y="5" width="2" height="6"/>
+    <rect x="10" y="7" width="2" height="2"/>
+  `,
+  stop: `
+    <rect x="4" y="4" width="8" height="8"/>
+  `,
 };
 
 export function pixelIcon(name, size = 18, className = '') {
@@ -207,5 +246,5 @@ export const DESK_SECTIONS = [
   { id: 'tasks',    sceneId: 3, label: 'Tasks',    shortLabel: 'Tasks',  icon: 'tasks',    placeName: 'Corkboard Workbench',      tapHint: 'Tap board to add task, cube for 25m sprint' },
   { id: 'finance',  sceneId: 4, label: 'Finance',  shortLabel: 'Money',  icon: 'finance',  placeName: 'Ledger & Coin Vault',      tapHint: 'Tap jar to drop a coin, monitor for Vault' },
   { id: 'notes',    sceneId: 5, label: 'Notes',    shortLabel: 'Notes',  icon: 'notes',    placeName: 'Open Notebook & Nook',     tapHint: 'Tap notebook to write, shelf for Journal' },
-  { id: 'desk',     sceneId: 6, label: 'Desk',     shortLabel: 'Desk',   icon: 'desk',     placeName: 'Room & Theme Bench',       tapHint: 'Tap window for Time of Day, swatches for Dice' },
+  { id: 'desk',     sceneId: 6, label: 'You',      shortLabel: 'You',    icon: 'user',     placeName: 'You · Account & Studio',   tapHint: 'Tap window for Time of Day, swatches for Dice' },
 ];

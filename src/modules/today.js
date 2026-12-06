@@ -41,7 +41,7 @@ function calcCompassionateStreak(habit) {
   return { streak, graceUsed };
 }
 
-function renderExamPaceStrip(ranked) {
+function renderExamPaceStrip(ranked, isCollapsed = false) {
   const milestones = (Array.isArray(ranked) ? ranked : [])
     .filter((d) => !d.overdue && d.daysLeft >= 0 && d.daysLeft <= 21)
     .filter((d) => /exam|midterm|final|project|thesis|lab|defense/i.test(`${d.kind || ''} ${d.title || ''}`) || d.source === 'app')
@@ -50,11 +50,29 @@ function renderExamPaceStrip(ranked) {
 
   if (!milestones.length) return '';
 
+  if (isCollapsed) {
+    const first = milestones[0];
+    return `
+      <section class="yd-card yd-notch yd-ribbon-card">
+        <div class="yd-card-head">
+          <div class="yd-row-gap yd-grow" style="min-width:0;">
+            <span class="yd-label yd-muted">UPCOMING MILESTONES</span>
+            <span class="yd-caption yd-ellipsis"><strong>${esc(first.title)}</strong> (${first.daysLeft === 0 ? 'Today' : `${first.daysLeft}d left`})${milestones.length > 1 ? ` +${milestones.length - 1} more` : ''}</span>
+          </div>
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="toggle-today-card" data-card="milestones">Expand ▾</button>
+        </div>
+      </section>
+    `;
+  }
+
   return `
     <section class="yd-card yd-notch yd-pace-card">
       <div class="yd-card-head" style="margin-bottom:8px;">
         <div class="yd-label yd-muted">UPCOMING MILESTONES · QUIET PACE</div>
-        <button type="button" class="yd-link-btn yd-accent-text" data-action="start-timer" data-mins="15">15m Easy Start →</button>
+        <div class="yd-row-gap">
+          <button type="button" class="yd-link-btn yd-accent-text" data-action="start-timer" data-mins="15" data-label="Milestone Easy Start">15m Easy Start →</button>
+          <button type="button" class="yd-collapse-btn" data-action="toggle-today-card" data-card="milestones" title="Collapse card" aria-label="Collapse Milestones">▴</button>
+        </div>
       </div>
       <div class="yd-pace-list">
         ${milestones.map((m) => {
@@ -90,7 +108,7 @@ function renderExamPaceStrip(ranked) {
   `;
 }
 
-function renderSmallWinsCard(state, finance, cur) {
+function renderSmallWinsCard(state, finance, cur, isCollapsed = false) {
   const last7Set = new Set(Array.from({ length: 7 }, (_, i) => todayISO(-i)));
   const doneCount = (state.doneHistory || []).filter((d) => last7Set.has(d.doneDate)).length;
   const habits = Array.isArray(state.growth?.habits) ? state.growth.habits : [];
@@ -113,6 +131,20 @@ function renderSmallWinsCard(state, finance, cur) {
     topMoodLabel = MOOD_OPTIONS.find((x) => x.id === bestId)?.label || bestId;
   }
 
+  if (isCollapsed) {
+    return `
+      <section class="yd-card yd-notch yd-ribbon-card">
+        <div class="yd-card-head">
+          <div class="yd-row-gap yd-grow" style="min-width:0;">
+            <span class="yd-label yd-good">SMALL WINS</span>
+            <span class="yd-caption yd-muted yd-ellipsis">${doneCount} done · ${habitHits} check-ins · ${esc(topMoodLabel)} · ${Math.round(finance.savingsRate || 0)}% saved</span>
+          </div>
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="toggle-today-card" data-card="wins">Expand ▾</button>
+        </div>
+      </section>
+    `;
+  }
+
   return `
     <section class="yd-card yd-notch yd-wins-card">
       <div class="yd-card-head" style="margin-bottom:10px;">
@@ -120,7 +152,10 @@ function renderSmallWinsCard(state, finance, cur) {
           <div class="yd-label yd-good">THIS WEEK'S SMALL WINS</div>
           <div class="yd-caption yd-muted">Quiet proof that you're showing up — even on heavy weeks.</div>
         </div>
-        <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="open-sunday-reset">Sunday Reset</button>
+        <div class="yd-row-gap">
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="open-sunday-reset">Sunday Reset</button>
+          <button type="button" class="yd-collapse-btn" data-action="toggle-today-card" data-card="wins" title="Collapse card" aria-label="Collapse Small Wins">▴</button>
+        </div>
       </div>
       <div class="yd-wins-grid">
         <div class="yd-win-tile">
@@ -148,7 +183,7 @@ function renderSmallWinsCard(state, finance, cur) {
   `;
 }
 
-function renderTodayGrowthCard(state) {
+function renderTodayGrowthCard(state, isCollapsed = false) {
   const today = todayISO(0);
   const moods = Array.isArray(state.growth?.moods) ? state.growth.moods : [];
   const habits = Array.isArray(state.growth?.habits) ? state.growth.habits : [];
@@ -162,6 +197,20 @@ function renderTodayGrowthCard(state) {
   const doneHabitsToday = habits.filter((h) => (h.doneDates || []).includes(today)).length;
   const graceHabitsToday = habits.filter((h) => (h.graceDates || []).includes(today)).length;
 
+  if (isCollapsed) {
+    return `
+      <section class="yd-card yd-notch yd-ribbon-card">
+        <div class="yd-card-head">
+          <div class="yd-row-gap yd-grow" style="min-width:0;">
+            <span class="yd-label yd-accent-text">MOOD &amp; BETTER ME</span>
+            <span class="yd-caption yd-muted yd-ellipsis">${activeMoodObj ? `${esc(activeMoodObj.label)} · ` : ''}${doneHabitsToday}/${habits.length} done${graceHabitsToday ? ` · ${graceHabitsToday} grace` : ''}</span>
+          </div>
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="toggle-today-card" data-card="growth">Expand ▾</button>
+        </div>
+      </section>
+    `;
+  }
+
   return `
     <section class="yd-card yd-notch yd-growth-card">
       <div class="yd-card-head">
@@ -171,7 +220,10 @@ function renderTodayGrowthCard(state) {
             ${activeMoodObj ? `Today: <strong>${esc(activeMoodObj.label)}</strong> — ${esc(activeMoodObj.desc)}` : 'Quick gentle check-in — how are you feeling today?'}
           </div>
         </div>
-        <button type="button" class="yd-link-btn yd-muted" data-action="nav" data-tab="notes" data-sub="growth">Full tracker →</button>
+        <div class="yd-row-gap">
+          <button type="button" class="yd-link-btn yd-muted" data-action="nav" data-tab="notes" data-sub="growth">Full tracker →</button>
+          <button type="button" class="yd-collapse-btn" data-action="toggle-today-card" data-card="growth" title="Collapse card" aria-label="Collapse Mood & Better Me">▴</button>
+        </div>
       </div>
 
       <div class="yd-mood-pills">
@@ -408,6 +460,11 @@ export function renderTodayView(state, snap, ui) {
         `;
       }).join('');
 
+  const collapsedSet = new Set(Array.isArray(state.settings?.todayCollapsed) ? state.settings.todayCollapsed : []);
+  const showWelcomeStrip = Boolean(state.settings?.isDemoData && !state.settings?.dismissedWelcome);
+  const classesCollapsed = collapsedSet.has('classes');
+  const classCountToday = timeline.filter((r) => r.kind !== 'gap').length;
+
   return `
     <div class="yd-page ${lowBat ? 'is-low-battery' : ''}">
       <header class="yd-page-head">
@@ -428,6 +485,20 @@ export function renderTodayView(state, snap, ui) {
         </div>
       </header>
 
+      ${showWelcomeStrip ? `
+        <div class="yd-welcome-strip yd-notch">
+          <div class="yd-grow" style="min-width:min(210px,100%);">
+            <div class="yd-label yd-accent-text">WELCOME · SAMPLE SEMESTER LOADED</div>
+            <div class="yd-caption yd-muted">Explore the demo schedule, or start fresh with your own classes, grades &amp; profile in 1 tap.</div>
+          </div>
+          <div class="yd-row-gap yd-wrap">
+            <button type="button" class="yd-btn yd-btn-accent yd-btn-xs" data-action="start-fresh-desk">Clear Sample Data</button>
+            <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="nav" data-tab="desk" data-sub="account">Personalize in You</button>
+            <button type="button" class="yd-icon-btn yd-icon-btn-sm" data-action="dismiss-welcome" title="Keep exploring sample data" aria-label="Dismiss welcome banner">×</button>
+          </div>
+        </div>
+      ` : ''}
+
       ${lowBat ? `
         <div class="yd-lowbat-banner">
           <div class="yd-grow">
@@ -435,7 +506,7 @@ export function renderTodayView(state, snap, ui) {
             <div class="yd-caption yd-muted">Breathe easy — showing only today's top ${dueSoon.length} essentials. Even one 15-minute step is enough today.</div>
           </div>
           <div class="yd-row-gap yd-wrap">
-            <button type="button" class="yd-btn yd-btn-accent yd-btn-xs" data-action="start-timer" data-mins="15">15m Easy Step</button>
+            <button type="button" class="yd-btn yd-btn-accent yd-btn-xs" data-action="start-timer" data-mins="15" data-label="Easy 15m Step">15m Easy Step</button>
             <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="toggle-low-battery">Show Full Desk</button>
           </div>
         </div>
@@ -486,21 +557,36 @@ export function renderTodayView(state, snap, ui) {
       </section>
 
       <!-- Exam / Milestone Countdown & Quiet Pace Bar -->
-      ${lowBat ? '' : renderExamPaceStrip(ranked)}
+      ${lowBat ? '' : renderExamPaceStrip(ranked, collapsedSet.has('milestones'))}
 
       <!-- Mood Tracker & Editable "Trying To Be Better" with Compassionate Grace Days -->
-      ${renderTodayGrowthCard(state)}
+      ${renderTodayGrowthCard(state, collapsedSet.has('growth'))}
 
       <!-- Weekly "Small Wins" Snapshot -->
-      ${renderSmallWinsCard(state, finance, cur)}
+      ${renderSmallWinsCard(state, finance, cur, collapsedSet.has('wins'))}
 
-      <section class="yd-section">
-        <div class="yd-section-head">
-          <span class="yd-label yd-muted">TODAY'S CLASSES</span>
-          <button type="button" class="yd-link-btn yd-muted" data-action="nav" data-tab="schedule">Week view →</button>
-        </div>
-        <div class="yd-timeline">${timelineHtml}</div>
-      </section>
+      ${classesCollapsed ? `
+        <section class="yd-card yd-notch yd-ribbon-card">
+          <div class="yd-card-head">
+            <div class="yd-row-gap yd-grow" style="min-width:0;">
+              <span class="yd-label yd-muted">TODAY'S CLASSES</span>
+              <span class="yd-caption yd-muted">${classCountToday} class${classCountToday === 1 ? '' : 'es'} scheduled</span>
+            </div>
+            <button type="button" class="yd-btn yd-btn-ghost yd-btn-xs" data-action="toggle-today-card" data-card="classes">Expand ▾</button>
+          </div>
+        </section>
+      ` : `
+        <section class="yd-section">
+          <div class="yd-section-head">
+            <span class="yd-label yd-muted">TODAY'S CLASSES</span>
+            <div class="yd-row-gap">
+              <button type="button" class="yd-link-btn yd-muted" data-action="nav" data-tab="schedule">Week view →</button>
+              <button type="button" class="yd-collapse-btn" data-action="toggle-today-card" data-card="classes" title="Collapse section" aria-label="Collapse Today's Classes">▴</button>
+            </div>
+          </div>
+          <div class="yd-timeline">${timelineHtml}</div>
+        </section>
+      `}
 
       <section class="yd-glance-grid">
         <button type="button" class="yd-card yd-glance-tile" data-action="nav" data-tab="grades">

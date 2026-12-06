@@ -1,17 +1,20 @@
 #!/usr/bin/env node
 /**
- * Comprehensive verification test suite for YUJIN's Desk v5.5 (Rust WASM + Google Calendar + Smart Sync)
+ * Comprehensive verification test suite for YUJIN's Desk v5.6 (Rust WASM + You Hub + UX Suite)
  */
 import assert from 'node:assert/strict';
 import {
   createStarterState,
+  createFreshEmptyState,
   hydrateState,
   markDeletedId,
+  unmarkDeletedId,
   todayISO,
   MOOD_OPTIONS,
   encodeScheduleBlock,
   decodeScheduleBlock,
 } from '../src/core/store.js';
+import { renderQrSvg } from '../src/core/qr.js';
 import {
   parseIcsCalendar,
   buildGoogleCalendarTemplateUrl,
@@ -334,4 +337,39 @@ assert.ok(/Org Weekly Sync/.test(sectoGcalHtml) && /is-gcal/.test(sectoGcalHtml)
 assert.ok(/data-action="delete-gcal-event"/.test(sectoGcalHtml), 'Sectograph inspector must allow hiding a synced GCal event');
 assert.ok(/calendar\.google\.com\/calendar\/render/.test(todaySectoMonScrubHtml), 'Sectograph inspector must offer 1-tap + GCal link on classes/blocks');
 console.log('✓ 9. Google Calendar (.ics + Deep Link), Conflict-Free Smart Merge, YJD-DESK1. Transfer & UI verified');
-console.log('\nALL V5.5.0 RUST WASM + GOOGLE CALENDAR + SMART SYNC TESTS PASSED! ✓');
+
+// 10. v5.6 You Hub, Offline QR SVG Generator, Fresh Empty State, Collapsible Today & Sectograph Resize Knob
+const qrShort = renderQrSvg(pairCode, { size: 196 });
+assert.ok(qrShort.startsWith('<svg') && qrShort.includes('yd-qr-svg') && qrShort.includes('<path'), 'QR generator must render crisp SVG for pairing codes');
+const qrBlock = renderQrSvg(blockCode, { size: 176 });
+assert.ok(qrBlock.startsWith('<svg') && qrBlock.includes('yd-qr-svg'), 'QR generator must render crisp SVG for Blockmate schedule codes');
+assert.equal(renderQrSvg('X'.repeat(2000)), '', 'QR generator must gracefully return empty string for oversized payloads');
+
+const fresh = createFreshEmptyState(devA);
+assert.equal(fresh.settings.isDemoData, false);
+assert.equal(fresh.settings.dismissedWelcome, true);
+assert.equal(fresh.academics.schedule.length, 0);
+assert.equal(fresh.academics.tasks.length, 0);
+assert.equal(fresh.finance.transactions.length, 0);
+assert.equal(fresh.google.clientId, '12345.apps.googleusercontent.com', 'Fresh Empty State must preserve Google & Sync settings');
+
+markDeletedId(fresh, 'undo_test_1');
+assert.ok(fresh.meta.deletedIds.includes('undo_test_1'));
+unmarkDeletedId(fresh, 'undo_test_1');
+assert.ok(!fresh.meta.deletedIds.includes('undo_test_1'), 'unmarkDeletedId must remove tombstone for Universal Undo');
+
+assert.equal(DESK_SECTIONS[6].label, 'You', '7th navigation section must be dedicated You hub');
+assert.equal(DESK_SECTIONS[6].icon, 'user');
+
+const youDefaultHtml = renderDeskView(state, snap, { ...ui, deskSub: '' }, { presets, activeTheme: presets[0], shareCode: code });
+assert.ok(/<h1 class="yd-title">You<\/h1>/.test(youDefaultHtml), 'You section must render You title');
+assert.ok(/data-form="save-profile"/.test(youDefaultHtml) && /data-action="show-pairing-qr"/.test(youDefaultHtml) && /data-action="start-fresh-desk"/.test(youDefaultHtml), 'You Account hub must render Profile form, Pairing QR & Fresh Start');
+
+assert.ok(/WELCOME · SAMPLE SEMESTER LOADED/.test(todayHtml) && /data-action="start-fresh-desk"/.test(todayHtml), 'Today must show First-Time Sample Data Fresh Start banner by default');
+const collapsedState = structuredClone(state);
+collapsedState.settings.todayCollapsed = ['milestones', 'growth', 'wins', 'classes'];
+const todayCollapsedHtml = renderTodayView(collapsedState, snap, ui);
+assert.ok((todayCollapsedHtml.match(/yd-ribbon-card/g) || []).length >= 3, 'Collapsed Today sections must render sleek 1-line summary ribbons');
+assert.ok(/id="yd-secto-resize-knob"/.test(todaySectoMonScrubHtml), 'Selected Time Block on Sectograph must render direct end-edge drag resize knob');
+console.log('✓ 10. You Hub, Offline QR SVG, Fresh Start, Universal Undo, Collapsible Ribbons & Sectograph Resize Knob verified');
+console.log('\nALL V5.6.0 RUST WASM + YOU HUB + FLAGSHIP UX TESTS PASSED! ✓');

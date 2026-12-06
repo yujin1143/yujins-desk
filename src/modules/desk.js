@@ -1,9 +1,9 @@
 /* ==========================================================================
-   YUJIN's Desk v5.2 — Desk Studio:
-     1. Theme Picker & Time-of-Day Ambient Lighting
-     2. Zero-Crackle 9-Track Music Jukebox + 6-Color Noise Lab + Sound & Motion
-     3. Outside-the-App Reminders (Android, Windows Rust, Browser)
-     4. Multi-Platform Cloud Sync & Backup
+   YUJIN's Desk v5.6 — You (Account, Sign-In, Preferences & Studio):
+     1. Account & Sync (Profile, App Configuration, Google Sign-In, Smart Sync, QR & Data)
+     2. Themes & Time-of-Day Ambient Lighting
+     3. Zero-Crackle 9-Track Music Jukebox + 6-Color Noise Lab + Sound & Motion
+     4. Outside-the-App Reminders (Android, Windows Rust, Browser)
    ========================================================================== */
 
 import { esc } from '../core/utils.js';
@@ -15,7 +15,8 @@ import { todayISO } from '../core/store.js';
 import { getGoogleSession, getOAuthEnvironmentInfo } from '../core/gcal.js';
 
 export function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}, shareCode = '' } = {}) {
-  const sub = ui.deskSub || 'themes';
+  const rawSub = ui.deskSub || 'account';
+  const sub = rawSub === 'sync' ? 'account' : rawSub;
   const t = state.theme || {};
   const rem = state.reminders || {};
   const remSnap = snap?.reminders || {};
@@ -337,16 +338,106 @@ export function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}
   } else {
     const sy = state.sync || {};
     const gc = state.google || {};
+    const st = state.settings || {};
     const gSess = getGoogleSession();
     const oauthEnv = getOAuthEnvironmentInfo();
     const gcalCount = (state.academics?.gcalEvents || []).length;
     const activeProvider = sy.provider || 'gdrive';
+    const ownerName = String(st.deskOwner || 'YUJIN').trim() || 'YUJIN';
+    const ownerInitial = ownerName.slice(0, 1).toUpperCase();
+    const courseLabel = String(st.profileCourse || 'BSCS · PUP').trim();
+    const tagline = String(st.profileTagline || '').trim();
+    const curSym = st.currency || '₱';
+    const scaleVal = st.gradeScale || 'pup';
+    const bufVal = Number(st.commuteBufferMins ?? 45);
 
     const googleGIcon = `<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.9-5H1.1v3.1C3.1 21.3 7.2 24 12 24z"/><path fill="#FBBC05" d="M5.1 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.7H1.1C.4 8.3 0 10.1 0 12s.4 3.7 1.1 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.2 0 3.1 2.7 1.1 6.7l4 3.1c1-2.9 3.7-5 6.9-5z"/></svg>`;
 
     bodyHtml = `
+      <!-- 0. Your Profile & Core App Configuration -->
+      <section class="yd-card yd-notch yd-you-hero">
+        <div class="yd-you-head">
+          <div class="yd-you-avatar ${gSess ? 'is-connected' : ''}" aria-hidden="true">
+            <span>${esc(ownerInitial)}</span>
+            <i class="yd-you-status-dot"></i>
+          </div>
+          <div class="yd-grow" style="min-width:0;">
+            <div class="yd-row-gap yd-wrap">
+              <div class="yd-hero-title">${esc(ownerName)}'s Desk</div>
+              <span class="yd-pill ${gSess ? 'yd-pill-good' : 'yd-pill-muted'}">${gSess ? 'GOOGLE CONNECTED' : 'LOCAL DESK'}</span>
+            </div>
+            <div class="yd-caption yd-muted">${esc(gSess?.email || courseLabel || 'Personal Student Workspace')}${tagline ? ` · ${esc(tagline)}` : ''}</div>
+          </div>
+        </div>
+
+        <form class="yd-form-stack" data-form="save-profile" style="margin-top:14px;">
+          <div class="yd-form-row">
+            <label class="yd-field-lbl">
+              <span class="yd-label yd-muted">YOUR NAME</span>
+              <input class="yd-input yd-input-sm" type="text" name="deskOwner" value="${esc(ownerName)}" maxlength="24" placeholder="e.g. YUJIN" required/>
+            </label>
+            <label class="yd-field-lbl">
+              <span class="yd-label yd-muted">COURSE / YEAR</span>
+              <input class="yd-input yd-input-sm" type="text" name="profileCourse" value="${esc(courseLabel)}" maxlength="40" placeholder="e.g. BSCS 2-1 · PUP"/>
+            </label>
+          </div>
+          <label class="yd-field-lbl">
+            <span class="yd-label yd-muted">PERSONAL MOTTO / TAGLINE</span>
+            <input class="yd-input yd-input-sm" type="text" name="profileTagline" value="${esc(tagline)}" maxlength="80" placeholder="Short calm reminder for yourself"/>
+          </label>
+          <div class="yd-you-prefs-row">
+            <label class="yd-field-lbl">
+              <span class="yd-label yd-muted">CURRENCY</span>
+              <select class="yd-select yd-select-sm" name="currency">
+                ${[['₱', '₱ PHP'], ['$', '$ USD'], ['€', '€ EUR'], ['¥', '¥ JPY']].map(([val, lbl]) => `
+                  <option value="${val}" ${curSym === val ? 'selected' : ''}>${lbl}</option>
+                `).join('')}
+              </select>
+            </label>
+            <label class="yd-field-lbl">
+              <span class="yd-label yd-muted">GRADE SCALE</span>
+              <select class="yd-select yd-select-sm" name="gradeScale">
+                <option value="pup" ${scaleVal === 'pup' ? 'selected' : ''}>PUP (1.00–5.00)</option>
+                <option value="us" ${scaleVal === 'us' ? 'selected' : ''}>US (4.00)</option>
+              </select>
+            </label>
+            <label class="yd-field-lbl">
+              <span class="yd-label yd-muted">COMMUTE BUFFER</span>
+              <select class="yd-select yd-select-sm" name="commuteBufferMins">
+                ${[[0, 'Off'], [15, '15m before'], [30, '30m before'], [45, '45m before'], [60, '60m before']].map(([m, lbl]) => `
+                  <option value="${m}" ${bufVal === m ? 'selected' : ''}>${lbl}</option>
+                `).join('')}
+              </select>
+            </label>
+          </div>
+          <div class="yd-row-gap yd-wrap">
+            <button type="submit" class="yd-btn yd-btn-accent yd-btn-sm">Save Profile &amp; Preferences</button>
+            <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="open-command-palette">${pixelIcon('search', 14)} Command Palette (Ctrl+K)</button>
+          </div>
+        </form>
+
+        <div class="yd-settings-list" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+          <label class="yd-toggle-row">
+            <div class="yd-grow"><div class="yd-due-title">Low-Battery Day Mode</div><div class="yd-caption yd-muted">Calm filter showing only your top 2 essentials on heavy days</div></div>
+            <input type="checkbox" class="yd-pix-check" data-action="setting-toggle" data-field="lowBatteryMode" ${st.lowBatteryMode ? 'checked' : ''}/>
+          </label>
+          <label class="yd-toggle-row">
+            <div class="yd-grow"><div class="yd-due-title">Compact Rows</div><div class="yd-caption yd-muted">Tighter spacing while keeping tap targets easy to hit</div></div>
+            <input type="checkbox" class="yd-pix-check" data-action="setting-toggle" data-field="compactMode" ${st.compactMode ? 'checked' : ''}/>
+          </label>
+          <label class="yd-toggle-row">
+            <div class="yd-grow"><div class="yd-due-title">Reduce Motion</div><div class="yd-caption yd-muted">Disables page transitions, confetti &amp; ambient background motion</div></div>
+            <input type="checkbox" class="yd-pix-check" data-action="setting-toggle" data-field="reduceMotion" ${st.reduceMotion ? 'checked' : ''}/>
+          </label>
+          <label class="yd-toggle-row">
+            <div class="yd-grow"><div class="yd-due-title">Exclude NSTP from GWA</div><div class="yd-caption yd-muted">Follows PUP standard GWA rules (excludes CWTS / ROTC)</div></div>
+            <input type="checkbox" class="yd-pix-check" data-action="setting-toggle" data-field="excludeNstp" ${st.excludeNstp ? 'checked' : ''}/>
+          </label>
+        </div>
+      </section>
+
       <!-- 1. Google Sign-In & 2-Way Google Calendar Sync -->
-      <section class="yd-card yd-notch yd-gcal-card">
+      <section class="yd-card yd-notch yd-gcal-card" id="yd-you-sync" style="margin-top:14px;">
         <div class="yd-card-head">
           <div class="yd-grow">
             <div class="yd-label yd-accent-text">GOOGLE SIGN-IN · CALENDAR &amp; DRIVE SYNC</div>
@@ -447,6 +538,7 @@ export function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}
           `)}
           <div class="yd-row-gap yd-wrap">
             <button class="yd-btn yd-btn-accent yd-btn-sm" type="submit">Save &amp; Smart Sync</button>
+            <button class="yd-btn yd-btn-ghost yd-btn-sm" type="button" data-action="show-pairing-qr">${pixelIcon('qr', 14)} Pairing QR</button>
             <button class="yd-btn yd-btn-ghost yd-btn-sm" type="button" data-action="copy-pairing">Copy Pairing Code</button>
             <button class="yd-btn yd-btn-ghost yd-btn-sm" type="button" data-action="paste-pairing">Paste Pairing Code</button>
           </div>
@@ -457,19 +549,20 @@ export function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}
       <section class="yd-card yd-notch" style="margin-top:14px;">
         <div class="yd-label yd-muted">INSTANT ZERO-CLOUD DEVICE TRANSFER (SMART MERGE)</div>
         <div class="yd-caption yd-muted" style="margin:6px 0 10px;">
-          Move or merge your whole desk between Android &amp; Windows with zero accounts — copy a compact <code>YJD-DESK1.</code> snapshot code and smart-merge it on your other device!
+          Move or merge your whole desk between Android &amp; Windows with zero accounts — copy or scan a compact <code>YJD-DESK1.</code> snapshot code and smart-merge it cleanly!
         </div>
         <div class="yd-row-gap yd-wrap">
-          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="copy-transfer-code">Copy Desk Transfer Code</button>
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="copy-transfer-code">${pixelIcon('qr', 14)} Transfer Code &amp; QR</button>
           <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="open-paste-transfer">Paste &amp; Smart Merge</button>
         </div>
       </section>
 
-      <!-- 4. Local Backup & Privacy -->
+      <!-- 4. Local Backup, Fresh Start & Privacy -->
       <section class="yd-card yd-notch" style="margin-top:14px;">
-        <div class="yd-label yd-muted">LOCAL BACKUP &amp; PRIVACY</div>
-        <div class="yd-caption yd-muted" style="margin:6px 0 12px;">Everything stays locally on your device by default. Export a plain JSON backup anytime.</div>
+        <div class="yd-label yd-muted">DATA, FRESH START &amp; PRIVACY</div>
+        <div class="yd-caption yd-muted" style="margin:6px 0 12px;">Everything stays locally on your device by default. Clear sample data to begin your own semester, or export a JSON backup anytime.</div>
         <div class="yd-row-gap yd-wrap">
+          <button type="button" class="yd-btn yd-btn-accent yd-btn-sm" data-action="start-fresh-desk">Start Fresh Empty Desk</button>
           <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm" data-action="export-backup">Download Backup (.json)</button>
           <label class="yd-btn yd-btn-ghost yd-btn-sm" style="cursor:pointer;">
             Restore Backup (.json)
@@ -481,12 +574,14 @@ export function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}
     `;
   }
 
+  const ownerTop = String(state.settings?.deskOwner || 'YUJIN').trim() || 'YUJIN';
+
   return `
     <div class="yd-page">
       <header class="yd-page-head">
         <div class="yd-grow">
-          <h1 class="yd-title">Desk Studio</h1>
-          <div class="yd-caption yd-muted">Themes · Time-of-Day · Lively Music · Reminders · Google Calendar &amp; Sync</div>
+          <h1 class="yd-title">You</h1>
+          <div class="yd-caption yd-muted">${esc(ownerTop)} · Account &amp; Sign-In · Preferences · Themes · Music &amp; Reminders</div>
         </div>
       </header>
 
@@ -497,10 +592,10 @@ export function renderDeskView(state, snap, ui, { presets = [], activeTheme = {}
       })}
 
       <div class="yd-subtabs">
+        <button type="button" class="yd-subtab ${sub === 'account' ? 'is-active' : ''}" data-action="desk-sub" data-sub="account">Account &amp; Sync</button>
         <button type="button" class="yd-subtab ${sub === 'themes' ? 'is-active' : ''}" data-action="desk-sub" data-sub="themes">Themes</button>
         <button type="button" class="yd-subtab ${sub === 'motion' ? 'is-active' : ''}" data-action="desk-sub" data-sub="motion">Music &amp; FX</button>
         <button type="button" class="yd-subtab ${sub === 'reminders' ? 'is-active' : ''}" data-action="desk-sub" data-sub="reminders">Reminders (${remSnap.count || 0})</button>
-        <button type="button" class="yd-subtab ${sub === 'sync' ? 'is-active' : ''}" data-action="desk-sub" data-sub="sync">Sync &amp; Calendar</button>
       </div>
 
       ${bodyHtml}

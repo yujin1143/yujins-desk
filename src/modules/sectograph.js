@@ -562,6 +562,23 @@ export function renderSectographCard(state, snap, ui) {
       edgeLblSvg = `<circle cx="${edgePt.x.toFixed(1)}" cy="${edgePt.y.toFixed(1)}" r="2.2" fill="${esc(s.color || 'var(--accent)')}" stroke="var(--surface)" stroke-width="0.9" pointer-events="none"/>`;
     }
 
+    const resizeKnobSvg = (s.isSelected && s.kind === 'block') ? (() => {
+      const kPt = sectoPolarPt(cx, cy, (rSIn + rSOut) / 2, ed);
+      return `
+        <g id="yd-secto-resize-knob" class="yd-secto-resize-knob"
+           data-block-id="${esc(s.id)}"
+           data-start-mins="${s.startMins}"
+           data-end-mins="${s.endMins}"
+           data-r="${((rSIn + rSOut) / 2).toFixed(1)}"
+           role="slider" aria-label="Drag to resize ${esc(s.displayTitle)} end time">
+          <title>Drag to resize end time (snaps every 15m)</title>
+          <circle cx="${kPt.x.toFixed(1)}" cy="${kPt.y.toFixed(1)}" r="12" fill="transparent"/>
+          <circle cx="${kPt.x.toFixed(1)}" cy="${kPt.y.toFixed(1)}" r="6.8" fill="var(--surface)" stroke="${esc(s.color || 'var(--accent)')}" stroke-width="2.4"/>
+          <circle cx="${kPt.x.toFixed(1)}" cy="${kPt.y.toFixed(1)}" r="2.6" fill="${esc(s.color || 'var(--accent)')}"/>
+        </g>
+      `;
+    })() : '';
+
     return `
       <g class="yd-secto-slice ${s.isNow ? 'is-now' : ''} ${s.isSelected ? 'is-selected' : ''}"
          data-action="secto-select" data-kind="${esc(s.kind)}" data-id="${esc(s.id)}"
@@ -575,6 +592,7 @@ export function renderSectographCard(state, snap, ui) {
             ${showSubDur ? `<text x="0" y="9" text-anchor="middle" class="yd-secto-slice-dur">${esc(sectoFmtDur(durMins))}</text>` : ''}
           </g>
         ` : ''}
+        ${resizeKnobSvg}
       </g>
     `;
   }).join('');
@@ -737,7 +755,7 @@ export function renderSectographCard(state, snap, ui) {
                }))}"
                target="_blank" rel="noopener">+ GCal ↗</a>
           ` : ''}
-          <button type="button" class="yd-btn yd-btn-accent yd-btn-xs" data-action="start-timer" data-mins="${Math.max(5, Math.min(90, dur))}">Focus ${Math.min(90, dur)}m</button>
+          <button type="button" class="yd-btn yd-btn-accent yd-btn-xs" data-action="start-timer" data-mins="${Math.max(5, Math.min(90, dur))}" data-label="${esc(isClass ? selectedItem.code : selectedItem.displayTitle)}">Focus ${Math.min(90, dur)}m</button>
         </div>
       </div>
     `;
@@ -751,8 +769,8 @@ export function renderSectographCard(state, snap, ui) {
       const gapLen = item.startMins - prevEnd;
       timelineRowsHtml.push(`
         <div class="yd-secto-gap-row">
-          <span class="yd-caption yd-muted yd-mono">${sectoFmtDur(gapLen)} free gap</span>
-          <button type="button" class="yd-link-btn yd-accent-text" data-action="open-add-block" data-day="${esc(activeDay)}" data-start="${sectoFmtHHMM(prevEnd)}">+ Fill</button>
+          <span class="yd-caption yd-muted yd-mono">${sectoFmtDur(gapLen)} free gap (${sectoFmt12(prevEnd)}–${sectoFmt12(item.startMins)})</span>
+          <button type="button" class="yd-link-btn yd-accent-text" data-action="open-add-block" data-day="${esc(activeDay)}" data-start="${sectoFmtHHMM(prevEnd)}" data-end="${sectoFmtHHMM(item.startMins)}">+ Fill</button>
         </div>
       `);
     }

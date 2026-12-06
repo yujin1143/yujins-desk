@@ -139,11 +139,16 @@ export function createStarterState() {
       compactMode: false,
       hideVacant: false,
       deskOwner: 'YUJIN',
+      profileCourse: 'BSCS · PUP',
+      profileTagline: 'Building steadily, one calm block at a time.',
       timeOverride: 'auto',  // 'auto' | 'morning' | 'noon' | 'sunset' | 'midnight'
       lampOn: null,
       lowBatteryMode: false,
       commuteBufferMins: 45, // F2F commute/prep buffer on Sectograph (0 = off, 30, 45, 60; Online uses 15m max)
       sectoStyle: 'rounded', // 'rounded' | 'crisp' sector corners on Sectograph dial
+      todayCollapsed: [],    // Persisted collapsed card IDs on Today ('milestones', 'growth', 'wins', 'classes', 'glance')
+      isDemoData: true,      // Shows gentle 1-tap "Fresh Start" banner until cleared or dismissed
+      dismissedWelcome: false,
     },
     theme: {
       id: 'midnight',
@@ -496,7 +501,13 @@ export function hydrateState(parsed) {
 
   const merged = {
     version: 5,
-    settings: { ...base.settings, ...(parsed.settings || {}) },
+    settings: {
+      ...base.settings,
+      ...(parsed.settings || {}),
+      todayCollapsed: Array.isArray(parsed.settings?.todayCollapsed)
+        ? parsed.settings.todayCollapsed.map(String)
+        : [],
+    },
     theme: {
       ...base.theme,
       ...(parsed.theme || {}),
@@ -594,6 +605,65 @@ export function hydrateState(parsed) {
   return merged;
 }
 
+export function createFreshEmptyState(existing = null) {
+  const base = createStarterState();
+  const prev = existing || {};
+  const semId = uid('sem');
+  return {
+    ...base,
+    settings: {
+      ...base.settings,
+      ...(prev.settings || {}),
+      isDemoData: false,
+      dismissedWelcome: true,
+    },
+    theme: { ...base.theme, ...(prev.theme || {}) },
+    google: { ...base.google, ...(prev.google || {}) },
+    sync: { ...base.sync, ...(prev.sync || {}) },
+    reminders: {
+      ...base.reminders,
+      ...(prev.reminders || {}),
+      custom: [],
+    },
+    doneHistory: [],
+    growth: {
+      moods: [],
+      habits: [],
+      lastSundayReset: '',
+    },
+    academics: {
+      activeSemesterId: semId,
+      targetGwa: Number(prev.academics?.targetGwa || 1.5),
+      programUnits: Number(prev.academics?.programUnits || 156),
+      semesters: [
+        { id: semId, name: 'Current Semester', termType: 'regular', subjects: [] },
+      ],
+      schedule: [],
+      timeBlocks: [],
+      gcalEvents: Array.isArray(prev.academics?.gcalEvents) ? prev.academics.gcalEvents : [],
+      tasks: [],
+      applications: [],
+      tips: base.academics.tips,
+    },
+    finance: {
+      transactions: [],
+      budgets: base.finance.budgets,
+      investments: [],
+      quickPresets: base.finance.quickPresets,
+      waitlist: [],
+    },
+    notes: {
+      items: [],
+      journal: [],
+    },
+    meta: {
+      updatedAt: Date.now(),
+      lastDevice: prev.sync?.deviceName || detectDeviceName(),
+      deletedIds: [],
+    },
+  };
+}
+
 export function markDeletedId(state, id) {
   if (!id || !state) return;
   if (!state.meta) state.meta = { updatedAt: Date.now(), lastDevice: 'Device', deletedIds: [] };
@@ -604,6 +674,11 @@ export function markDeletedId(state, id) {
       state.meta.deletedIds = state.meta.deletedIds.slice(-200);
     }
   }
+}
+
+export function unmarkDeletedId(state, id) {
+  if (!id || !state?.meta || !Array.isArray(state.meta.deletedIds)) return;
+  state.meta.deletedIds = state.meta.deletedIds.filter((x) => x !== id);
 }
 
 export function saveState(state, { touch = true } = {}) {
@@ -624,20 +699,26 @@ export function saveState(state, { touch = true } = {}) {
  * Exports ONLY class schedules (zero grades, zero finances, zero personal notes!).
  */
 export function encodeScheduleBlock(scheduleList, blockLabel = 'Shared Class Block') {
-  const clean = (Array.isArray(scheduleList) ? scheduleList : []).map((c) => ({
-    code: String(c.code || '').trim(),
-    title: String(c.title || '').trim(),
-    day: String(c.day || 'TBA'),
-    start: String(c.start || ''),
-    end: String(c.end || ''),
-    mode: String(c.mode || 'F2F'),
-    room: String(c.room || ''),
-    prof: String(c.prof || ''),
-    color: String(c.color || ''),
-    note: String(c.note || ''),
-  })).filter((c) => c.code);
+  const rows = (Array.isArray(scheduleList) ? scheduleList : [])
+    .filter((c) => c && String(c.code || '').trim())
+    .map((c) => {
+      const tuple = [
+        String(c.code || '').trim(),
+        String(c.title || '').trim(),
+        String(c.day || 'TBA'),
+        String(c.start || ''),
+        String(c.end || ''),
+        String(c.mode || 'F2F'),
+        String(c.room || ''),
+        String(c.prof || ''),
+        String(c.color || ''),
+        String(c.note || ''),
+      ];
+      while (tuple.length > 5 && !tuple[tuple.length - 1]) tuple.pop();
+      return tuple;
+    });
 
-  const payload = JSON.stringify({ v: 1, label: String(blockLabel || 'Class Block').slice(0, 48), classes: clean });
+  const payload = JSON.stringify({ v: 2, l: String(blockLabel || 'Class Block').slice(0, 48), r: rows });
   const bytes = new TextEncoder().encode(payload);
   let bin = '';
   for (const b of bytes) bin += String.fromCharCode(b);
@@ -662,8 +743,14 @@ export function decodeScheduleBlock(rawInput) {
     throw new Error('Expected a YJD-SCHED1. code or class schedule JSON.');
   }
 
-  const rawList = Array.isArray(parsed?.classes) ? parsed.classes : [];
-  const classes = rawList
+  const rawRows = Array.isArray(parsed?.r)
+    ? parsed.r.map((t) => ({
+        code: t[0], title: t[1], day: t[2], start: t[3], end: t[4],
+        mode: t[5], room: t[6], prof: t[7], color: t[8], note: t[9],
+      }))
+    : (Array.isArray(parsed?.classes) ? parsed.classes : []);
+
+  const classes = rawRows
     .filter((c) => c && (c.code || c.title))
     .map((c, idx) => ({
       id: uid('cls'),
@@ -681,5 +768,5 @@ export function decodeScheduleBlock(rawInput) {
     }));
 
   if (!classes.length) throw new Error('No classes found inside that schedule code.');
-  return { label: String(parsed?.label || 'Shared Block'), classes };
+  return { label: String(parsed?.l || parsed?.label || 'Shared Block'), classes };
 }

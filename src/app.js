@@ -1,10 +1,10 @@
 /* ==========================================================================
-   YUJIN's Desk v5.5 — Application Controller (Rust WebAssembly Powered)
-   - Google Sign-In + 2-Way Google Calendar ↔ Sectograph + 0-Setup .ics Sync
-   - Conflict-Free Multi-Platform Smart Sync (Google Drive AppData · GitHub · Supabase · YJD-DESK1.)
-   - Horological Sectograph Day Clock with 60fps Drag Scrubber & Buffer Wedges
-   - Energy-Aware Low-Battery Mode, Sunday Reset, Mood & Trying To Be Better
-   - 1-Tap Quick Expenses (with Undo) + 48-Hour Impulse Pause Waitlist
+   YUJIN's Desk v5.6 — Application Controller (Rust WebAssembly Powered)
+   - Dedicated "You" Hub (Account, Profile, Preferences, Google Sign-In & Sync)
+   - Unified Command Palette (Ctrl+K), Persistent Focus & Audio Dock Bar
+   - Ambient Sync Indicator, Universal 5.5s Undo Toasts, Pure-Offline QR Codes
+   - Direct Sectograph Gap Painting & End-Edge Drag Resize + 60fps Scrubbing
+   - Mobile Bottom-Sheet Swipe-Down & Horizontal Subtab Swipes
    - Zero LaTeX · Zero Cats · Zero native prompt/confirm · Zero click blockers
    ========================================================================== */
 
@@ -12,6 +12,7 @@ import {
   loadState,
   saveState,
   createStarterState,
+  createFreshEmptyState,
   uid,
   todayISO,
   SUBJECT_COLORS,
@@ -19,6 +20,7 @@ import {
   encodeScheduleBlock,
   decodeScheduleBlock,
   markDeletedId,
+  unmarkDeletedId,
 } from './core/store.js';
 import {
   initRustEngine,
@@ -41,6 +43,7 @@ import {
   sendOutsideNotification,
   syncScheduledReminders,
 } from './core/reminders-client.js';
+import { renderQrSvg } from './core/qr.js';
 import {
   signInWithGoogle,
   clearGoogleSession,
@@ -131,16 +134,22 @@ export async function mountApp(rootEl) {
     notesSub: 'notes',
     noteQuery: '',
     noteTag: 'all',
-    deskSub: 'themes',
+    deskSub: 'account',
     stampingTaskId: null,
     undoTask: null,
     undoTimer: null,
     timerSecs: 25 * 60,
+    timerTotalSecs: 25 * 60,
+    timerLabel: 'Focus Sprint',
     timerRunning: false,
+    timerPaused: false,
     timerHandle: null,
     modal: null,
     quickDraft: null,
     syncing: false,
+    syncDirty: false,
+    cmdQuery: '',
+    cmdIdx: 0,
     pulseX: -1,
     pulseY: -1,
     pulseAt: -99,
@@ -158,20 +167,20 @@ export async function mountApp(rootEl) {
         <div class="yd-brand" data-action="nav" data-tab="today" role="button" tabindex="0">
           <div class="yd-brand-mark">${pixelIcon('today', 22)}</div>
           <div>
-            <div class="yd-brand-name">YUJIN's Desk</div>
-            <div class="yd-brand-sub yd-label">RUST DESK v5.5</div>
+            <div class="yd-brand-name" id="yd-brand-name">YUJIN's Desk</div>
+            <div class="yd-brand-sub yd-label">RUST DESK v5.6</div>
           </div>
         </div>
         <nav class="yd-side-nav" id="yd-side-nav"></nav>
         <div class="yd-side-foot">
-          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm yd-w-full" data-action="nav" data-tab="desk" data-sub="motion">
-            ${pixelIcon('sound', 14)} Desk Music
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm yd-w-full" data-action="open-command-palette">
+            ${pixelIcon('search', 14)} Command <span class="yd-kbd">Ctrl+K</span>
           </button>
-          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm yd-w-full" data-action="nav" data-tab="desk" data-sub="reminders">
-            ${pixelIcon('bell', 14)} Reminders
+          <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm yd-w-full" data-action="nav" data-tab="desk" data-sub="motion">
+            ${pixelIcon('sound', 14)} Music &amp; Noise
           </button>
           <button type="button" class="yd-btn yd-btn-ghost yd-btn-sm yd-w-full" data-action="nav" data-tab="desk" data-sub="themes">
-            ${pixelIcon('desk', 14)} Theme Picker
+            ${pixelIcon('desk', 14)} Theme Studio
           </button>
         </div>
       </aside>
@@ -180,20 +189,32 @@ export async function mountApp(rootEl) {
         <header class="yd-topbar">
           <div class="yd-top-brand" data-action="nav" data-tab="today" role="button" tabindex="0">
             <span class="yd-accent-text">${pixelIcon('today', 18)}</span>
-            <span class="yd-top-title">YUJIN's Desk</span>
+            <span class="yd-top-title" id="yd-top-title">YUJIN's Desk</span>
           </div>
+          <button type="button" class="yd-cmd-trigger" data-action="open-command-palette" title="Command Palette & Quick Search (Ctrl+K)">
+            ${pixelIcon('search', 14)}
+            <span class="yd-cmd-ph">Search, log expense, jump…</span>
+            <span class="yd-kbd">Ctrl+K</span>
+          </button>
           <div class="yd-top-actions">
-            <span id="yd-timer-chip" class="yd-timer-chip" style="display:none;" data-action="nav" data-tab="tasks" data-sub="tips"></span>
-            <button type="button" class="yd-music-pill" id="yd-music-pill" data-action="cycle-ambience" title="Click to switch lively desk music">
+            <button type="button" class="yd-top-btn yd-cmd-mob-btn" data-action="open-command-palette" title="Command Palette" aria-label="Search & Commands">
+              ${pixelIcon('search', 15)}
+            </button>
+            <button type="button" class="yd-sync-pill" id="yd-sync-pill" data-action="sync-pill-click" title="Sync status — tap to Smart Sync or configure">
+              <i class="yd-sync-dot" id="yd-sync-dot"></i>
+              <span class="yd-sync-txt" id="yd-sync-txt">Local</span>
+            </button>
+            <span id="yd-timer-chip" class="yd-timer-chip" style="display:none;" data-action="focus-toggle" title="Tap to Pause/Resume Focus Sprint"></span>
+            <button type="button" class="yd-music-pill" id="yd-music-pill" data-action="cycle-ambience" title="Click to switch desk music">
               ${pixelIcon('sound', 14)}
               <span id="yd-music-lbl">Music</span>
               <span class="yd-eq-bars" id="yd-eq-bars"><i></i><i></i><i></i></span>
             </button>
             <button type="button" class="yd-top-btn" data-action="nav" data-tab="desk" data-sub="reminders" title="Outside Reminders" aria-label="Reminders">
-              ${pixelIcon('bell', 16)}
+              ${pixelIcon('bell', 15)}
             </button>
-            <button type="button" class="yd-top-btn" data-action="nav" data-tab="desk" data-sub="themes" title="Themes & Desk Studio" aria-label="Themes">
-              ${pixelIcon('desk', 16)}
+            <button type="button" class="yd-you-pill" id="yd-you-pill" data-action="nav" data-tab="desk" data-sub="account" title="You · Account, Sign-In & Settings" aria-label="You Account & Settings">
+              <span id="yd-you-initial">Y</span>
             </button>
           </div>
         </header>
@@ -201,6 +222,7 @@ export async function mountApp(rootEl) {
         <main class="yd-view" id="yd-view" tabindex="-1"></main>
       </div>
 
+      <div class="yd-floating-dock" id="yd-floating-dock" style="display:none;" aria-live="polite"></div>
       <nav class="yd-dock" id="yd-dock" aria-label="Mobile desk navigation"></nav>
       <div class="yd-modal-host" id="yd-modal-host"></div>
       <div class="yd-toast-host" id="yd-toast-host" aria-live="polite"></div>
@@ -213,9 +235,17 @@ export async function mountApp(rootEl) {
   const dockEl = rootEl.querySelector('#yd-dock');
   const modalHostEl = rootEl.querySelector('#yd-modal-host');
   const toastHostEl = rootEl.querySelector('#yd-toast-host');
+  const floatingDockEl = rootEl.querySelector('#yd-floating-dock');
   const timerChipEl = rootEl.querySelector('#yd-timer-chip');
   const musicPillEl = rootEl.querySelector('#yd-music-pill');
   const musicLblEl = rootEl.querySelector('#yd-music-lbl');
+  const syncPillEl = rootEl.querySelector('#yd-sync-pill');
+  const syncDotEl = rootEl.querySelector('#yd-sync-dot');
+  const syncTxtEl = rootEl.querySelector('#yd-sync-txt');
+  const youPillEl = rootEl.querySelector('#yd-you-pill');
+  const youInitEl = rootEl.querySelector('#yd-you-initial');
+  const brandNameEl = rootEl.querySelector('#yd-brand-name');
+  const topTitleEl = rootEl.querySelector('#yd-top-title');
 
   let toastTimer = null;
 
@@ -238,6 +268,117 @@ export async function mountApp(rootEl) {
     }, duration);
   }
 
+  function pushUndoDelete(label, restoreFn) {
+    showToast(`Removed ${label}`, {
+      actionLabel: 'Undo',
+      duration: 5500,
+      onAction: () => {
+        restoreFn();
+        sound.stamp();
+        persist({ resyncReminders: true });
+        renderView();
+        showToast(`Restored ${label}!`);
+      },
+    });
+  }
+
+  function updateFloatingDock() {
+    const tr = MUSIC_TRACKS.find((x) => x.id === (state.settings?.ambience || 'off')) || MUSIC_TRACKS[0];
+    const ns = NOISE_COLORS.find((x) => x.id === (state.settings?.noiseColor || 'off')) || NOISE_COLORS[0];
+    const audioPlaying = tr.id !== 'off' || ns.id !== 'off';
+    const focusActive = ui.timerRunning || ui.timerPaused;
+
+    if (!audioPlaying && !focusActive) {
+      floatingDockEl.style.display = 'none';
+      floatingDockEl.innerHTML = '';
+      shellEl.classList.remove('has-floating-dock');
+      return;
+    }
+
+    shellEl.classList.add('has-floating-dock');
+    floatingDockEl.style.display = 'flex';
+
+    const m = Math.floor(Math.max(0, ui.timerSecs) / 60);
+    const s = Math.max(0, ui.timerSecs) % 60;
+    const pct = ui.timerTotalSecs > 0
+      ? Math.max(2, Math.min(100, Math.round(((ui.timerTotalSecs - ui.timerSecs) / ui.timerTotalSecs) * 100)))
+      : 0;
+
+    let audioLbl = '';
+    if (tr.id !== 'off' && ns.id !== 'off') audioLbl = `${tr.label} + ${ns.short}`;
+    else if (tr.id !== 'off') audioLbl = tr.label;
+    else if (ns.id !== 'off') audioLbl = ns.label;
+
+    floatingDockEl.innerHTML = `
+      ${focusActive ? `
+        <div class="yd-fd-focus">
+          <div class="yd-fd-progress" style="width:${pct}%"></div>
+          <span class="yd-fd-dot ${ui.timerPaused ? 'is-paused' : ''}"></span>
+          <span class="yd-fd-time yd-mono" id="yd-fd-time">${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}</span>
+          <span class="yd-fd-lbl yd-ellipsis">${esc(ui.timerLabel || 'Focus Sprint')}</span>
+          <div class="yd-fd-btns">
+            <button type="button" class="yd-fd-btn" data-action="focus-toggle" title="${ui.timerPaused ? 'Resume' : 'Pause'}" aria-label="${ui.timerPaused ? 'Resume' : 'Pause'}">
+              ${pixelIcon(ui.timerPaused ? 'play' : 'pause', 12)}
+            </button>
+            <button type="button" class="yd-fd-btn" data-action="focus-add-5" title="Add 5 minutes">+5m</button>
+            <button type="button" class="yd-fd-btn is-bad" data-action="stop-timer" title="Stop sprint" aria-label="Stop sprint">
+              ${pixelIcon('stop', 11)}
+            </button>
+          </div>
+        </div>
+      ` : ''}
+      ${audioPlaying ? `
+        <div class="yd-fd-audio">
+          <span class="yd-eq-bars is-live"><i></i><i></i><i></i></span>
+          <button type="button" class="yd-fd-lbl yd-ellipsis yd-fd-link" data-action="nav" data-tab="desk" data-sub="motion">${esc(audioLbl)}</button>
+          <div class="yd-fd-btns">
+            <button type="button" class="yd-fd-btn" data-action="cycle-ambience" title="Next track">Next</button>
+            <button type="button" class="yd-fd-btn" data-action="mute-all-audio" title="Pause all audio" aria-label="Pause all audio">Off</button>
+          </div>
+        </div>
+      ` : ''}
+    `;
+  }
+
+  function updateShellIndicators() {
+    const owner = String(state.settings?.deskOwner || 'YUJIN').trim() || 'YUJIN';
+    const initial = owner.slice(0, 1).toUpperCase();
+    if (brandNameEl) brandNameEl.textContent = `${owner}'s Desk`;
+    if (topTitleEl) topTitleEl.textContent = `${owner}'s Desk`;
+    if (youInitEl) youInitEl.textContent = initial;
+
+    const gSess = getGoogleSession();
+    if (youPillEl) {
+      youPillEl.classList.toggle('is-connected', Boolean(gSess));
+      youPillEl.classList.toggle('is-active', ui.tab === 'desk');
+    }
+
+    if (syncPillEl && syncDotEl && syncTxtEl) {
+      const configured = isSyncConfigured(state);
+      let mode = 'local';
+      let txt = 'Local';
+      if (ui.syncing) {
+        mode = 'syncing';
+        txt = 'Syncing…';
+      } else if (configured && ui.syncDirty) {
+        mode = 'dirty';
+        txt = 'Pending';
+      } else if (configured && state.sync?.lastSynced) {
+        mode = 'synced';
+        txt = 'Synced';
+      } else if (configured) {
+        mode = 'dirty';
+        txt = 'Ready';
+      }
+      syncPillEl.dataset.syncState = mode;
+      syncTxtEl.textContent = txt;
+      syncPillEl.title = configured
+        ? `Cloud Sync (${state.sync?.provider || 'gdrive'})${state.sync?.lastSynced ? ` · Last: ${state.sync.lastSynced}` : ''} — Tap to Smart Sync`
+        : 'Local-only offline mode — Tap to configure Google Drive / GitHub / Supabase sync in You';
+    }
+    updateFloatingDock();
+  }
+
   function updateMusicPill() {
     const tr = MUSIC_TRACKS.find((x) => x.id === (state.settings?.ambience || 'off')) || MUSIC_TRACKS[0];
     const ns = NOISE_COLORS.find((x) => x.id === (state.settings?.noiseColor || 'off')) || NOISE_COLORS[0];
@@ -248,6 +389,7 @@ export async function mountApp(rootEl) {
     else if (ns.id !== 'off') lbl = ns.short;
     musicLblEl.textContent = lbl;
     musicPillEl.classList.toggle('is-playing', playing);
+    updateFloatingDock();
   }
 
   function applyTheme(nextThemeObj) {
@@ -307,6 +449,8 @@ export async function mountApp(rootEl) {
   function persist({ resyncReminders = true, silentSync = true } = {}) {
     saveState(state);
     snap = computeSnapshot(state);
+    if (isSyncConfigured(state)) ui.syncDirty = true;
+    updateShellIndicators();
     if (resyncReminders) {
       syncScheduledReminders(snap?.reminders, snap?.schedule?.hero, state.reminders, {
         onInAppBanner: (title, body) => {
@@ -326,43 +470,59 @@ export async function mountApp(rootEl) {
     autoSyncDebounce = setTimeout(async () => {
       if (ui.syncing) return;
       ui.syncing = true;
+      updateShellIndicators();
       try {
         const res = await smartSync(state);
         if (res?.state) state = res.state;
+        ui.syncDirty = false;
         saveState(state, { touch: false });
       } catch (_) {}
       ui.syncing = false;
+      updateShellIndicators();
     }, 2200);
   }
 
   function renderNavs() {
     const dueCount = snap?.deadlines?.activeCount || 0;
+    const gSess = getGoogleSession();
     sideNavEl.innerHTML = DESK_SECTIONS.map((s) => `
       <button type="button" class="yd-nav-item ${ui.tab === s.id ? 'is-active' : ''}" data-action="nav" data-tab="${s.id}">
         <span class="yd-nav-ico">${pixelIcon(s.icon, 18)}</span>
         <span class="yd-nav-txt">${esc(s.label)}</span>
         ${s.id === 'tasks' && dueCount > 0 ? `<span class="yd-nav-badge">${dueCount}</span>` : ''}
+        ${s.id === 'desk' && gSess ? `<span class="yd-nav-online-dot" title="Google Connected"></span>` : ''}
       </button>
     `).join('');
 
-    const dockTabs = DESK_SECTIONS.slice(0, 6);
-    dockEl.innerHTML = dockTabs.map((s) => `
+    dockEl.innerHTML = DESK_SECTIONS.map((s) => `
       <button type="button" class="yd-dock-btn ${ui.tab === s.id ? 'is-active' : ''}" data-action="nav" data-tab="${s.id}">
-        <span class="yd-dock-ico">${pixelIcon(s.icon, 19)}</span>
+        <span class="yd-dock-ico">${pixelIcon(s.icon, 18)}</span>
         <span class="yd-dock-lbl">${esc(s.shortLabel)}</span>
       </button>
     `).join('');
+    updateShellIndicators();
   }
 
   function updateTimerChip() {
-    if (!ui.timerRunning) {
+    if (!ui.timerRunning && !ui.timerPaused) {
       timerChipEl.style.display = 'none';
+      updateFloatingDock();
       return;
     }
-    const m = Math.floor(ui.timerSecs / 60);
-    const s = ui.timerSecs % 60;
-    timerChipEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    const m = Math.floor(Math.max(0, ui.timerSecs) / 60);
+    const s = Math.max(0, ui.timerSecs) % 60;
+    timerChipEl.textContent = `${ui.timerPaused ? '❚❚ ' : ''}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     timerChipEl.style.display = 'inline-flex';
+    const fdTime = floatingDockEl.querySelector('#yd-fd-time');
+    if (fdTime) {
+      fdTime.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      const prog = floatingDockEl.querySelector('.yd-fd-progress');
+      if (prog && ui.timerTotalSecs > 0) {
+        prog.style.width = `${Math.max(2, Math.min(100, Math.round(((ui.timerTotalSecs - ui.timerSecs) / ui.timerTotalSecs) * 100)))}%`;
+      }
+    } else {
+      updateFloatingDock();
+    }
   }
 
   function renderView() {
@@ -1113,12 +1273,19 @@ export async function mountApp(rootEl) {
       const curSem = (state.academics?.semesters || []).find((s) => s.id === state.academics?.activeSemesterId);
       const blockLabel = curSem?.name ? `${curSem.name} Block` : 'My Class Block';
       const code = encodeScheduleBlock(schedList, blockLabel);
+      const qrSvg = renderQrSvg(code, { size: 176, label: 'Blockmate Schedule Share QR Code' });
       title = 'Share Block Schedule (Offline)';
       body = `
         <div class="yd-form-stack">
           <div class="yd-caption yd-muted">
             <strong>Privacy-safe:</strong> exports <strong>ONLY your ${schedList.length} class schedules</strong> — zero grades, zero money, zero personal notes.
           </div>
+          ${qrSvg ? `
+            <div class="yd-qr-card">
+              ${qrSvg}
+              <div class="yd-caption yd-muted">Scan with a blockmate's camera or copy the code below</div>
+            </div>
+          ` : ''}
           <label class="yd-label yd-muted">YOUR BLOCKMATE SHARE CODE</label>
           <textarea class="yd-textarea yd-mono" id="yd-block-code-out" rows="3" readonly>${esc(code)}</textarea>
           <div class="yd-row-gap yd-wrap">
@@ -1146,7 +1313,7 @@ export async function mountApp(rootEl) {
       const existing = payload.id ? (state.academics?.timeBlocks || []).find((b) => b.id === payload.id) : null;
       const defaultStart = existing?.start || payload.start || '14:00';
       const startM = sectoParseMins(defaultStart) ?? 14 * 60;
-      const defaultEnd = existing?.end || sectoFmtHHMM(Math.min(23 * 60 + 45, startM + 60));
+      const defaultEnd = existing?.end || payload.end || sectoFmtHHMM(Math.min(23 * 60 + 45, startM + 60));
       const dayVal = existing?.day || payload.day || 'Daily';
       const tagVal = existing?.tag || 'Focus';
       const colorVal = existing?.color || SUBJECT_COLORS[4];
@@ -1187,6 +1354,23 @@ export async function mountApp(rootEl) {
           </div>
         </form>
       `;
+    } else if (type === 'pairing-qr') {
+      const code = payload.code || '';
+      const qrSvg = renderQrSvg(code, { size: 204, label: 'Device Pairing QR Code' });
+      title = 'Scan to Pair Another Device';
+      body = `
+        <div class="yd-form-stack">
+          <div class="yd-caption yd-muted">
+            Point your Android phone camera at this QR code (or copy below), then paste it inside <strong>You → Account &amp; Sync → Paste Pairing Code</strong>!
+          </div>
+          ${qrSvg ? `<div class="yd-qr-card">${qrSvg}<div class="yd-caption yd-muted">Pure-offline QR · Zero cloud relay</div></div>` : ''}
+          <textarea class="yd-textarea yd-mono" id="yd-pairing-code-out" rows="3" readonly>${esc(code)}</textarea>
+          <div class="yd-modal-foot">
+            <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Done</button>
+            <button type="button" class="yd-btn yd-btn-accent" data-action="copy-pairing">Copy Pairing Code</button>
+          </div>
+        </div>
+      `;
     } else if (type === 'paste-pairing') {
       title = 'Paste 1-Tap Device Pairing Code';
       body = `
@@ -1201,13 +1385,22 @@ export async function mountApp(rootEl) {
       `;
     } else if (type === 'transfer-code') {
       const code = payload.code || encodeDeskTransferCode(state);
+      const qrSvg = code.length <= 1940 ? renderQrSvg(code, { size: 196, label: 'Instant Desk Transfer QR Code' }) : '';
+      const kb = (code.length / 1024).toFixed(1);
       title = 'Instant Desk Transfer Code';
       body = `
         <div class="yd-form-stack">
           <div class="yd-caption yd-muted">
-            Copy this compact snapshot code and paste it in <strong>Desk Studio → Sync &amp; Calendar → Paste &amp; Smart Merge</strong> on your other device. Both devices' tasks, habits, moods, and expenses merge cleanly with zero overwrites!
+            Copy this compact snapshot code and paste it in <strong>You → Account &amp; Sync → Paste &amp; Smart Merge</strong> on your other device. Both devices' tasks, habits, moods, and expenses merge cleanly with zero overwrites!
           </div>
-          <textarea class="yd-textarea yd-mono" id="yd-transfer-code-out" rows="5" readonly>${esc(code)}</textarea>
+          ${qrSvg ? `
+            <div class="yd-qr-card">${qrSvg}<div class="yd-caption yd-muted">Scannable offline QR (${code.length} bytes)</div></div>
+          ` : `
+            <div class="yd-caption yd-muted" style="padding:8px 10px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);">
+              Full desk snapshot is <strong>${kb} KB</strong> (too dense for a single QR code) — tap <strong>Copy Transfer Code</strong> below or use <strong>Pairing QR + Google Drive Smart Sync</strong>!
+            </div>
+          `}
+          <textarea class="yd-textarea yd-mono" id="yd-transfer-code-out" rows="4" readonly>${esc(code)}</textarea>
           <div class="yd-modal-foot">
             <button type="button" class="yd-btn yd-btn-ghost" data-action="close-modal">Done</button>
             <button type="button" class="yd-btn yd-btn-accent" data-action="copy-transfer-modal-btn">Copy Transfer Code</button>
@@ -1228,6 +1421,23 @@ export async function mountApp(rootEl) {
           </div>
         </form>
       `;
+    } else if (type === 'command-palette') {
+      title = 'Command Palette';
+      body = `
+        <div class="yd-cmd-wrap">
+          <div class="yd-cmd-input-row">
+            <span class="yd-muted">${pixelIcon('search', 16)}</span>
+            <input class="yd-cmd-input" id="yd-cmd-input" type="text" value="${esc(ui.cmdQuery || '')}"
+                   placeholder="Try: 'log 85 jeep', 'focus 25', 'quiz MATH 014 fri', 'brown noise', 'grades'…"
+                   autocomplete="off" spellcheck="false"/>
+          </div>
+          <div class="yd-cmd-list" id="yd-cmd-list" role="listbox"></div>
+          <div class="yd-cmd-foot yd-caption yd-muted">
+            <span><strong>↑↓</strong> navigate · <strong>Enter</strong> run · <strong>Esc</strong> close</span>
+            <span>Smart log: <code>log 75 coffee</code></span>
+          </div>
+        </div>
+      `;
     } else if (type === 'confirm-action') {
       title = payload.title || 'Confirm Action';
       body = `
@@ -1243,8 +1453,8 @@ export async function mountApp(rootEl) {
 
     modalHostEl.innerHTML = `
       <div class="yd-scrim">
-        <div class="yd-sheet yd-notch" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-          <div class="yd-sheet-grab"></div>
+        <div class="yd-sheet yd-notch ${type === 'command-palette' ? 'yd-sheet-cmd' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+          <div class="yd-sheet-grab" title="Swipe down to dismiss"></div>
           <div class="yd-card-head" style="margin-bottom:12px;">
             <h2 class="yd-hero-title">${esc(title)}</h2>
             <button type="button" class="yd-icon-btn" data-action="close-modal" aria-label="Close">×</button>
@@ -1254,10 +1464,46 @@ export async function mountApp(rootEl) {
       </div>
     `;
 
+    // Wire tactile swipe-down-to-dismiss on mobile bottom sheets!
+    const sheetEl = modalHostEl.querySelector('.yd-sheet');
+    const grabEl = modalHostEl.querySelector('.yd-sheet-grab');
+    if (sheetEl && grabEl) {
+      let swY0 = null;
+      let swDy = 0;
+      const onSwStart = (ev) => {
+        if (ev.button !== undefined && ev.button !== 0) return;
+        swY0 = ev.clientY;
+        swDy = 0;
+        sheetEl.style.transition = 'none';
+        try { grabEl.setPointerCapture(ev.pointerId); } catch (_) {}
+      };
+      const onSwMove = (ev) => {
+        if (swY0 === null) return;
+        swDy = Math.max(0, ev.clientY - swY0);
+        sheetEl.style.transform = `translateY(${swDy}px)`;
+      };
+      const onSwEnd = () => {
+        if (swY0 === null) return;
+        swY0 = null;
+        sheetEl.style.transition = '';
+        if (swDy > 72) {
+          sound.click();
+          closeModal();
+        } else {
+          sheetEl.style.transform = '';
+        }
+      };
+      grabEl.addEventListener('pointerdown', onSwStart);
+      grabEl.addEventListener('pointermove', onSwMove);
+      grabEl.addEventListener('pointerup', onSwEnd);
+      grabEl.addEventListener('pointercancel', onSwEnd);
+    }
+
     if (type === 'add-doc') modalHostEl.querySelector('#yd-doc-name')?.focus();
     if (type === 'habit-sheet') modalHostEl.querySelector('#yd-habit-title')?.focus();
     if (type === 'add-preset') modalHostEl.querySelector('#yd-preset-label')?.focus();
     if (type === 'block-sheet') modalHostEl.querySelector('#yd-block-title')?.focus();
+    if (type === 'command-palette') wireCommandPalette();
 
     // Wire live Rust natural-language quick-add preview
     if (type === 'quick-add') {
@@ -1380,22 +1626,272 @@ export async function mountApp(rootEl) {
     }, 640);
   }
 
-  function startFocusTimer(mins) {
+  function buildCommandItems(rawQuery) {
+    const q = String(rawQuery || '').trim();
+    const low = q.toLowerCase();
+    const items = [];
+    const cur = state.settings?.currency || '₱';
+
+    // 1. Smart Natural-Language Expense: "log 85 jeep" / "spend 120 iced coffee" / "₱95 lunch"
+    const expMatch = q.match(/^(?:log|spend|spent|expense|paid|₱|\$)\s*[₱$]?\s*(\d+(?:\.\d+)?)\s*(.*)$/i);
+    if (expMatch && Number(expMatch[1]) > 0) {
+      const amt = Number(expMatch[1]);
+      const rest = (expMatch[2] || 'Quick expense').trim();
+      const cat = /jeep|lrt|mrt|grab|trike|bus|fare|commute/i.test(rest)
+        ? 'Commute'
+        : (/print|book|paper|school|pen|tuition|lab/i.test(rest)
+            ? 'School'
+            : (/org|club|fee/i.test(rest) ? 'Org' : 'Food'));
+      items.push({
+        group: 'SMART ACTION',
+        title: `Log expense: ${fmtMoney(amt, cur)} — ${rest}`,
+        meta: `${cat} · Today (with 5s Undo)`,
+        run: () => {
+          const txId = uid('tx');
+          const txObj = { id: txId, type: 'expense', amount: amt, category: cat, date: todayISO(0), note: rest };
+          state.finance.transactions.unshift(txObj);
+          closeModal();
+          sound.coin();
+          persist({ resyncReminders: false });
+          renderView();
+          showToast(`Logged ${fmtMoney(amt, cur)} (${rest})`, {
+            actionLabel: 'Undo',
+            duration: 5000,
+            onAction: () => {
+              state.finance.transactions = state.finance.transactions.filter((x) => x.id !== txId);
+              persist({ resyncReminders: false });
+              renderView();
+              showToast('Undid quick expense');
+            },
+          });
+        },
+      });
+    }
+
+    // 2. Smart Focus Timer: "focus 25" / "timer 45 math" / "pomodoro 15"
+    const focMatch = q.match(/^(?:focus|timer|sprint|pomodoro)\s+(\d{1,3})(?:\s*m(?:in)?s?)?(?:\s+(.+))?$/i);
+    if (focMatch) {
+      const mins = Math.max(1, Math.min(180, Number(focMatch[1])));
+      const lbl = (focMatch[2] || `Focus ${mins}m`).trim();
+      items.push({
+        group: 'SMART ACTION',
+        title: `Start ${mins}-minute Focus Sprint`,
+        meta: lbl,
+        run: () => {
+          closeModal();
+          startFocusTimer(mins, lbl);
+        },
+      });
+    }
+
+    // 3. Smart Natural-Language Quick Deadline via Rust engine!
+    if (q.length >= 4 && !expMatch && !focMatch && /\b(quiz|exam|lab|paper|due|project|assignment|submit|mon|tue|wed|thu|fri|sat|sun|tom|bukas|today)\b/i.test(q)) {
+      const knownCodes = [...new Set([
+        ...(state.academics?.schedule || []).map((c) => c.code),
+        ...(state.academics?.semesters || []).flatMap((s) => (s.subjects || []).map((x) => x.code)),
+      ].filter(Boolean))];
+      const parsed = parseQuickDeadline(q, knownCodes);
+      if (parsed?.title) {
+        items.push({
+          group: 'SMART ACTION',
+          title: `Add due: ${parsed.title}`,
+          meta: `${parsed.kind || 'Assignment'}${parsed.subject ? ` · ${parsed.subject}` : ''} · Due ${parsed.dueDate || todayISO(1)}`,
+          run: () => {
+            state.academics.tasks.unshift({
+              id: uid('t'),
+              bucket: 'academic',
+              title: parsed.title,
+              context: parsed.subject || '',
+              kind: parsed.kind || 'Assignment',
+              dueDate: parsed.dueDate || todayISO(1),
+              fixed: false,
+              effortMins: 30,
+              batchTag: '',
+              pinned: false,
+              done: false,
+            });
+            closeModal();
+            sound.stamp();
+            persist();
+            renderView();
+            showToast(`Added "${parsed.title}"!`);
+          },
+        });
+      }
+    }
+
+    // 4. Static Core Commands (Nav, Tools, Lighting, Music, Noise)
+    const staticCmds = [
+      { group: 'QUICK CREATE', title: 'Add Quick Deadline', meta: 'Natural-language due parser', kw: 'add task due deadline homework', run: () => { closeModal(); openModal('quick-add', {}); } },
+      { group: 'QUICK CREATE', title: 'Add Sectograph Time Block', meta: 'Paint a block onto today’s clock', kw: 'time block sectograph schedule', run: () => { closeModal(); openModal('block-sheet', { day: ui.sectoDay || 'Daily', start: '14:00' }); } },
+      { group: 'QUICK CREATE', title: 'Start 25m Focus Sprint', meta: 'Persistent focus bar across all tabs', kw: 'focus timer pomodoro sprint', run: () => { closeModal(); startFocusTimer(25, 'Deep Focus'); } },
+      { group: 'QUICK CREATE', title: 'Toggle Low-Battery Day Mode', meta: state.settings?.lowBatteryMode ? 'Currently ON → show full desk' : 'Focus on top 2 essentials only', kw: 'low battery tired stressed calm', run: () => { closeModal(); state.settings.lowBatteryMode = !state.settings.lowBatteryMode; sound.tab(); persist({ resyncReminders: false }); renderView(); showToast(state.settings.lowBatteryMode ? 'Low-Battery Mode ON' : 'Full desk restored'); } },
+      { group: 'QUICK CREATE', title: 'Open 5-Minute Sunday Reset', meta: '4-step weekly calm planning ritual', kw: 'sunday reset weekly review', run: () => { closeModal(); openModal('sunday-reset', { step: 1 }); } },
+      { group: 'QUICK CREATE', title: 'Smart Sync Now', meta: 'Conflict-free cross-device merge', kw: 'sync cloud google drive github supabase', run: () => { closeModal(); rootEl.querySelector('[data-action="sync-pill-click"]')?.click(); } },
+      { group: 'NAVIGATE', title: 'Go to Today', meta: 'Sectograph, Due Soon, Mood & Small Wins', kw: 'today home dashboard sectograph', run: () => { closeModal(); navigate('today'); } },
+      { group: 'NAVIGATE', title: 'Go to Schedule', meta: 'Day & Pixel Week grid + Share Block', kw: 'schedule timetable classes', run: () => { closeModal(); navigate('schedule'); } },
+      { group: 'NAVIGATE', title: 'Go to Grades & GWA', meta: 'PUP 1.00–5.00, Summer 2–6u, What Do I Need?', kw: 'grades gwa gpa target summer', run: () => { closeModal(); navigate('grades'); } },
+      { group: 'NAVIGATE', title: 'Go to Tasks & Applications', meta: 'Priority queue, Split & Batch, Docs & Tips', kw: 'tasks applications docs tips', run: () => { closeModal(); navigate('tasks'); } },
+      { group: 'NAVIGATE', title: 'Go to Money & Vault', meta: '1-Tap Expenses, 48h Waitlist, Budgets & Investments', kw: 'money finance budget expenses savings', run: () => { closeModal(); navigate('finance'); } },
+      { group: 'NAVIGATE', title: 'Go to Notes, Journal & Better Me', meta: 'Tagged notes, 3-line journal & habit tracker', kw: 'notes journal mood habits growth', run: () => { closeModal(); navigate('notes'); } },
+      { group: 'NAVIGATE', title: 'Go to You (Account, Sign-In & Settings)', meta: 'Profile, Google Calendar, Sync, QR, Themes & Audio', kw: 'you account settings profile sign in google calendar sync preferences', run: () => { closeModal(); navigate('desk', 'account'); } },
+      { group: 'THEME & AUDIO', title: 'Roll Theme Dice', meta: 'Generate a fresh WCAG-checked desk room', kw: 'theme dice random color palette', run: () => { closeModal(); rollThemeDice(); } },
+      { group: 'THEME & AUDIO', title: 'Lighting: Golden Sunset', meta: 'Switch desk sky & window lighting', kw: 'sunset dusk lighting time of day', run: () => { closeModal(); state.settings.timeOverride = 'sunset'; sound.lamp(); applyTheme(state.theme); persist({ resyncReminders: false }); renderView(); } },
+      { group: 'THEME & AUDIO', title: 'Lighting: Midnight', meta: 'Cozy night lamp ambiance', kw: 'midnight dark night lighting', run: () => { closeModal(); state.settings.timeOverride = 'midnight'; sound.lamp(); applyTheme(state.theme); persist({ resyncReminders: false }); renderView(); } },
+      { group: 'THEME & AUDIO', title: 'Lighting: Morning Sunlight', meta: 'Crisp sunrise window rays', kw: 'morning daylight sun lighting', run: () => { closeModal(); state.settings.timeOverride = 'morning'; sound.lamp(); applyTheme(state.theme); persist({ resyncReminders: false }); renderView(); } },
+    ];
+
+    for (const tr of MUSIC_TRACKS) {
+      staticCmds.push({
+        group: 'MUSIC & NOISE',
+        title: tr.id === 'off' ? 'Pause Desk Music' : `Play Music: ${tr.label}`,
+        meta: tr.mood || 'Zero-crackle offline synth',
+        kw: `music play audio ${tr.label} ${tr.short} ${tr.mood || ''}`,
+        run: () => {
+          closeModal();
+          state.settings.ambience = tr.id;
+          configureSound();
+          persist({ resyncReminders: false });
+          if (ui.tab === 'desk' && ui.deskSub === 'motion') renderView();
+          showToast(tr.id === 'off' ? 'Desk music paused' : `Now playing: ${tr.label}`);
+        },
+      });
+    }
+    for (const nc of NOISE_COLORS) {
+      staticCmds.push({
+        group: 'MUSIC & NOISE',
+        title: nc.id === 'off' ? 'Turn Off Color Noise' : `Color Noise: ${nc.label}`,
+        meta: nc.tagline || 'Calibrated study noise',
+        kw: `noise ${nc.label} ${nc.short} ${nc.tagline || ''}`,
+        run: () => {
+          closeModal();
+          state.settings.noiseColor = nc.id;
+          configureSound();
+          persist({ resyncReminders: false });
+          if (ui.tab === 'desk' && ui.deskSub === 'motion') renderView();
+          showToast(nc.id === 'off' ? 'Color noise turned off' : `Color noise: ${nc.label}`);
+        },
+      });
+    }
+
+    // 5. Live Search Across Your Own Tasks, Notes & Classes when typing!
+    if (low.length >= 2) {
+      for (const t of (state.academics?.tasks || [])) {
+        if (t.done) continue;
+        if (`${t.title} ${t.context || ''}`.toLowerCase().includes(low)) {
+          items.push({
+            group: 'YOUR TASKS',
+            title: t.title,
+            meta: `${t.context || t.kind || 'Task'} · Due ${t.dueDate || ''}`,
+            run: () => { closeModal(); navigate('tasks', 'priority'); },
+          });
+        }
+      }
+      for (const n of (state.notes?.items || [])) {
+        if (`${n.title} ${n.subject || ''} ${(n.tags || []).join(' ')}`.toLowerCase().includes(low)) {
+          items.push({
+            group: 'YOUR NOTES',
+            title: n.title,
+            meta: `${n.subject || 'Note'} ${(n.tags || []).map((x) => `#${x}`).join(' ')}`,
+            run: () => { closeModal(); navigate('notes', 'notes'); openModal('note-sheet', { id: n.id }); },
+          });
+        }
+      }
+      for (const c of (state.academics?.schedule || [])) {
+        if (`${c.code} ${c.title} ${c.room || ''}`.toLowerCase().includes(low)) {
+          items.push({
+            group: 'YOUR CLASSES',
+            title: `${c.code} — ${c.title}`,
+            meta: `${c.day} ${c.start}–${c.end} · ${c.room || c.mode}`,
+            run: () => { closeModal(); navigate('schedule'); openModal('class-sheet', { id: c.id }); },
+          });
+        }
+      }
+    }
+
+    const filteredStatic = low
+      ? staticCmds.filter((c) => `${c.title} ${c.meta} ${c.kw}`.toLowerCase().includes(low))
+      : staticCmds.slice(0, 12);
+
+    return [...items, ...filteredStatic].slice(0, 14);
+  }
+
+  function wireCommandPalette() {
+    const inp = modalHostEl.querySelector('#yd-cmd-input');
+    const listEl = modalHostEl.querySelector('#yd-cmd-list');
+    if (!inp || !listEl) return;
+    let currentItems = [];
+    ui.cmdIdx = 0;
+
+    const renderList = () => {
+      currentItems = buildCommandItems(inp.value);
+      ui.cmdQuery = inp.value;
+      if (ui.cmdIdx >= currentItems.length) ui.cmdIdx = 0;
+      if (!currentItems.length) {
+        listEl.innerHTML = `<div class="yd-caption yd-muted" style="padding:16px;text-align:center;">No match — try <code>log 85 jeep</code>, <code>focus 25</code>, or <code>you</code>.</div>`;
+        return;
+      }
+      let lastGroup = '';
+      listEl.innerHTML = currentItems.map((it, idx) => {
+        const grp = it.group !== lastGroup ? `<div class="yd-cmd-group yd-label yd-muted">${esc(it.group)}</div>` : '';
+        lastGroup = it.group;
+        return `${grp}<button type="button" class="yd-cmd-item ${idx === ui.cmdIdx ? 'is-active' : ''}" data-cmd-idx="${idx}" role="option" aria-selected="${idx === ui.cmdIdx}">
+          <div class="yd-grow" style="text-align:left;min-width:0;">
+            <div class="yd-due-title yd-ellipsis">${esc(it.title)}</div>
+            <div class="yd-caption yd-muted yd-ellipsis">${esc(it.meta || '')}</div>
+          </div>
+          <span class="yd-cmd-enter">↵</span>
+        </button>`;
+      }).join('');
+    };
+
+    renderList();
+    inp.focus();
+    inp.select();
+
+    inp.addEventListener('input', () => {
+      ui.cmdIdx = 0;
+      renderList();
+    });
+    inp.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        if (currentItems.length) {
+          ui.cmdIdx = (ui.cmdIdx + 1) % currentItems.length;
+          renderList();
+        }
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        if (currentItems.length) {
+          ui.cmdIdx = (ui.cmdIdx - 1 + currentItems.length) % currentItems.length;
+          renderList();
+        }
+      } else if (ev.key === 'Enter') {
+        ev.preventDefault();
+        const chosen = currentItems[ui.cmdIdx];
+        if (chosen?.run) chosen.run();
+      }
+    });
+    listEl.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-cmd-idx]');
+      if (!btn) return;
+      const chosen = currentItems[Number(btn.dataset.cmdIdx)];
+      if (chosen?.run) chosen.run();
+    });
+  }
+
+  function runFocusInterval() {
     clearInterval(ui.timerHandle);
-    ui.timerSecs = mins * 60;
-    ui.timerRunning = true;
-    sound.lamp();
-    updateTimerChip();
-    showToast(`Focus sprint started: ${mins}m!`);
     ui.timerHandle = setInterval(() => {
       ui.timerSecs -= 1;
       if (ui.timerSecs <= 0) {
         clearInterval(ui.timerHandle);
         ui.timerRunning = false;
+        ui.timerPaused = false;
         ui.timerSecs = 0;
         updateTimerChip();
         sound.celebrate();
-        sendOutsideNotification("Sprint Complete!", "Your YUJIN's Desk focus timer finished.", {
+        sendOutsideNotification('Sprint Complete!', `Finished: ${ui.timerLabel || 'Focus Sprint'}.`, {
           onInAppBanner: (t, b) => showToast(`🔔 ${t} ${b}`),
         });
         if (ui.tab === 'tasks' && ui.tasksSub === 'tips') renderView();
@@ -1409,7 +1905,50 @@ export async function mountApp(rootEl) {
         rd.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
       }
     }, 1000);
+  }
+
+  function startFocusTimer(mins, label = 'Focus Sprint') {
+    clearInterval(ui.timerHandle);
+    const safeMins = Math.max(1, Number(mins || 25));
+    ui.timerSecs = safeMins * 60;
+    ui.timerTotalSecs = safeMins * 60;
+    ui.timerLabel = String(label || 'Focus Sprint').trim();
+    ui.timerRunning = true;
+    ui.timerPaused = false;
+    sound.lamp();
+    updateFloatingDock();
+    updateTimerChip();
+    showToast(`Focus sprint started: ${safeMins}m · ${ui.timerLabel}`);
+    runFocusInterval();
     if (ui.tab === 'tasks') renderView();
+  }
+
+  function toggleFocusTimer() {
+    if (!ui.timerRunning && !ui.timerPaused) return;
+    if (ui.timerPaused) {
+      ui.timerPaused = false;
+      ui.timerRunning = true;
+      runFocusInterval();
+      sound.click();
+      showToast('Resumed Focus Sprint');
+    } else {
+      clearInterval(ui.timerHandle);
+      ui.timerPaused = true;
+      ui.timerRunning = false;
+      sound.click();
+      showToast('Paused Focus Sprint');
+    }
+    updateFloatingDock();
+    updateTimerChip();
+  }
+
+  function addFocusTimerMins(deltaMins = 5) {
+    if (!ui.timerRunning && !ui.timerPaused) return;
+    ui.timerSecs += deltaMins * 60;
+    ui.timerTotalSecs = Math.max(ui.timerTotalSecs, ui.timerSecs);
+    sound.click();
+    updateTimerChip();
+    showToast(`Extended sprint by +${deltaMins}m`);
   }
 
   function downloadTextFile(filename, mime, text) {
@@ -1476,11 +2015,20 @@ export async function mountApp(rootEl) {
         renderView();
       }
     } else if (action === 'delete-task') {
-      markDeletedId(state, btn.dataset.id);
-      state.academics.tasks = (state.academics.tasks || []).filter((t) => t.id !== btn.dataset.id);
+      const delId = btn.dataset.id;
+      const idx = (state.academics.tasks || []).findIndex((t) => t.id === delId);
+      const removed = idx >= 0 ? state.academics.tasks[idx] : null;
+      markDeletedId(state, delId);
+      state.academics.tasks = (state.academics.tasks || []).filter((t) => t.id !== delId);
       sound.click();
       persist();
       renderView();
+      if (removed) {
+        pushUndoDelete(`"${removed.title}"`, () => {
+          unmarkDeletedId(state, delId);
+          state.academics.tasks.splice(Math.min(idx, state.academics.tasks.length), 0, removed);
+        });
+      }
     } else if (action === 'sched-mode') {
       ui.schedMode = btn.dataset.mode;
       sound.click();
@@ -1497,13 +2045,23 @@ export async function mountApp(rootEl) {
       sound.click();
       openModal('class-sheet', {});
     } else if (action === 'delete-class') {
-      markDeletedId(state, btn.dataset.id);
-      state.academics.schedule = (state.academics.schedule || []).filter((c) => c.id !== btn.dataset.id);
+      const delId = btn.dataset.id;
+      const idx = (state.academics.schedule || []).findIndex((c) => c.id === delId);
+      const removed = idx >= 0 ? state.academics.schedule[idx] : null;
+      markDeletedId(state, delId);
+      state.academics.schedule = (state.academics.schedule || []).filter((c) => c.id !== delId);
       closeModal();
       sound.click();
       persist();
       renderView();
-      showToast('Class removed');
+      if (removed) {
+        pushUndoDelete(`"${removed.code || removed.title || 'Class'}"`, () => {
+          unmarkDeletedId(state, delId);
+          state.academics.schedule.splice(Math.min(idx, state.academics.schedule.length), 0, removed);
+        });
+      } else {
+        showToast('Class removed');
+      }
     } else if (action === 'export-ics') {
       const ics = exportIcs(state, Number(state.reminders?.classLeadMins || 15));
       downloadTextFile('yujins-desk-schedule.ics', 'text/calendar', ics);
@@ -1757,7 +2315,11 @@ export async function mountApp(rootEl) {
       renderView();
     } else if (action === 'open-add-block') {
       sound.click();
-      openModal('block-sheet', { day: btn.dataset.day || ui.sectoDay || 'Daily', start: btn.dataset.start || '14:00' });
+      openModal('block-sheet', {
+        day: btn.dataset.day || ui.sectoDay || 'Daily',
+        start: btn.dataset.start || '14:00',
+        end: btn.dataset.end || '',
+      });
     } else if (action === 'edit-block') {
       sound.click();
       openModal('block-sheet', { id: btn.dataset.id });
@@ -1787,6 +2349,8 @@ export async function mountApp(rootEl) {
     } else if (action === 'delete-block') {
       if (state.academics?.timeBlocks) {
         const delId = btn.dataset.id;
+        const idx = state.academics.timeBlocks.findIndex((b) => b.id === delId);
+        const removed = idx >= 0 ? state.academics.timeBlocks[idx] : null;
         markDeletedId(state, delId);
         state.academics.timeBlocks = state.academics.timeBlocks.filter((b) => b.id !== delId);
         if (ui.sectoSelectedId === delId) ui.sectoSelectedId = null;
@@ -1794,7 +2358,14 @@ export async function mountApp(rootEl) {
         sound.click();
         persist({ resyncReminders: false });
         renderView();
-        showToast('Time block removed from dial');
+        if (removed) {
+          pushUndoDelete(`"${removed.title}"`, () => {
+            unmarkDeletedId(state, delId);
+            state.academics.timeBlocks.splice(Math.min(idx, state.academics.timeBlocks.length), 0, removed);
+          });
+        } else {
+          showToast('Time block removed from dial');
+        }
       }
     } else if (action === 'log-mood') {
       const mood = btn.dataset.mood || 'calm';
@@ -1811,11 +2382,19 @@ export async function mountApp(rootEl) {
     } else if (action === 'delete-mood') {
       const dt = btn.dataset.date;
       if (state.growth?.moods && dt) {
+        const idx = state.growth.moods.findIndex((m) => m.date === dt);
+        const removed = idx >= 0 ? state.growth.moods[idx] : null;
         state.growth.moods = state.growth.moods.filter((m) => m.date !== dt);
         sound.click();
         persist({ resyncReminders: false });
         renderView();
-        showToast('Mood log removed');
+        if (removed) {
+          pushUndoDelete(`mood log (${dt})`, () => {
+            state.growth.moods.splice(Math.min(idx, state.growth.moods.length), 0, removed);
+          });
+        } else {
+          showToast('Mood log removed');
+        }
       }
     } else if (action === 'toggle-habit') {
       const targetDate = todayISO(0);
@@ -1886,13 +2465,23 @@ export async function mountApp(rootEl) {
       openModal('habit-sheet', { id: btn.dataset.id });
     } else if (action === 'delete-habit') {
       if (state.growth?.habits) {
-        markDeletedId(state, btn.dataset.id);
-        state.growth.habits = state.growth.habits.filter((h) => h.id !== btn.dataset.id);
+        const delId = btn.dataset.id;
+        const idx = state.growth.habits.findIndex((h) => h.id === delId);
+        const removed = idx >= 0 ? state.growth.habits[idx] : null;
+        markDeletedId(state, delId);
+        state.growth.habits = state.growth.habits.filter((h) => h.id !== delId);
         closeModal();
         sound.click();
         persist({ resyncReminders: false });
         renderView();
-        showToast('Goal removed');
+        if (removed) {
+          pushUndoDelete(`"${removed.title}"`, () => {
+            unmarkDeletedId(state, delId);
+            state.growth.habits.splice(Math.min(idx, state.growth.habits.length), 0, removed);
+          });
+        } else {
+          showToast('Goal removed');
+        }
       }
     } else if (action === 'open-share-block') {
       sound.click();
@@ -1916,13 +2505,26 @@ export async function mountApp(rootEl) {
       sound.click();
       showToast('Downloaded class schedule template (.json)!');
     } else if (action === 'start-timer') {
-      startFocusTimer(Number(btn.dataset.mins || 25));
+      startFocusTimer(Number(btn.dataset.mins || 25), btn.dataset.label || 'Focus Sprint');
+    } else if (action === 'focus-toggle') {
+      toggleFocusTimer();
+    } else if (action === 'focus-add-5') {
+      addFocusTimerMins(5);
     } else if (action === 'stop-timer') {
       clearInterval(ui.timerHandle);
       ui.timerRunning = false;
+      ui.timerPaused = false;
       updateTimerChip();
       sound.click();
       renderView();
+      showToast('Focus sprint stopped');
+    } else if (action === 'mute-all-audio') {
+      state.settings.ambience = 'off';
+      state.settings.noiseColor = 'off';
+      configureSound();
+      persist({ resyncReminders: false });
+      if (ui.tab === 'desk' && ui.deskSub === 'motion') renderView();
+      showToast('Paused desk music & color noise');
     } else if (action === 'fin-sub') {
       ui.finSub = btn.dataset.sub;
       sound.tab();
@@ -2014,11 +2616,20 @@ export async function mountApp(rootEl) {
       sound.click();
       openModal('edit-budget', { category: btn.dataset.cat, limit: Number(btn.dataset.limit || 1500) });
     } else if (action === 'delete-tx') {
-      markDeletedId(state, btn.dataset.id);
-      state.finance.transactions = (state.finance.transactions || []).filter((t) => t.id !== btn.dataset.id);
+      const delId = btn.dataset.id;
+      const idx = (state.finance.transactions || []).findIndex((t) => t.id === delId);
+      const removed = idx >= 0 ? state.finance.transactions[idx] : null;
+      markDeletedId(state, delId);
+      state.finance.transactions = (state.finance.transactions || []).filter((t) => t.id !== delId);
       sound.click();
       persist({ resyncReminders: false });
       renderView();
+      if (removed) {
+        pushUndoDelete(`"${removed.note || removed.category || 'Transaction'}"`, () => {
+          unmarkDeletedId(state, delId);
+          state.finance.transactions.splice(Math.min(idx, state.finance.transactions.length), 0, removed);
+        });
+      }
     } else if (action === 'notes-sub') {
       ui.notesSub = btn.dataset.sub;
       sound.tab();
@@ -2034,11 +2645,20 @@ export async function mountApp(rootEl) {
       sound.click();
       openModal('note-sheet', { id: btn.dataset.id });
     } else if (action === 'delete-note') {
-      markDeletedId(state, btn.dataset.id);
-      state.notes.items = (state.notes.items || []).filter((n) => n.id !== btn.dataset.id);
+      const delId = btn.dataset.id;
+      const idx = (state.notes.items || []).findIndex((n) => n.id === delId);
+      const removed = idx >= 0 ? state.notes.items[idx] : null;
+      markDeletedId(state, delId);
+      state.notes.items = (state.notes.items || []).filter((n) => n.id !== delId);
       sound.click();
       persist({ resyncReminders: false });
       renderView();
+      if (removed) {
+        pushUndoDelete(`"${removed.title || 'Note'}"`, () => {
+          unmarkDeletedId(state, delId);
+          state.notes.items.splice(Math.min(idx, state.notes.items.length), 0, removed);
+        });
+      }
     } else if (action === 'export-notes-md') {
       const md = (state.notes.items || [])
         .map((n) => `# ${n.title}\nTags: ${(n.tags || []).map((t) => `#${t}`).join(' ')}\n\n${n.body}\n`)
@@ -2047,10 +2667,20 @@ export async function mountApp(rootEl) {
       sound.click();
       showToast('Exported notes (.md)!');
     } else if (action === 'delete-journal') {
-      state.notes.journal = (state.notes.journal || []).filter((j) => j.id !== btn.dataset.id);
+      const delId = btn.dataset.id;
+      const idx = (state.notes.journal || []).findIndex((j) => j.id === delId);
+      const removed = idx >= 0 ? state.notes.journal[idx] : null;
+      markDeletedId(state, delId);
+      state.notes.journal = (state.notes.journal || []).filter((j) => j.id !== delId);
       sound.click();
       persist({ resyncReminders: false });
       renderView();
+      if (removed) {
+        pushUndoDelete(`journal (${removed.date || 'entry'})`, () => {
+          unmarkDeletedId(state, delId);
+          state.notes.journal.splice(Math.min(idx, state.notes.journal.length), 0, removed);
+        });
+      }
     } else if (action === 'desk-sub') {
       ui.deskSub = btn.dataset.sub;
       sound.tab();
@@ -2224,33 +2854,83 @@ export async function mountApp(rootEl) {
     } else if (action === 'delete-gcal-event') {
       const delId = btn.dataset.id;
       if (delId) {
+        const idx = (state.academics.gcalEvents || []).findIndex((ev) => ev.id === delId);
+        const removed = idx >= 0 ? state.academics.gcalEvents[idx] : null;
         markDeletedId(state, delId);
         state.academics.gcalEvents = (state.academics.gcalEvents || []).filter((ev) => ev.id !== delId);
         if (ui.sectoSelectedId === delId) ui.sectoSelectedId = null;
         sound.click();
         persist({ resyncReminders: false });
         renderView();
-        showToast('Hidden calendar event from Sectograph');
+        if (removed) {
+          pushUndoDelete(`"${removed.title}"`, () => {
+            unmarkDeletedId(state, delId);
+            state.academics.gcalEvents.splice(Math.min(idx, state.academics.gcalEvents.length), 0, removed);
+          });
+        } else {
+          showToast('Hidden calendar event from Sectograph');
+        }
       }
     } else if (action === 'copy-oauth-origin') {
       const origin = getOAuthEnvironmentInfo().origin || 'http://127.0.0.1:47321';
       try { await navigator.clipboard.writeText(origin); } catch (_) {}
       sound.click();
       showToast(`Copied Origin: ${origin}`);
+    } else if (action === 'open-command-palette') {
+      ui.cmdQuery = '';
+      ui.cmdIdx = 0;
+      sound.click();
+      openModal('command-palette', {});
+    } else if (action === 'toggle-today-card') {
+      const cardId = btn.dataset.card;
+      if (cardId) {
+        const list = Array.isArray(state.settings.todayCollapsed) ? [...state.settings.todayCollapsed] : [];
+        const has = list.includes(cardId);
+        state.settings.todayCollapsed = has ? list.filter((x) => x !== cardId) : [...list, cardId];
+        sound.click();
+        persist({ resyncReminders: false });
+        renderView();
+      }
+    } else if (action === 'dismiss-welcome') {
+      state.settings.dismissedWelcome = true;
+      sound.click();
+      persist({ resyncReminders: false });
+      renderView();
+    } else if (action === 'start-fresh-desk') {
+      sound.click();
+      openModal('confirm-action', {
+        title: 'Start Fresh Empty Desk?',
+        message: 'Clears sample classes, tasks, grades, transactions & notes so you can add your real semester. Your Profile, Theme, Music, Google & Sync settings stay intact!',
+        confirmLabel: 'Start Fresh',
+        onConfirm: () => {
+          state = createFreshEmptyState(state);
+          applyTheme(state.theme);
+          configureSound();
+          persist({ resyncReminders: true });
+          navigate('today');
+          sound.celebrate();
+          showToast('Fresh clean semester ready — welcome to your desk!');
+        },
+      });
     } else if (action === 'sync-provider') {
       state.sync.provider = btn.dataset.provider || 'gdrive';
       sound.tab();
       persist({ resyncReminders: false, silentSync: false });
       renderView();
-    } else if (action === 'sync-now') {
+    } else if (action === 'sync-pill-click') {
       if (!isSyncConfigured(state)) {
-        showToast('Sign in with Google (Drive AppData) or configure GitHub Gist / Supabase first.');
+        navigate('desk', 'account');
+        showToast('Connect Google Sign-In, GitHub Gist, or Supabase in You → Account & Sync.');
         return;
       }
+      if (ui.syncing) return;
+      ui.syncing = true;
+      updateShellIndicators();
       showToast('Running conflict-free Smart Sync...');
       try {
         const res = await smartSync(state);
         if (res?.state) state = res.state;
+        ui.syncDirty = false;
         applyTheme(state.theme);
         saveState(state, { touch: false });
         snap = computeSnapshot(state);
@@ -2259,6 +2939,41 @@ export async function mountApp(rootEl) {
         showToast(state.sync?.lastMergeSummary || `Synced cleanly (${res?.direction || 'ok'})!`, { duration: 4200 });
       } catch (err) {
         showToast(`Sync failed: ${err?.message || err}`, { duration: 4800 });
+      } finally {
+        ui.syncing = false;
+        updateShellIndicators();
+      }
+    } else if (action === 'sync-now') {
+      if (!isSyncConfigured(state)) {
+        showToast('Sign in with Google (Drive AppData) or configure GitHub Gist / Supabase first.');
+        return;
+      }
+      ui.syncing = true;
+      updateShellIndicators();
+      showToast('Running conflict-free Smart Sync...');
+      try {
+        const res = await smartSync(state);
+        if (res?.state) state = res.state;
+        ui.syncDirty = false;
+        applyTheme(state.theme);
+        saveState(state, { touch: false });
+        snap = computeSnapshot(state);
+        sound.stamp();
+        renderView();
+        showToast(state.sync?.lastMergeSummary || `Synced cleanly (${res?.direction || 'ok'})!`, { duration: 4200 });
+      } catch (err) {
+        showToast(`Sync failed: ${err?.message || err}`, { duration: 4800 });
+      } finally {
+        ui.syncing = false;
+        updateShellIndicators();
+      }
+    } else if (action === 'show-pairing-qr') {
+      try {
+        const code = createPairingCode(state);
+        sound.click();
+        openModal('pairing-qr', { code });
+      } catch (err) {
+        showToast(err?.message || 'Configure Google, GitHub Gist, or Supabase first to show a Pairing QR.');
       }
     } else if (action === 'copy-pairing') {
       try {
@@ -2910,6 +3625,18 @@ export async function mountApp(rootEl) {
       persist({ resyncReminders: false });
       renderView();
       showToast(`Applied "${decoded.name}"!`);
+    } else if (kind === 'save-profile') {
+      const nextName = String(fd.get('deskOwner') || 'YUJIN').trim().slice(0, 24) || 'YUJIN';
+      state.settings.deskOwner = nextName;
+      state.settings.profileCourse = String(fd.get('profileCourse') || '').trim().slice(0, 40);
+      state.settings.profileTagline = String(fd.get('profileTagline') || '').trim().slice(0, 80);
+      state.settings.currency = String(fd.get('currency') || '₱');
+      state.settings.gradeScale = String(fd.get('gradeScale') || 'pup');
+      state.settings.commuteBufferMins = Number(fd.get('commuteBufferMins') ?? 45);
+      sound.stamp();
+      persist({ resyncReminders: false });
+      renderView();
+      showToast(`Saved profile for ${nextName}!`);
     } else if (kind === 'save-google-config') {
       if (!state.google) state.google = {};
       state.google.clientId = String(fd.get('clientId') || '').trim();
@@ -2994,8 +3721,11 @@ export async function mountApp(rootEl) {
       renderView();
       if (isSyncConfigured(state)) {
         try {
+          ui.syncing = true;
+          updateShellIndicators();
           const res = await smartSync(state);
           if (res?.state) state = res.state;
+          ui.syncDirty = false;
           applyTheme(state.theme);
           saveState(state, { touch: false });
           snap = computeSnapshot(state);
@@ -3004,6 +3734,9 @@ export async function mountApp(rootEl) {
           showToast(state.sync?.lastMergeSummary || 'Saved sync config & synced!');
         } catch (err) {
           showToast(`Saved config, sync error: ${err?.message || err}`);
+        } finally {
+          ui.syncing = false;
+          updateShellIndicators();
         }
       } else {
         showToast(
@@ -3019,7 +3752,9 @@ export async function mountApp(rootEl) {
     if (e.key === 'Escape' && ui.modal) closeModal();
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
-      openModal('quick-add', {});
+      ui.cmdQuery = '';
+      ui.cmdIdx = 0;
+      openModal('command-palette', {});
     }
   });
 
@@ -3141,25 +3876,94 @@ export async function mountApp(rootEl) {
     return (((Math.atan2(clientY - cy, clientX - cx) * 180) / Math.PI + 90) % 360 + 360) % 360;
   }
 
+  function sectoDegToClockMins(deg, mode, refMins) {
+    if (mode === '24h') return (deg / 360) * 1440;
+    if (mode === 'am') return (deg / 360) * 720;
+    if (mode === 'pm') return 720 + (deg / 360) * 720;
+    const raw12 = (deg / 360) * 720;
+    const c1 = raw12;
+    const c2 = raw12 + 720;
+    const d1 = Math.min(Math.abs(c1 - refMins), 1440 - Math.abs(c1 - refMins));
+    const d2 = Math.min(Math.abs(c2 - refMins), 1440 - Math.abs(c2 - refMins));
+    return d1 <= d2 ? c1 : c2;
+  }
+
+  let subtabSwipe = null;
+
   viewEl.addEventListener('pointerdown', (e) => {
     if (e.button !== undefined && e.button !== 0) return;
+
+    // 1. Direct End-Edge Resize Drag on selected Time Block knob!
+    const resizeKnob = e.target.closest('#yd-secto-resize-knob');
+    if (resizeKnob) {
+      const svg = resizeKnob.closest('#yd-secto-svg');
+      if (svg) {
+        e.stopPropagation();
+        const rect = svg.getBoundingClientRect();
+        const startMins = Number(resizeKnob.dataset.startMins || 0);
+        const endMins = Number(resizeKnob.dataset.endMins || startMins + 60);
+        sectoDrag = {
+          kind: 'resize',
+          svg,
+          knob: resizeKnob,
+          blockId: resizeKnob.dataset.blockId,
+          startMins,
+          endMins,
+          nextEndMins: endMins,
+          knobR: Number(resizeKnob.dataset.r || 95),
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          cx: rect.left + rect.width / 2,
+          cy: rect.top + rect.height / 2,
+          mode: svg.dataset.mode || 'live',
+          activeDay: svg.dataset.activeDay || 'Mon',
+          refMins: endMins,
+          moved: true,
+          prevDeg: pointerDegFromCenter(e.clientX, e.clientY, rect.left + rect.width / 2, rect.top + rect.height / 2),
+          accMins: endMins,
+        };
+        svg.classList.add('is-dragging');
+        try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+        return;
+      }
+    }
+
+    // 2. Sectograph Dial Scrubbing OR Tap Empty Wedge to Paint Block
     const svg = e.target.closest('#yd-secto-svg');
-    if (!svg || e.target.closest('.yd-secto-hub-group')) return;
-    const rect = svg.getBoundingClientRect();
-    sectoDrag = {
-      svg,
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      cx: rect.left + rect.width / 2,
-      cy: rect.top + rect.height / 2,
-      mode: svg.dataset.mode || 'live',
-      activeDay: svg.dataset.activeDay || 'Mon',
-      refMins: Number(svg.dataset.refMins || 0),
-      moved: false,
-      prevDeg: 0,
-      accMins: Number(svg.dataset.refMins || 0),
-    };
+    if (svg) {
+      if (e.target.closest('.yd-secto-hub-group')) return;
+      const rect = svg.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const normR = Math.hypot(e.clientX - cx, e.clientY - cy) / (rect.width / 2);
+      sectoDrag = {
+        kind: 'scrub',
+        svg,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        cx,
+        cy,
+        normR,
+        hitSlice: Boolean(e.target.closest('.yd-secto-slice')),
+        mode: svg.dataset.mode || 'live',
+        activeDay: svg.dataset.activeDay || 'Mon',
+        refMins: Number(svg.dataset.refMins || 0),
+        moved: false,
+        prevDeg: 0,
+        accMins: Number(svg.dataset.refMins || 0),
+      };
+      return;
+    }
+
+    // 3. Horizontal Subtab Swipe Gesture on mobile/touch
+    if (
+      e.pointerType === 'touch' &&
+      !e.target.closest('input, textarea, select, .yd-week-scroll, .yd-subtabs')
+    ) {
+      subtabSwipe = { pointerId: e.pointerId, x0: e.clientX, y0: e.clientY };
+    }
   });
 
   window.addEventListener('pointermove', (e) => {
@@ -3167,27 +3971,43 @@ export async function mountApp(rootEl) {
     const dist = Math.hypot(e.clientX - sectoDrag.startX, e.clientY - sectoDrag.startY);
     const deg = pointerDegFromCenter(e.clientX, e.clientY, sectoDrag.cx, sectoDrag.cy);
 
+    if (sectoDrag.kind === 'resize') {
+      let deltaDeg = deg - sectoDrag.prevDeg;
+      if (deltaDeg > 180) deltaDeg -= 360;
+      if (deltaDeg < -180) deltaDeg += 360;
+      sectoDrag.prevDeg = deg;
+      const stepScale = sectoDrag.mode === '24h' ? 1440 : 720;
+      sectoDrag.accMins = Math.max(
+        sectoDrag.startMins + 15,
+        Math.min(23 * 60 + 55, sectoDrag.accMins + (deltaDeg / 360) * stepScale),
+      );
+      const snapped = Math.max(
+        sectoDrag.startMins + 15,
+        Math.min(23 * 60 + 55, Math.round(sectoDrag.accMins / 15) * 15),
+      );
+      sectoDrag.nextEndMins = snapped;
+      const kDeg = sectoDrag.mode === '24h' ? (snapped / 1440) * 360 : (((snapped % 720) / 720) * 360);
+      const rad = ((kDeg - 90) * Math.PI) / 180;
+      const kx = 160 + sectoDrag.knobR * Math.cos(rad);
+      const ky = 160 + sectoDrag.knobR * Math.sin(rad);
+      for (const cEl of sectoDrag.knob.querySelectorAll('circle')) {
+        cEl.setAttribute('cx', kx.toFixed(1));
+        cEl.setAttribute('cy', ky.toFixed(1));
+      }
+      const statusEl = viewEl.querySelector('#yd-secto-status');
+      if (statusEl) {
+        statusEl.innerHTML = `Resizing block → <strong>${sectoFmt12(snapped)}</strong> (${sectoFmtDur(snapped - sectoDrag.startMins)})`;
+      }
+      return;
+    }
+
     if (!sectoDrag.moved) {
       if (dist < 5) return;
       sectoDrag.moved = true;
       sectoDrag.svg.classList.add('is-dragging');
       try { sectoDrag.svg.setPointerCapture(e.pointerId); } catch (_) {}
 
-      // Place hand right under the user's pointer smoothly, picking nearest AM/PM in live mode
-      if (sectoDrag.mode === '24h') {
-        sectoDrag.accMins = (deg / 360) * 1440;
-      } else if (sectoDrag.mode === 'am') {
-        sectoDrag.accMins = (deg / 360) * 720;
-      } else if (sectoDrag.mode === 'pm') {
-        sectoDrag.accMins = 720 + (deg / 360) * 720;
-      } else {
-        const raw12 = (deg / 360) * 720;
-        const c1 = raw12;
-        const c2 = raw12 + 720;
-        const d1 = Math.min(Math.abs(c1 - sectoDrag.refMins), 1440 - Math.abs(c1 - sectoDrag.refMins));
-        const d2 = Math.min(Math.abs(c2 - sectoDrag.refMins), 1440 - Math.abs(c2 - sectoDrag.refMins));
-        sectoDrag.accMins = d1 <= d2 ? c1 : c2;
-      }
+      sectoDrag.accMins = sectoDegToClockMins(deg, sectoDrag.mode, sectoDrag.refMins);
       sectoDrag.prevDeg = deg;
       applySectographScrubFrame(sectoDrag.svg, sectoDrag.accMins, sectoDrag.mode, sectoDrag.activeDay);
       return;
@@ -3213,11 +4033,53 @@ export async function mountApp(rootEl) {
   });
 
   function finishSectoDrag(e) {
+    // Handle horizontal subtab swipe completion
+    if (subtabSwipe && e && e.pointerId === subtabSwipe.pointerId) {
+      const dx = e.clientX - subtabSwipe.x0;
+      const dy = e.clientY - subtabSwipe.y0;
+      subtabSwipe = null;
+      if (Math.abs(dx) > 68 && Math.abs(dx) > Math.abs(dy) * 1.8 && !ui.modal) {
+        const subMaps = {
+          tasks: { key: 'tasksSub', list: ['priority', 'split', 'apps', 'tips'] },
+          finance: { key: 'finSub', list: ['cashflow', 'invest'] },
+          notes: { key: 'notesSub', list: ['notes', 'journal', 'growth'] },
+          desk: { key: 'deskSub', list: ['account', 'themes', 'motion', 'reminders'] },
+        };
+        const cfg = subMaps[ui.tab];
+        if (cfg) {
+          const curVal = ui[cfg.key] === 'sync' ? 'account' : ui[cfg.key];
+          const curIdx = Math.max(0, cfg.list.indexOf(curVal));
+          const nextIdx = dx < 0 ? Math.min(cfg.list.length - 1, curIdx + 1) : Math.max(0, curIdx - 1);
+          if (nextIdx !== curIdx) {
+            ui[cfg.key] = cfg.list[nextIdx];
+            sound.tab();
+            renderView();
+          }
+        }
+      }
+    }
+
     if (!sectoDrag || (e && e.pointerId !== undefined && e.pointerId !== sectoDrag.pointerId)) return;
     const finished = sectoDrag;
     sectoDrag = null;
     finished.svg.classList.remove('is-dragging');
     try { finished.svg.releasePointerCapture(finished.pointerId); } catch (_) {}
+
+    if (finished.kind === 'resize') {
+      suppressNextSectoClick = true;
+      setTimeout(() => { suppressNextSectoClick = false; }, 140);
+      const blk = (state.academics?.timeBlocks || []).find((b) => b.id === finished.blockId);
+      if (blk && finished.nextEndMins !== finished.endMins) {
+        blk.end = sectoFmtHHMM(finished.nextEndMins);
+        sound.stamp();
+        persist({ resyncReminders: false });
+        renderView();
+        showToast(`Resized "${blk.title}" → ${sectoFmt12(finished.nextEndMins)} (${sectoFmtDur(finished.nextEndMins - finished.startMins)})`);
+      } else {
+        renderView();
+      }
+      return;
+    }
 
     if (finished.moved) {
       suppressNextSectoClick = true;
@@ -3225,6 +4087,33 @@ export async function mountApp(rootEl) {
       ui.sectoScrubMins = ((Math.round(finished.accMins) % 1440) + 1440) % 1440;
       sound.click();
       renderView();
+      return;
+    }
+
+    // Tap empty ring gap -> open + Time Block pre-filled with exact surrounding free gap!
+    if (
+      e && e.type === 'pointerup' &&
+      !finished.hitSlice &&
+      finished.normR >= 0.36 && finished.normR <= 0.85
+    ) {
+      const deg = pointerDegFromCenter(finished.startX, finished.startY, finished.cx, finished.cy);
+      const rawTapMins = sectoDegToClockMins(deg, finished.mode, finished.refMins);
+      const snappedStart = Math.max(0, Math.min(23 * 60 + 30, Math.floor(rawTapMins / 15) * 15));
+      const dayItems = getSectoDayItems(finished.activeDay);
+      const insideItem = dayItems.find((it) => rawTapMins >= it.startMins && rawTapMins < it.endMins);
+      if (!insideItem) {
+        const nextItem = dayItems.find((it) => it.startMins > snappedStart);
+        const naturalEnd = nextItem
+          ? Math.min(nextItem.startMins, snappedStart + 90)
+          : Math.min(23 * 60 + 45, snappedStart + 60);
+        const finalEnd = Math.max(snappedStart + 30, naturalEnd);
+        sound.click();
+        openModal('block-sheet', {
+          day: finished.activeDay,
+          start: sectoFmtHHMM(snappedStart),
+          end: sectoFmtHHMM(Math.min(23 * 60 + 45, finalEnd)),
+        });
+      }
     }
   }
 

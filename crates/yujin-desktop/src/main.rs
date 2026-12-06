@@ -19,7 +19,7 @@ use yujin_core::json::{self, JsonValue};
 
 const APP_HTML: &[u8] = include_bytes!("../../../dist/yujins-desk-standalone.html");
 const APP_ICON: &[u8] = include_bytes!("../../../icon.svg");
-const APP_VERSION: &str = "5.5.0";
+const APP_VERSION: &str = "5.6.0";
 
 #[derive(Debug, Clone)]
 struct ScheduledAlert {

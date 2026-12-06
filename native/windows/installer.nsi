@@ -2,7 +2,7 @@
 
 !define APP_NAME "YUJIN's Desk"
 !define APP_EXE "YUJINs-Desk.exe"
-!define APP_VERSION "5.5.0"
+!define APP_VERSION "5.6.0"
 !define APP_PUBLISHER "YUJIN"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\YUJINsDesk"
 

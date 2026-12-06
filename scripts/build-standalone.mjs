@@ -24,6 +24,7 @@ const ORDERED_MODULES = [
   'src/core/sound.js',
   'src/core/confetti.js',
   'src/core/reminders-client.js',
+  'src/core/qr.js',
   'src/core/gcal.js',
   'src/core/sync.js',
   'src/modules/desk-banner.js',
@@ -61,7 +62,7 @@ const html = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>YUJIN's Desk v5.5 — Rust Student Workspace</title>
+  <title>YUJIN's Desk v5.6 — Rust Student Workspace</title>
   <meta name="theme-color" content="#0d0914" />
   <style>
 ${safeCss}
